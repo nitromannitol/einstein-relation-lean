@@ -128,7 +128,7 @@ theorem isPiSystem_pastCylinders (s : ℝ≥0) : IsPiSystem (pastCylinders d s) 
       measurable_pi_iff.mpr fun k => measurable_pi_apply (Fin.natAdd n₁ k)
     exact (h1 hD₁).inter (h2 hD₂)
   · ext γ
-    simp only [mem_inter_iff, mem_preimage, mem_setOf_eq, Fin.append_left, Fin.append_right]
+    simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, Fin.append_left, Fin.append_right]
 
 theorem measurable_pathPosition_pathFiltration {j s : ℝ≥0} (hj : j ≤ s) :
     Measurable[pathFiltration d s] (pathPosition (d := d) j) := by
@@ -149,7 +149,7 @@ theorem pathFiltration_eq_generateFrom (s : ℝ≥0) :
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨n, v, D, hv, hD, rfl⟩
     have hm : Measurable[pathFiltration d s] fun γ : Path d => fun k => γ (v k) := by
-      letI : MeasurableSpace (Path d) := pathFiltration d s
+      let : MeasurableSpace (Path d) := pathFiltration d s
       exact measurable_pi_iff.mpr fun k => measurable_pathPosition_pathFiltration (hv k)
     exact hm hD
 
