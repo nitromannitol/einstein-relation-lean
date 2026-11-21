@@ -1,6 +1,7 @@
 import EinsteinFull.StroockVaradhan.EulerMoments
 import Mathlib.Probability.Process.Kolmogorov
 import MarkovProcess.Continuity.PathTightness
+import Mathlib.MeasureTheory.Measure.Prokhorov
 
 /-!
 # The Kolmogorov condition for stopped Euler laws
@@ -272,5 +273,35 @@ theorem isTightMeasureSet_euler {W : Measure (Path d)} (hW : IsBrownianLaw (1 : 
       (MarkovProcess.ContinuousPath.measurableSet_modulusSet T δ r).compl, Set.preimage_compl,
       stopPath_preimage_modulusSet] at hb
     exact hb
+
+/-- The Euler law as a probability measure. -/
+noncomputable def eulerLaw {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) (h : ℝ≥0) (k : ℕ) (x : Vec d) :
+    ProbabilityMeasure (Path d) :=
+  ⟨W.map (eulerPath h σ β k x), ⟨by
+    have := hW.1
+    rw [Measure.map_apply (measurable_eulerPath hσ hβ k x) MeasurableSet.univ, Set.preimage_univ,
+      measure_univ]⟩⟩
+
+/-- Every sequence of Euler laws with positive steps has a cluster point in the weak topology
+(Prokhorov's theorem). -/
+theorem exists_mapClusterPt_eulerLaw {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ)
+    (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (x : Vec d) {hs : ℕ → ℝ≥0}
+    (hpos : ∀ n, 0 < hs n) (ks : ℕ → ℕ) :
+    ∃ P : ProbabilityMeasure (Path d), MapClusterPt P Filter.atTop
+      (fun n => eulerLaw hW hσ hβ (hs n) (ks n) x) := by
+  have := hW.1
+  set S : Set (ProbabilityMeasure (Path d)) :=
+    Set.range fun n => eulerLaw hW hσ hβ (hs n) (ks n) x with hS
+  have hT : IsTightMeasureSet {((μ : ProbabilityMeasure (Path d)) : Measure (Path d)) | μ ∈ S} := by
+    refine (isTightMeasureSet_euler hW hσ hβ hσ0 hσb hβb x).subset ?_
+    rintro _ ⟨μ, ⟨n, rfl⟩, rfl⟩
+    exact ⟨hs n, hpos n, ks n, rfl⟩
+  obtain ⟨P, -, hP⟩ := (isCompact_closure_of_isTightMeasureSet hT).exists_mapClusterPt
+    (f := Filter.atTop) (u := fun n => eulerLaw hW hσ hβ (hs n) (ks n) x)
+    (Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Filter.univ_mem' fun n =>
+      subset_closure ⟨n, rfl⟩)))
+  exact ⟨P, hP⟩
 
 end EinsteinFull.StroockVaradhan
