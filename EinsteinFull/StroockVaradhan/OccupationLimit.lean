@@ -6,7 +6,10 @@ import EinsteinFull.StroockVaradhan.ClusterKolmogorov
 
 For a bounded continuous `F`, the discounted occupation `γ ↦ ∫₀^∞ e^{-λt} F(γ_t) dt` is a bounded
 continuous function on paths and `occ P λ F` is its integral. Hence bounds on occupation
-functionals, such as the Krylov estimate, pass to weak cluster points of probability laws.
+functionals, such as the Krylov estimate, pass to weak cluster points of probability laws. The
+occupation functional is the integral against the discounted occupation measure, and an `Lᵖ`
+bound for continuous compactly supported functions extends by density to `Lᵖ` functions of the
+sum of Lebesgue measure and the occupation measure.
 -/
 
 open MeasureTheory ProbabilityTheory Set Filter Topology
