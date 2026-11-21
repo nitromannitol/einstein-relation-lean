@@ -119,4 +119,51 @@ theorem abs_frozenGen_le {σ : Vec d → Mat d} {β : Vec d → Vec d} {Mσ Mβ 
       _ = d * Mβ * m := by simp; ring
   nlinarith
 
+variable {h : ℝ≥0} {σ : Vec d → Mat d} {β : Vec d → Vec d}
+
+/-- The Markov property of the Euler path on a window inside one step. -/
+theorem setIntegral_euler_window_markov {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {j k : ℕ} (hjk : j ≤ k) (x : Vec d) {s r : ℝ≥0}
+    (hjs : (j : ℝ≥0) * h ≤ s) (hsr : s ≤ r) (hr : j < k → r ≤ ((j + 1 : ℕ) : ℝ≥0) * h)
+    {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) {g : Vec d × Vec d → ℝ}
+    (hg : Measurable g) {C : ℝ} (hC : ∀ q, |g q| ≤ C) :
+    ∫ γ in B, g (eulerNode h σ β j x γ, eulerPath h σ β k x γ r) ∂W =
+      ∫ γ in B, gaff (σ (eulerNode h σ β j x γ)) (β (eulerNode h σ β j x γ)) ((r : ℝ) - s)
+        (fun y => g (eulerNode h σ β j x γ, y)) (eulerPath h σ β k x γ s) ∂W := by
+  have hmv : Measurable fun p : Mat d × Vec d => p.1.mulVec p.2 :=
+    (Continuous.matrix_mulVec continuous_fst continuous_snd).measurable
+  have hξ : Measurable[pathFiltration d s] fun γ : Path d => eulerNode h σ β j x γ :=
+    (measurable_eulerNode hσ hβ j x).mono ((pathFiltration d).mono hjs) le_rfl
+  have hY : Measurable[pathFiltration d s] fun γ : Path d => eulerPath h σ β k x γ s :=
+    measurable_eulerPath_apply hσ hβ x k s
+  have hV : Measurable[pathFiltration d s] fun γ : Path d =>
+      (eulerNode h σ β j x γ, eulerPath h σ β k x γ s) := by
+    let : MeasurableSpace (Path d) := pathFiltration d s
+    exact hξ.prodMk hY
+  set Ψ : (Vec d × Vec d) × Vec d → ℝ := fun q =>
+    g (q.1.1, q.1.2 + (σ q.1.1).mulVec q.2 + ((r : ℝ) - s) • β q.1.1) with hΨdef
+  have hΨ : Measurable Ψ :=
+    hg.comp ((measurable_fst.comp measurable_fst).prodMk (((measurable_snd.comp measurable_fst).add
+      (hmv.comp ((hσ.comp (measurable_fst.comp measurable_fst)).prodMk measurable_snd))).add
+      (Measurable.smul (f := fun _ => ((r : ℝ) - s)) measurable_const
+        (hβ.comp (measurable_fst.comp measurable_fst)))))
+  have hmk := setIntegral_param_markov hW hsr hB hV hΨ (fun q => hC _)
+  have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+  have e1 : ∫ γ in B, g (eulerNode h σ β j x γ, eulerPath h σ β k x γ r) ∂W =
+      ∫ γ in B, Ψ ((eulerNode h σ β j x γ, eulerPath h σ β k x γ s), γ r - γ s) ∂W := by
+    refine setIntegral_congr_fun hBm fun γ _ => ?_
+    rw [hΨdef]
+    simp only
+    rw [eulerPath_window hjk hjs hsr hr x γ]
+  rw [e1, hmk]
+  refine setIntegral_congr_fun hBm fun γ _ => ?_
+  unfold gaff
+  rw [hΨdef, NNReal.coe_sub hsr]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+  simp only
+  congr 2
+  ext i
+  simp only [Matrix.mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
 end EinsteinFull.StroockVaradhan
