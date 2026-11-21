@@ -100,4 +100,34 @@ theorem lintegral_stdGauss_translate_smul_le {G : Vec d → ℝ≥0∞} (hG : Me
     _ = ENNReal.ofReal (|c ^ d|⁻¹) * ∫⁻ y, G y := by
         rw [lintegral_add_left_eq_self (fun w => G w) x]
 
+/-- Jensen and the density bound: `‖heat t g x‖ₑ ≤ K_t^{1/p} ‖g‖_p`. -/
+theorem enorm_heat_le {p : ℝ≥0∞} (hp : 1 < p) (hptop : p ≠ ∞) {g : Vec d → ℝ}
+    (hg : Measurable g) {t : ℝ} (ht : 0 < t) (x : Vec d) :
+    ‖heat t g x‖ₑ ≤ (ENNReal.ofReal ((Real.sqrt (2 * Real.pi))⁻¹ ^ d) *
+      ENNReal.ofReal (|Real.sqrt t ^ d|⁻¹)) ^ (1 / p.toReal) * eLpNorm g p volume := by
+  have hp0 : p ≠ 0 := (lt_trans zero_lt_one hp).ne'
+  have hpr : 1 < p.toReal := by
+    have := ENNReal.toReal_strict_mono hptop hp
+    simpa using this
+  have hpr0 : 0 < p.toReal := lt_trans zero_lt_one hpr
+  have hst : Real.sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
+  set K := ENNReal.ofReal ((Real.sqrt (2 * Real.pi))⁻¹ ^ d) * ENNReal.ofReal (|Real.sqrt t ^ d|⁻¹)
+  set A := ∫⁻ z, ‖g (x + Real.sqrt t • z)‖ₑ ∂stdGauss d with hA
+  have h1 : ‖heat t g x‖ₑ ≤ A := enorm_integral_le_lintegral_enorm _
+  have hGm : Measurable fun y => ‖g y‖ₑ ^ p.toReal := hg.enorm.pow_const _
+  have h2 : A ^ p.toReal ≤ K * ∫⁻ y, ‖g y‖ₑ ^ p.toReal := by
+    have hmz : Measurable fun z : Vec d => ‖g (x + Real.sqrt t • z)‖ₑ :=
+      (hg.comp (by fun_prop : Continuous fun z : Vec d => x + Real.sqrt t • z).measurable).enorm
+    have hj := lintegral_rpow_le (ν := stdGauss d) hpr hmz.aemeasurable
+    rw [measure_univ, ENNReal.one_rpow, one_mul] at hj
+    exact hj.trans (lintegral_stdGauss_translate_smul_le hGm x hst)
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hptop hg.aestronglyMeasurable]
+  calc ‖heat t g x‖ₑ ≤ A := h1
+    _ = (A ^ p.toReal) ^ (1 / p.toReal) := by
+        rw [← ENNReal.rpow_mul, mul_one_div_cancel hpr0.ne', ENNReal.rpow_one]
+    _ ≤ (K * ∫⁻ y, ‖g y‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.rpow_le_rpow h2 (by positivity)
+    _ = K ^ (1 / p.toReal) * (∫⁻ y, ‖g y‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+
 end EinsteinFull.StroockVaradhan
