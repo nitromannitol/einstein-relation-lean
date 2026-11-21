@@ -60,12 +60,12 @@ theorem eq_zero_of_laplace_eq_zero {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ic
     rw [show (fun t => Real.exp (-lam * t) * (p.eval (Real.exp (-t)) * φ t)) =
       fun t => ∑ i ∈ Finset.range (p.natDegree + 1),
         p.coeff i * (Real.exp (-(lam + i) * t) * φ t) from funext (hterm p)]
-    exact integrable_finset_sum _ fun i _ =>
+    exact integrable_finsetSum _ fun i _ =>
       (integrableOn_exp_mul_of_bound hmeas hC' (by positivity)).const_mul _
   have hpoly (p : Polynomial ℝ) :
       ∫ t in Ioi (0 : ℝ), Real.exp (-lam * t) * (p.eval (Real.exp (-t)) * φ t) = 0 := by
     simp_rw [hterm p]
-    rw [integral_finset_sum _ fun i _ =>
+    rw [integral_finsetSum _ fun i _ =>
       (integrableOn_exp_mul_of_bound hmeas hC' (by positivity)).const_mul _]
     simp_rw [integral_const_mul, h, mul_zero, Finset.sum_const_zero]
   let k : ℝ → ℝ := fun x => x * φ (-Real.log x)
@@ -120,7 +120,8 @@ theorem eq_zero_of_laplace_eq_zero {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ic
     rw [Real.norm_eq_abs, ← mul_sub, ← sub_mul, abs_mul, abs_mul, Real.abs_exp, abs_sub_comm]
     calc Real.exp (-lam * t) * (|Polynomial.eval (Real.exp (-t)) p - k (Real.exp (-t))| *
           |φ t|) ≤ Real.exp (-lam * t) * (ε * C) := by
-          gcongr <;> first | exact hpt.le | exact hC' t ht
+          gcongr
+          exact hC' t ht
       _ = ε * C * Real.exp (-lam * t) := by ring
   have hE0 : 0 ≤ E := setIntegral_nonneg measurableSet_Ioi fun t _ => (Real.exp_pos _).le
   have hI : I = 0 := by
