@@ -93,4 +93,32 @@ theorem abs_occ_le_of_mapClusterPt {lam : ℝ} (hlam : 0 < lam) {F : Vec d → �
   rw [occ_eq_integral_occFun hlam hF hC]
   exact h
 
+/-- The discounted occupation measure of a path law. -/
+noncomputable def occMeasure (P : Measure (Path d)) (lam : ℝ) : Measure (Vec d) :=
+  ((expTime lam).prod P).map fun q : ℝ × Path d => q.2 q.1.toNNReal
+
+theorem measurable_eval_toNNReal : Measurable fun q : ℝ × Path d => q.2 q.1.toNNReal :=
+  (continuous_eval.comp (continuous_snd.prodMk
+    (continuous_real_toNNReal.comp continuous_fst))).measurable
+
+theorem isFiniteMeasure_occMeasure {lam : ℝ} (hlam : 0 < lam) (P : Measure (Path d))
+    [IsFiniteMeasure P] : IsFiniteMeasure (occMeasure P lam) := by
+  have := isFiniteMeasure_expTime hlam
+  unfold occMeasure
+  infer_instance
+
+/-- The occupation functional is the integral against the occupation measure. -/
+theorem occ_eq_integral_occMeasure {lam : ℝ} (hlam : 0 < lam) {F : Vec d → ℝ}
+    (hF : Measurable F) {C : ℝ} (hC : ∀ y, |F y| ≤ C) (P : Measure (Path d))
+    [IsFiniteMeasure P] : occ P lam F = ∫ y, F y ∂occMeasure P lam := by
+  have := isFiniteMeasure_expTime hlam
+  rw [occMeasure, integral_map measurable_eval_toNNReal.aemeasurable hF.aestronglyMeasurable]
+  have hint : Integrable (fun q : ℝ × Path d => F (q.2 q.1.toNNReal)) ((expTime lam).prod P) :=
+    Integrable.of_bound (hF.comp measurable_eval_toNNReal).aestronglyMeasurable C
+      (Eventually.of_forall fun q => by simpa only [Real.norm_eq_abs] using hC _)
+  rw [integral_prod _ hint, expTime, integral_withDensity_eq_integral_smul
+    (measurable_expDensity lam), occ]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+  simp only [expDensity, NNReal.smul_def, Real.coe_toNNReal _ (Real.exp_pos _).le, smul_eq_mul]
+
 end EinsteinFull.StroockVaradhan
