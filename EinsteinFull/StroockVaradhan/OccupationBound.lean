@@ -165,6 +165,85 @@ theorem occ_indicator_null (hlam : 0 < lam) (hp0 : p ≠ 0) (hptop : p ≠ ∞)
     simpa using (tendsto_const_nhds (x := K)).mul h2
   exact le_antisymm (ge_of_tendsto' hlim hle) hnonneg
 
+/-- The occupation functional is continuous along Lebesgue-almost everywhere convergent bounded
+sequences, once it does not charge Lebesgue-null sets. -/
+theorem tendsto_occ_of_ae (hlam : 0 < lam)
+    (hnull : ∀ N : Set (Vec d), MeasurableSet N → volume N = 0 →
+      occ P lam (N.indicator fun _ => (1 : ℝ)) = 0)
+    {F : ℕ → Vec d → ℝ} {G : Vec d → ℝ} (hF : ∀ n, Measurable (F n))
+    {C : ℝ} (hC : ∀ n y, |F n y| ≤ C)
+    (hlim : ∀ᵐ y ∂volume, Tendsto (fun n => F n y) atTop (𝓝 (G y))) :
+    Tendsto (fun n => occ P lam (F n)) atTop (𝓝 (occ P lam G)) := by
+  set S := {y : Vec d | ¬ Tendsto (fun n => F n y) atTop (𝓝 (G y))} with hS
+  have hS0 : volume S = 0 := by
+    rw [ae_iff] at hlim
+    exact hlim
+  set N := toMeasurable volume S with hN
+  have hNm : MeasurableSet N := measurableSet_toMeasurable _ _
+  have hN0 : volume N = 0 := by rw [hN, measure_toMeasurable, hS0]
+  have hSN : S ⊆ N := subset_toMeasurable _ _
+  have hocc := hnull N hNm hN0
+  have hind : Measurable (N.indicator fun _ => (1 : ℝ)) := measurable_const.indicator hNm
+  have hbd1 : ∀ y, |N.indicator (fun _ => (1 : ℝ)) y| ≤ 1 := fun y => by
+    by_cases hy : y ∈ N <;> simp [hy]
+  -- for almost every time the position avoids `N` almost surely
+  have hae : ∀ᵐ t ∂(volume.restrict (Ioi (0 : ℝ))),
+      ∫ γ, N.indicator (fun _ => (1 : ℝ)) (γ t.toNNReal) ∂P = 0 := by
+    have hnn : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))] fun t =>
+        Real.exp (-lam * t) * ∫ γ, N.indicator (fun _ => (1 : ℝ)) (γ t.toNNReal) ∂P :=
+      Eventually.of_forall fun t => mul_nonneg (Real.exp_pos _).le
+        (integral_nonneg fun γ => by by_cases hy : γ t.toNNReal ∈ N <;> simp [hy])
+    have h0 := (integral_eq_zero_iff_of_nonneg_ae hnn (integrableOn_occ hind hbd1 hlam)).mp hocc
+    filter_upwards [h0] with t ht
+    have := mul_eq_zero.mp ht
+    exact this.resolve_left (Real.exp_pos _).ne'
+  unfold occ
+  refine tendsto_integral_of_dominated_convergence (fun t => C * Real.exp (-lam * t))
+    (fun n => (integrableOn_occ (hF n) (hC n) hlam).aestronglyMeasurable)
+    ((exp_neg_integrableOn_Ioi 0 hlam).const_mul C) (fun n => Eventually.of_forall fun t => ?_) ?_
+  · rw [Real.norm_eq_abs, abs_mul, Real.abs_exp, mul_comm]
+    exact mul_le_mul_of_nonneg_right (abs_marginalMean_le (hC n) t) (Real.exp_pos _).le
+  · filter_upwards [hae] with t ht
+    refine Tendsto.const_mul _ ?_
+    have hP0 : ∀ᵐ γ ∂P, γ t.toNNReal ∉ N := by
+      have hmeas : Measurable fun γ : Path d => N.indicator (fun _ => (1 : ℝ)) (γ t.toNNReal) :=
+        hind.comp (continuous_eval_const _).measurable
+      have h1 := (integral_eq_zero_iff_of_nonneg (fun γ => by
+        by_cases hy : γ t.toNNReal ∈ N <;> simp [hy])
+        (integrable_comp_eval hind hbd1 t)).mp ht
+      filter_upwards [h1] with γ hγ
+      intro hmem
+      simp [Set.indicator_of_mem hmem] at hγ
+    refine tendsto_integral_of_dominated_convergence (fun _ => C)
+      (fun n => (integrable_comp_eval (hF n) (hC n) t).aestronglyMeasurable)
+      (integrable_const C) (fun n => Eventually.of_forall fun γ => ?_) ?_
+    · simpa only [Real.norm_eq_abs] using hC n _
+    · filter_upwards [hP0] with γ hγ
+      by_contra hne
+      exact hγ (hSN hne)
+
+/-- The occupation bound for bounded measurable `Lᵖ` functions. -/
+theorem abs_occ_le_of_memLp (hlam : 0 < lam) (hp1 : 1 ≤ p)
+    (hnull : ∀ N : Set (Vec d), MeasurableSet N → volume N = 0 →
+      occ P lam (N.indicator fun _ => (1 : ℝ)) = 0)
+    (hmoll : ∀ᶠ n in atTop, ∀ F : Vec d → ℝ, MemLp F p volume →
+      |occ P lam (mollify n F)| ≤ K * (eLpNorm F p volume).toReal)
+    {F : Vec d → ℝ} (hF : Measurable F) {C : ℝ} (hC : ∀ y, |F y| ≤ C) (hFp : MemLp F p volume) :
+    |occ P lam F| ≤ K * (eLpNorm F p volume).toReal := by
+  have hloc : LocallyIntegrable F volume := hFp.locallyIntegrable hp1
+  have hae : ∀ᵐ y ∂volume, Tendsto (fun n => mollify n F y) atTop (𝓝 (F y)) := by
+    have h := ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+      (φ := mollBump d) (l := atTop) (K := 2) (μ := volume) tendsto_mollScale
+      (Eventually.of_forall fun n => by
+        change mollScale n ≤ 2 * (mollScale n / 2)
+        linarith) hloc
+    exact h
+  have hlim := tendsto_occ_of_ae (P := P) hlam hnull
+    (fun n => (continuous_mollify hF hC n).measurable) (fun n y => abs_mollify_le hC n y) hae
+  refine le_of_tendsto hlim.abs ?_
+  filter_upwards [hmoll] with n hn
+  exact hn F hFp
+
 end Bound
 
 end EinsteinFull.StroockVaradhan
