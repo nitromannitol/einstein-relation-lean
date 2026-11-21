@@ -138,4 +138,41 @@ theorem lintegral_edist_stopped_le_of_mapClusterPt {σ : Vec d → Mat d} {β : 
   rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num),
     ← ENNReal.ofReal_mul hC, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
 
+/-- A family of path laws from a common starting point with uniform stopped fourth-moment
+bounds is tight. -/
+theorem isTightMeasureSet_of_stopped_bounds {S : Set (Measure (Path d))} (x : Vec d)
+    (hstart : ∀ μ ∈ S, μ {η : Path d | η 0 ∉ ({x} : Set (Vec d))} = 0) (C : ℝ≥0 → ℝ)
+    (hC0 : ∀ T, 0 ≤ C T)
+    (hC : ∀ μ ∈ S, ∀ T a b : ℝ≥0, ∫⁻ η, edist (η (min a T)) (η (min b T)) ^ (4 : ℝ) ∂μ ≤
+      ENNReal.ofReal (C T * dist a b ^ 2)) :
+    IsTightMeasureSet S := by
+  refine MarkovProcess.ContinuousPath.isTightMeasureSet_of_measure_compl_modulusSet_le
+    (alpha := Vec d) (K0 := {x}) isCompact_singleton hstart ?_
+  intro T r hr eps heps
+  obtain ⟨δ, hδ, hbound⟩ := MarkovProcess.ContinuousPath.exists_measure_compl_modulusSet_le
+    (alpha := Vec d) (p := 4) (q := 2) (M := Real.toNNReal (C T))
+    (gamma := 1 / 8) (by norm_num) (by norm_num) (by norm_num) T hr heps
+  refine ⟨δ, hδ, fun μ hμ => ?_⟩
+  have hS := (continuous_stopPath (d := d) T).measurable
+  have hK : IsKolmogorovProcess (fun (t : ℝ≥0) (η : Path d) => η t) (μ.map (stopPath T)) 4 2
+      (Real.toNNReal (C T)) := {
+    measurablePair := fun s t =>
+      ((continuous_eval_const s).prodMk (continuous_eval_const t)).borel_measurable
+    kolmogorovCondition := fun s t => by
+      have hc : Measurable fun η : Path d => edist (η s) (η t) ^ (4 : ℝ) :=
+        ((continuous_eval_const s).edist (continuous_eval_const t)).measurable.pow_const _
+      rw [lintegral_map hc hS]
+      simp only [stopPath_apply]
+      refine (hC μ hμ T s t).trans (le_of_eq ?_)
+      rw [ENNReal.ofReal_mul (hC0 T), edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg
+        (by norm_num), show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+      rfl
+    p_pos := by norm_num
+    q_pos := by norm_num }
+  have hb := hbound _ hK
+  rw [Measure.map_apply hS
+    (MarkovProcess.ContinuousPath.measurableSet_modulusSet T δ r).compl, Set.preimage_compl,
+    stopPath_preimage_modulusSet] at hb
+  exact hb
+
 end EinsteinFull.StroockVaradhan
