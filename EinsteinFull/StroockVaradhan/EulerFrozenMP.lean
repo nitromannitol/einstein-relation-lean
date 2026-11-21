@@ -74,4 +74,160 @@ theorem measurable_eulerGenAlong (hσ : Measurable σ) (hβ : Measurable β) (k 
     (continuous_eval.measurable.comp ((hXm.comp measurable_fst).prodMk
       (measurable_real_toNNReal.comp measurable_snd))))
 
+/-- On a window inside one step the frozen generator along the path is the one of the window. -/
+theorem setIntegral_euler_along_window {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h) {j k : ℕ} (hjk : j ≤ k) (x : Vec d)
+    {f : Vec d → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0}
+    (hjs : (j : ℝ≥0) * h ≤ s) (hst : s ≤ t) (ht : j < k → t ≤ ((j + 1 : ℕ) : ℝ≥0) * h)
+    {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) :
+    ∫ γ in B, (f (eulerPath h σ β k x γ t) - f (eulerPath h σ β k x γ s) -
+      ∫ u in Ioc (s : ℝ) t, eulerGenAlong h σ β k x f γ u) ∂W = 0 := by
+  have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+  have hjs' : ((((j : ℝ≥0) * h : ℝ≥0)) : ℝ) ≤ s := NNReal.coe_le_coe.mpr hjs
+  have hcongr : ∀ γ : Path d, ∫ u in Ioc (s : ℝ) t, eulerGenAlong h σ β k x f γ u =
+      ∫ u in Ioc (s : ℝ) t, frozenGen σ β (eulerNode h σ β j x γ) f
+        (eulerPath h σ β k x γ u.toNNReal) := by
+    intro γ
+    have hne : ∀ᵐ u ∂(volume : Measure ℝ), u ≠ ((((j + 1 : ℕ) : ℝ≥0) * h : ℝ≥0) : ℝ) := by
+      rw [ae_iff]
+      simp
+    refine setIntegral_congr_ae measurableSet_Ioc ?_
+    filter_upwards [hne] with u hu hmem
+    have hidx : eulerIndex h k u = j := by
+      rcases hjk.lt_or_eq with hlt | heq
+      · refine eulerIndex_of_mem hh hlt (hjs'.trans hmem.1.le) ?_
+        exact lt_of_le_of_ne (hmem.2.trans (NNReal.coe_le_coe.mpr (ht hlt))) hu
+      · subst heq
+        exact eulerIndex_of_ge hh (hjs'.trans hmem.1.le)
+    simp only [eulerGenAlong, hidx]
+  have e : ∫ γ in B, (f (eulerPath h σ β k x γ t) - f (eulerPath h σ β k x γ s) -
+      ∫ u in Ioc (s : ℝ) t, eulerGenAlong h σ β k x f γ u) ∂W =
+      ∫ γ in B, (f (eulerPath h σ β k x γ t) - f (eulerPath h σ β k x γ s) -
+        ∫ u in Ioc (s : ℝ) t, frozenGen σ β (eulerNode h σ β j x γ) f
+          (eulerPath h σ β k x γ u.toNNReal)) ∂W :=
+    setIntegral_congr_fun hBm fun γ _ => by rw [hcongr γ]
+  rw [e]
+  exact setIntegral_euler_window hW hσ hβ hσb hβb hjk x hf hc hjs hst ht hB
+
+/-- The frozen martingale identity of the Euler scheme on every interval. -/
+theorem setIntegral_euler_along {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h) (k : ℕ) (x : Vec d) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
+    {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) :
+    ∫ γ in B, (f (eulerPath h σ β k x γ t) - f (eulerPath h σ β k x γ s) -
+      ∫ u in Ioc (s : ℝ) t, eulerGenAlong h σ β k x f γ u) ∂W = 0 := by
+  have := hW.1
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  set K : ℝ := ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m with hK
+  have hAb : ∀ γ u, |eulerGenAlong h σ β k x f γ u| ≤ K := fun γ u =>
+    abs_frozenGen_le hσb hβb hm _ _
+  have hAm := measurable_eulerGenAlong (h := h) hσ hβ k x hm
+  have hXm : Measurable (eulerPath h σ β k x) := measurable_eulerPath hσ hβ k x
+  have hfb : ∀ y, |f y| ≤ m := hm.abs_le
+  have hAm' : Measurable (Function.uncurry (eulerGenAlong h σ β k x f)) := hAm
+  have hAsec : ∀ γ : Path d, Measurable fun u : ℝ => eulerGenAlong h σ β k x f γ u := fun γ =>
+    hAm'.of_uncurry_left
+  have hAon : ∀ (γ : Path d) (a b : ℝ),
+      IntegrableOn (fun u : ℝ => eulerGenAlong h σ β k x f γ u) (Ioc a b) := fun γ a b =>
+    (integrable_const K).mono' (hAsec γ).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun u => by rw [Real.norm_eq_abs]; exact hAb γ u)
+  have hTI : ∀ (E : Set (Path d)) (a b : ℝ), a ≤ b →
+      IntegrableOn (fun γ : Path d => ∫ u in Ioc a b, eulerGenAlong h σ β k x f γ u) E W := by
+    intro E a b hab
+    have hsm : StronglyMeasurable fun γ : Path d =>
+        ∫ u in Ioc a b, eulerGenAlong h σ β k x f γ u :=
+      hAm.stronglyMeasurable.integral_prod_right'
+    refine ((integrable_const (K * (b - a))).mono' hsm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => ?_)).integrableOn
+    have h1 := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := Ioc a b)
+      (f := fun u => eulerGenAlong h σ β k x f γ u) (C := K) measure_Ioc_lt_top
+      (fun u _ => by rw [Real.norm_eq_abs]; exact hAb γ u)
+    rwa [Real.volume_real_Ioc_of_le hab] at h1
+  have hFI : ∀ (E : Set (Path d)) (r : ℝ≥0),
+      IntegrableOn (fun γ : Path d => f (eulerPath h σ β k x γ r)) E W := fun E r => by
+    have hmr : Measurable fun γ : Path d => f (eulerPath h σ β k x γ r) :=
+      hf.continuous.measurable.comp ((continuous_eval_const r).measurable.comp hXm)
+    exact ((integrable_const m).mono' hmr.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => by rw [Real.norm_eq_abs]; exact hfb _)).integrableOn
+  -- additivity over consecutive intervals
+  have hadd : ∀ {a r b : ℝ≥0} {E : Set (Path d)}, a ≤ r → r ≤ b →
+      ∫ γ in E, (f (eulerPath h σ β k x γ r) - f (eulerPath h σ β k x γ a) -
+        ∫ u in Ioc (a : ℝ) r, eulerGenAlong h σ β k x f γ u) ∂W = 0 →
+      ∫ γ in E, (f (eulerPath h σ β k x γ b) - f (eulerPath h σ β k x γ r) -
+        ∫ u in Ioc (r : ℝ) b, eulerGenAlong h σ β k x f γ u) ∂W = 0 →
+      ∫ γ in E, (f (eulerPath h σ β k x γ b) - f (eulerPath h σ β k x γ a) -
+        ∫ u in Ioc (a : ℝ) b, eulerGenAlong h σ β k x f γ u) ∂W = 0 := by
+    intro a r b E har hrb h1 h2
+    have har' : (a : ℝ) ≤ r := by exact_mod_cast har
+    have hrb' : (r : ℝ) ≤ b := by exact_mod_cast hrb
+    have hsplit : ∀ γ : Path d, ∫ u in Ioc (a : ℝ) b, eulerGenAlong h σ β k x f γ u =
+        (∫ u in Ioc (a : ℝ) r, eulerGenAlong h σ β k x f γ u) +
+          ∫ u in Ioc (r : ℝ) b, eulerGenAlong h σ β k x f γ u := fun γ => by
+      rw [← Set.Ioc_union_Ioc_eq_Ioc har' hrb',
+        setIntegral_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc (hAon γ _ _) (hAon γ _ _)]
+    have hfun : (fun γ : Path d => f (eulerPath h σ β k x γ b) - f (eulerPath h σ β k x γ a) -
+        ∫ u in Ioc (a : ℝ) b, eulerGenAlong h σ β k x f γ u) =
+        fun γ => (f (eulerPath h σ β k x γ r) - f (eulerPath h σ β k x γ a) -
+          ∫ u in Ioc (a : ℝ) r, eulerGenAlong h σ β k x f γ u) +
+          (f (eulerPath h σ β k x γ b) - f (eulerPath h σ β k x γ r) -
+            ∫ u in Ioc (r : ℝ) b, eulerGenAlong h σ β k x f γ u) := by
+      funext γ
+      rw [hsplit γ]
+      ring
+    have i1 : IntegrableOn (fun γ : Path d => f (eulerPath h σ β k x γ r) -
+        f (eulerPath h σ β k x γ a) - ∫ u in Ioc (a : ℝ) r, eulerGenAlong h σ β k x f γ u) E W :=
+      ((hFI E r).sub (hFI E a)).sub (hTI E _ _ har')
+    have i2 : IntegrableOn (fun γ : Path d => f (eulerPath h σ β k x γ b) -
+        f (eulerPath h σ β k x γ r) - ∫ u in Ioc (r : ℝ) b, eulerGenAlong h σ β k x f γ u) E W :=
+      ((hFI E b).sub (hFI E r)).sub (hTI E _ _ hrb')
+    rw [hfun, integral_add i1 i2, h1, h2, add_zero]
+  -- induction over the number of steps
+  have hmain : ∀ n : ℕ, ∀ j : ℕ, j ≤ k → ∀ s t : ℝ≥0, (j : ℝ≥0) * h ≤ s → s ≤ t →
+      (t ≤ ((j + n + 1 : ℕ) : ℝ≥0) * h ∨ k ≤ j + n) →
+      ∀ B : Set (Path d), MeasurableSet[pathFiltration d s] B →
+      ∫ γ in B, (f (eulerPath h σ β k x γ t) - f (eulerPath h σ β k x γ s) -
+        ∫ u in Ioc (s : ℝ) t, eulerGenAlong h σ β k x f γ u) ∂W = 0 := by
+    intro n
+    induction n with
+    | zero =>
+      intro j hjk s t hjs hst hcase B hB
+      refine setIntegral_euler_along_window hW hσ hβ hσb hβb hh hjk x hf hc hjs hst
+        (fun hlt => ?_) hB
+      rcases hcase with hle | hle
+      · simpa using hle
+      · omega
+    | succ n ih =>
+      intro j hjk s t hjs hst hcase B hB
+      by_cases hone : t ≤ ((j + 1 : ℕ) : ℝ≥0) * h ∨ k ≤ j
+      · refine setIntegral_euler_along_window hW hσ hβ hσb hβb hh hjk x hf hc hjs hst
+          (fun hlt => ?_) hB
+        rcases hone with hle | hle
+        · exact hle
+        · omega
+      · push Not at hone
+        obtain ⟨htgt, hjlt⟩ := hone
+        have hcase' : t ≤ ((j + 1 + n + 1 : ℕ) : ℝ≥0) * h ∨ k ≤ j + 1 + n := by
+          rcases hcase with hle | hle
+          · left
+            simpa [Nat.add_assoc, Nat.add_comm 1 n] using hle
+          · right
+            omega
+        by_cases hs : ((j + 1 : ℕ) : ℝ≥0) * h ≤ s
+        · exact ih (j + 1) (by omega) s t (by simpa using hs) hst hcase' B hB
+        · rw [not_le] at hs
+          set r : ℝ≥0 := ((j + 1 : ℕ) : ℝ≥0) * h with hr
+          have hB' : MeasurableSet[pathFiltration d r] B := (pathFiltration d).mono hs.le _ hB
+          refine hadd hs.le htgt.le ?_ ?_
+          · exact setIntegral_euler_along_window hW hσ hβ hσb hβb hh hjk x hf hc hjs hs.le
+              (fun _ => le_rfl) hB
+          · exact ih (j + 1) (by omega) r t (by simp [hr]) htgt.le hcase' B hB'
+  refine hmain k (eulerIndex h k s) (min_le_left _ _) s t ?_ hst (Or.inr (by omega)) B hB
+  have hh' : (0 : ℝ) < h := hh
+  have h1 : (eulerIndex h k s : ℝ) ≤ s / h :=
+    (Nat.cast_le.mpr (eulerIndex_le_floor h k s)).trans (Nat.floor_le (div_nonneg s.2 hh'.le))
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_natCast]
+  rwa [le_div_iff₀ hh'] at h1
+
 end EinsteinFull.StroockVaradhan
