@@ -6,7 +6,9 @@ import EinsteinFull.StroockVaradhan.OccupationLimit
 A bounded measurable function `g` with `|g| ≤ Λ` is the limit, in `Lᵖ` on every ball, of
 uniformly continuous functions bounded by `Λ`: approximate `g` on the ball of radius `n` by a
 continuous compactly supported function in `Lᵖ` and clamp it to `[-Λ, Λ]`, which can only reduce
-the distance to `g`.
+the distance to `g`. Two auxiliary facts for limits in the drift: sequences in a tight set of path
+laws have weak cluster points, and time integrals of nonnegative functions over `[s, t]` are at
+most `e^{λ t}` times the discounted occupation.
 -/
 
 open MeasureTheory Set Filter Topology Metric
