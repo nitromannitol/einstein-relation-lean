@@ -89,4 +89,55 @@ theorem exists_uniformContinuous_approx {g : Vec d → ℝ} (hg : Measurable g) 
     rw [Real.norm_eq_abs, Real.norm_eq_abs]
     exact abs_clamp_sub_le (hgb y)
 
+/-- Every sequence of probability laws on paths in a tight set has a weak cluster point. -/
+theorem exists_mapClusterPt_of_isTight {Pn : ℕ → ProbabilityMeasure (Path d)}
+    (hT : IsTightMeasureSet (Set.range fun n => ((Pn n : ProbabilityMeasure (Path d)) :
+      Measure (Path d)))) :
+    ∃ P : ProbabilityMeasure (Path d), MapClusterPt P atTop Pn := by
+  have hT' : IsTightMeasureSet {((μ : ProbabilityMeasure (Path d)) : Measure (Path d)) |
+      μ ∈ Set.range Pn} := by
+    refine hT.subset ?_
+    rintro _ ⟨μ, ⟨n, rfl⟩, rfl⟩
+    exact ⟨n, rfl⟩
+  obtain ⟨P, -, hP⟩ := (isCompact_closure_of_isTightMeasureSet hT').exists_mapClusterPt
+    (f := atTop) (u := Pn)
+    (Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Filter.univ_mem' fun n =>
+      subset_closure ⟨n, rfl⟩)))
+  exact ⟨P, hP⟩
+
+/-- Time integrals of nonnegative functions over `[s, t]` are controlled by the discounted
+occupation. -/
+theorem setIntegral_le_exp_mul_occFun {lam : ℝ} (hlam : 0 < lam) {g : Vec d → ℝ}
+    (hg : Continuous g) (hg0 : ∀ y, 0 ≤ g y) {C : ℝ} (hC : ∀ y, |g y| ≤ C) (γ : Path d)
+    {s t : ℝ} (hs : 0 ≤ s) :
+    ∫ u in Ioc s t, g (γ u.toNNReal) ≤ Real.exp (lam * t) * occFun lam g γ := by
+  have hint : IntegrableOn (fun u : ℝ => Real.exp (-lam * u) * g (γ u.toNNReal)) (Ioi 0) := by
+    refine ((exp_neg_integrableOn_Ioi 0 hlam).const_mul C).mono'
+      ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
+        (hg.comp (γ.continuous.comp continuous_real_toNNReal))).aestronglyMeasurable
+      (Eventually.of_forall fun u => ?_)
+    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), mul_comm]
+    exact mul_le_mul_of_nonneg_right (hC _) (Real.exp_pos _).le
+  have hsub : Ioc s t ⊆ Ioi 0 ∪ {0} := fun u hu => Or.inl (lt_of_le_of_lt hs hu.1)
+  have h1 : ∫ u in Ioc s t, g (γ u.toNNReal) ≤
+      ∫ u in Ioc s t, Real.exp (lam * t) * (Real.exp (-lam * u) * g (γ u.toNNReal)) := by
+    refine setIntegral_mono_on ?_ ?_ measurableSet_Ioc fun u hu => ?_
+    · refine (integrable_const C : Integrable (fun _ : ℝ => C)
+        (volume.restrict (Ioc s t))).mono'
+        (hg.comp (γ.continuous.comp continuous_real_toNNReal)).aestronglyMeasurable
+        (Eventually.of_forall fun u => ?_)
+      rw [Real.norm_eq_abs]
+      exact hC _
+    · exact (hint.mono_set fun u hu => lt_of_le_of_lt hs hu.1).const_mul _
+    · rw [← mul_assoc, ← Real.exp_add]
+      have : 0 ≤ lam * t + -lam * u := by nlinarith [hu.2]
+      have h1 : 1 ≤ Real.exp (lam * t + -lam * u) := Real.one_le_exp this
+      nlinarith [hg0 (γ u.toNNReal)]
+  refine h1.trans ?_
+  rw [integral_const_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  unfold occFun
+  exact setIntegral_mono_set hint (Eventually.of_forall fun u => mul_nonneg (Real.exp_pos _).le
+    (hg0 _)) (Eventually.of_forall fun u hu => lt_of_le_of_lt hs hu.1)
+
 end EinsteinFull.StroockVaradhan
