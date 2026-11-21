@@ -209,4 +209,38 @@ theorem abs_integral_le_of_continuous_bound {ν : Measure (Vec d)} [IsFiniteMeas
           nlinarith
         linarith
 
+/-- An `Lᵖ` bound on occupation functionals of continuous compactly supported functions extends
+to bounded measurable functions with compact support. -/
+theorem abs_occ_le_of_continuous_bound {lam : ℝ} (hlam : 0 < lam) (P : Measure (Path d))
+    [IsFiniteMeasure P] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ F : Vec d → ℝ, Continuous F → HasCompactSupport F →
+      |occ P lam F| ≤ C * (eLpNorm F p volume).toReal)
+    {F : Vec d → ℝ} (hF : Measurable F) {B : ℝ} (hB : ∀ y, |F y| ≤ B)
+    (hFc : HasCompactSupport F) :
+    |occ P lam F| ≤ C * (eLpNorm F p volume).toReal := by
+  have := isFiniteMeasure_occMeasure hlam P
+  have hcont : ∀ G : Vec d → ℝ, Continuous G → HasCompactSupport G →
+      |∫ y, G y ∂occMeasure P lam| ≤ C * (eLpNorm G p volume).toReal := by
+    intro G hG hGc
+    obtain ⟨BG, hBG⟩ := hG.bounded_above_of_compact_support hGc
+    rw [← occ_eq_integral_occMeasure hlam hG.measurable
+      (fun y => by simpa only [Real.norm_eq_abs] using hBG y) P]
+    exact h G hG hGc
+  have : IsFiniteMeasureOnCompacts (volume + occMeasure P lam) := ⟨fun K hK => by
+    rw [Measure.add_apply]
+    exact ENNReal.add_lt_top.mpr ⟨hK.measure_lt_top, measure_lt_top _ K⟩⟩
+  have hmem : MemLp F p (volume + occMeasure P lam) := by
+    set μ := volume + occMeasure P lam
+    have hK : MeasurableSet (tsupport F) := (isClosed_tsupport F).measurableSet
+    have : Fact (μ (tsupport F) < ∞) := ⟨hFc.isCompact.measure_lt_top⟩
+    have : IsFiniteMeasure (μ.restrict (tsupport F)) :=
+      ⟨by rw [Measure.restrict_apply_univ]; exact hFc.isCompact.measure_lt_top⟩
+    have hr : MemLp F p (μ.restrict (tsupport F)) :=
+      MemLp.of_bound hF.aestronglyMeasurable B
+        (Filter.Eventually.of_forall fun y => by rw [Real.norm_eq_abs]; exact hB y)
+    have hi := (memLp_indicator_iff_restrict hK).mpr hr
+    rwa [Set.indicator_eq_self.mpr (subset_tsupport F)] at hi
+  rw [occ_eq_integral_occMeasure hlam hF hB P]
+  exact abs_integral_le_of_continuous_bound hp1 hptop hC hcont hmem
+
 end EinsteinFull.StroockVaradhan
