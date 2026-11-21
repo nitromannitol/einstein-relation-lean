@@ -72,7 +72,7 @@ theorem lintegral_edist_le_of_mapClusterPt {P : ProbabilityMeasure (Path d)}
       rw [hpt, hφ]
       exact ENNReal.ofReal_le_ofReal (min_le_right _ _)
     have := mem_of_mapClusterPt_of_isClosed hS hP hmem
-    simpa only [Set.mem_setOf_eq, hφ] using this
+    simpa only [Set.mem_ofPred_eq, hφ] using this
   -- monotone convergence
   have hmono : Monotone fun (R : ℕ) (η : Path d) =>
       ENNReal.ofReal (min (R : ℝ) (dist (η a) (η b) ^ 4)) := by
@@ -107,5 +107,35 @@ theorem lintegral_edist_le_of_mapClusterPt {P : ProbabilityMeasure (Path d)}
         rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall fun η =>
           le_min (Nat.cast_nonneg R) (by positivity))]
         exact ENNReal.ofReal_le_ofReal (hR R)
+
+/-- Weak cluster points of Euler laws obey the stopped Kolmogorov bound of the Euler laws. -/
+theorem lintegral_edist_stopped_le_of_mapClusterPt {σ : Vec d → Mat d} {β : Vec d → Vec d}
+    {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ)
+    (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ) (x : Vec d) {hs : ℕ → ℝ≥0} (hpos : ∀ n, 0 < hs n)
+    {ks : ℕ → ℕ} {P : ProbabilityMeasure (Path d)}
+    (hP : MapClusterPt P atTop (fun n => eulerLaw hW hσ hβ (hs n) (ks n) x)) (T a b : ℝ≥0) :
+    ∫⁻ η, edist (η (min a T)) (η (min b T)) ^ (4 : ℝ) ∂(P : Measure (Path d)) ≤
+      ENNReal.ofReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2) *
+        dist a b ^ 2) := by
+  have hC : 0 ≤ (d : ℝ) * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2) := by
+    have := eulerMomentConst_nonneg d Mσ
+    positivity
+  refine lintegral_edist_le_of_mapClusterPt hP _ _ (mul_nonneg hC (sq_nonneg _)) fun n => ?_
+  have hK := (isKolmogorovProcess_stopped_euler hW hσ hβ hσ0 hσb hβb (hpos n) (ks n) x T)
+    |>.kolmogorovCondition a b
+  have hXm := measurable_eulerPath (h := hs n) hσ hβ (ks n) x
+  have hS := (continuous_stopPath (d := d) T).measurable
+  have hc : Measurable fun η : Path d => edist (η a) (η b) ^ (4 : ℝ) :=
+    ((continuous_eval_const a).edist (continuous_eval_const b)).measurable.pow_const _
+  rw [lintegral_map hc hS] at hK
+  have hK' : ∫⁻ η, edist (η (min a T)) (η (min b T)) ^ (4 : ℝ)
+      ∂(W.map (eulerPath (hs n) σ β (ks n) x)) ≤
+      ENNReal.ofReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2)) *
+        edist a b ^ (2 : ℝ) := by
+    simpa only [stopPath_apply, Real.coe_toNNReal _ hC, ENNReal.ofReal] using hK
+  refine hK'.trans (le_of_eq ?_)
+  rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num),
+    ← ENNReal.ofReal_mul hC, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
 
 end EinsteinFull.StroockVaradhan
