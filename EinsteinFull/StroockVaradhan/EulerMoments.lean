@@ -96,4 +96,84 @@ theorem eulerGrid_window {k : ℕ} {s t : ℝ≥0} (hst : s ≤ t) {m : ℕ}
   rw [hw]
   exact hle1
 
+/-- The increment of the Euler path over a refined step. -/
+theorem eulerPath_grid_step {k : ℕ} {s t : ℝ≥0} (hst : s ≤ t) (x : Vec d) (γ : Path d)
+    (m : ℕ) :
+    eulerPath h σ β k x γ (eulerGrid h k s t (m + 1)) - eulerPath h σ β k x γ (eulerGrid h k s t m) =
+      (σ (eulerNode h σ β (eulerWin h k s m) x γ)).mulVec
+        (γ (eulerGrid h k s t (m + 1)) - γ (eulerGrid h k s t m)) +
+      (((eulerGrid h k s t (m + 1) : ℝ≥0) : ℝ) - eulerGrid h k s t m) •
+        β (eulerNode h σ β (eulerWin h k s m) x γ) := by
+  rcases (eulerGrid_mono h k s t (Nat.le_succ m)).lt_or_eq with hlt | heq
+  · obtain ⟨h1, h2⟩ := eulerGrid_window hst hlt
+    rw [eulerPath_window (min_le_left _ _ : eulerWin h k s m ≤ k) h1 hlt.le h2 x γ]
+    abel
+  · rw [heq]
+    simp
+
+/-- The coefficient rows of the Gaussian steps of a coordinate of the Euler path. -/
+noncomputable def eulerRow (h : ℝ≥0) (σ : Vec d → Mat d) (β : Vec d → Vec d) (k : ℕ)
+    (x : Vec d) (s t : ℝ≥0) (i : Fin d) (m : ℕ) (γ : Path d) : Vec d :=
+  if ((eulerWin h k s m : ℕ) : ℝ≥0) * h ≤ eulerGrid h k s t m then
+    fun l => σ (eulerNode h σ β (eulerWin h k s m) x γ) i l
+  else 0
+
+theorem measurable_eulerRow (hσ : Measurable σ) (hβ : Measurable β) (k : ℕ) (x : Vec d)
+    (s t : ℝ≥0) (i : Fin d) (m : ℕ) :
+    Measurable[pathFiltration d (eulerGrid h k s t m)] (eulerRow h σ β k x s t i m) := by
+  unfold eulerRow
+  split_ifs with hc
+  · have hξ : Measurable[pathFiltration d (eulerGrid h k s t m)]
+        (eulerNode h σ β (eulerWin h k s m) x) :=
+      (measurable_eulerNode hσ hβ _ x).mono ((pathFiltration d).mono hc) le_rfl
+    let : MeasurableSpace (Path d) := pathFiltration d (eulerGrid h k s t m)
+    exact measurable_pi_iff.mpr fun l =>
+      (continuous_id.matrix_elem i l).measurable.comp (hσ.comp hξ)
+  · exact measurable_const
+
+theorem abs_eulerRow_le {Mσ : ℝ} (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (k : ℕ) (x : Vec d)
+    (s t : ℝ≥0) (i : Fin d) (m : ℕ) (γ : Path d) (l : Fin d) :
+    |eulerRow h σ β k x s t i m γ l| ≤ Mσ := by
+  unfold eulerRow
+  split_ifs
+  · exact hσb _ _ _
+  · simpa using (abs_nonneg _).trans (hσb 0 i l)
+
+/-- A coordinate of a refined Euler step is a Gaussian step plus a drift step. -/
+theorem eulerPath_grid_step_coord {k : ℕ} {s t : ℝ≥0} (hst : s ≤ t) (x : Vec d) (γ : Path d)
+    (i : Fin d) (m : ℕ) :
+    (eulerPath h σ β k x γ (eulerGrid h k s t (m + 1)) -
+        eulerPath h σ β k x γ (eulerGrid h k s t m)) i =
+      dot (eulerRow h σ β k x s t i m γ)
+          (γ (eulerGrid h k s t (m + 1)) - γ (eulerGrid h k s t m)) +
+        (((eulerGrid h k s t (m + 1) : ℝ≥0) : ℝ) - eulerGrid h k s t m) *
+          β (eulerNode h σ β (eulerWin h k s m) x γ) i := by
+  rw [eulerPath_grid_step hst x γ m]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  congr 1
+  unfold eulerRow
+  split_ifs with hc
+  · simp [Matrix.mulVec, dotProduct, dot]
+  · have heq : eulerGrid h k s t m = eulerGrid h k s t (m + 1) := by
+      rcases (eulerGrid_mono h k s t (Nat.le_succ m)).lt_or_eq with hlt | heq
+      · exact absurd (eulerGrid_window hst hlt).1 hc
+      · exact heq
+    rw [heq]
+    simp [dot]
+
+/-- A coordinate of the Euler increment is a sum of Gaussian steps plus a drift sum. -/
+theorem eulerPath_increment_coord (hh : 0 < h) {k : ℕ} {s t : ℝ≥0} (hst : s ≤ t) (x : Vec d)
+    (γ : Path d) (i : Fin d) {N : ℕ} (hN : t ≤ (N : ℝ≥0) * h) :
+    (eulerPath h σ β k x γ t - eulerPath h σ β k x γ s) i =
+      stepSum (eulerGrid h k s t) (eulerRow h σ β k x s t i) N γ +
+        ∑ m ∈ Finset.range N, (((eulerGrid h k s t (m + 1) : ℝ≥0) : ℝ) - eulerGrid h k s t m) *
+          β (eulerNode h σ β (eulerWin h k s m) x γ) i := by
+  have h0 : eulerGrid h k s t 0 = s := eulerGrid_zero hh k
+  have hNt : eulerGrid h k s t N = t := eulerGrid_eq_of_le hst hN
+  have htel := Finset.sum_range_sub (fun m => eulerPath h σ β k x γ (eulerGrid h k s t m)) N
+  rw [h0, hNt] at htel
+  rw [← htel, Finset.sum_apply]
+  simp_rw [eulerPath_grid_step_coord hst x γ i]
+  rw [Finset.sum_add_distrib, stepSum]
+
 end EinsteinFull.StroockVaradhan
