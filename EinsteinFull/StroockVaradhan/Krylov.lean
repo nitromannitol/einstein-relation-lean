@@ -408,4 +408,151 @@ theorem abs_occ_mollify_smooth_le {A : Vec d → Mat d} {b : Vec d → Vec d} {M
         add_le_add hinit hEbound
     _ = _ := by ring
 
+/-- The improvement step for all `Lᵖ` functions. -/
+theorem abs_occ_mollify_le_improve {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {μ : Measure (Vec d)} {P : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P) {lam : ℝ} (hlam : 0 < lam)
+    {p q : ℝ≥0∞} [q.HolderConjugate p] (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+    {R : (Vec d → ℝ) → Vec d → ℝ} {Cinf C1 C2 : ℝ}
+    (hR : ResolventFacts d lam p R Cinf C1 C2) (hCinf : 0 ≤ Cinf) (hC1 : 0 ≤ C1) (hC2 : 0 ≤ C2)
+    {ε Λ₂ ω : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ y i j, |A y i j - (1 : Mat d) i j| ≤ ε)
+    (hΛ₂ : 0 ≤ Λ₂) (hb : ∀ y i, |b y i| ≤ Λ₂) (hω0 : 0 ≤ ω) {n : ℕ}
+    (hω : ∀ y z, ‖y - z‖ < mollScale n → ∀ i j, |A y i j - A z i j| ≤ ω)
+    {B : ℝ} (hB0 : 0 ≤ B) (hB : ∀ F : Vec d → ℝ, MemLp F p volume →
+      |occ P lam (mollify n F)| ≤ B * (eLpNorm F p volume).toReal)
+    {F : Vec d → ℝ} (hF : MemLp F p volume) :
+    |occ P lam (mollify n F)| ≤ (Cinf + B * ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) +
+      d * (Λ₂ * C1))) * (eLpNorm F p volume).toReal := by
+  have := hP.1
+  set K : ℝ := Cinf + B * ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1)) with hK
+  have hK0 : 0 ≤ K := by
+    have : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+    positivity
+  set Bq : ℝ := (eLpNorm (moll d n) q volume).toReal with hBq
+  have hBq0 : 0 ≤ Bq := ENNReal.toReal_nonneg
+  refine le_of_forall_pos_le_add fun η hη => ?_
+  set η' : ℝ := η / (K + Bq / lam + 1) with hη'
+  have hη'0 : 0 < η' := by positivity
+  obtain ⟨g, hg, hgc, hFg⟩ := exists_contDiff_eLpNorm_sub_le hptop hp1 hF
+    (ENNReal.ofReal_pos.mpr hη'0).ne'
+  have hgLp : MemLp g p volume := hg.continuous.memLp_of_hasCompactSupport hgc
+  have hFgLp : MemLp (F - g) p volume := hF.sub hgLp
+  have hFgr : (eLpNorm (F - g) p volume).toReal ≤ η' := by
+    have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hFg
+    rwa [ENNReal.toReal_ofReal hη'0.le] at this
+  obtain ⟨hc1, hb1⟩ := mollify_memLp_facts (q := q) hp1 hgLp n
+  obtain ⟨hc2, hb2⟩ := mollify_memLp_facts (q := q) hp1 hFgLp n
+  have hsplit := mollify_sub (q := q) hF hgLp n
+  set C' : ℝ := Bq * (eLpNorm g p volume).toReal + Bq * (eLpNorm (F - g) p volume).toReal
+  have hb1' : ∀ x, |mollify n g x| ≤ C' := fun x => by
+    have := hb1 x
+    have : 0 ≤ Bq * (eLpNorm (F - g) p volume).toReal := mul_nonneg hBq0 ENNReal.toReal_nonneg
+    linarith
+  have hb2' : ∀ x, |mollify n (F - g) x| ≤ C' := fun x => by
+    have := hb2 x
+    have : 0 ≤ Bq * (eLpNorm g p volume).toReal := mul_nonneg hBq0 ENNReal.toReal_nonneg
+    linarith
+  have hocc : occ P lam (mollify n F) = occ P lam (mollify n g) + occ P lam (mollify n (F - g)) := by
+    have h1 := occ_add (P := P) hc1.measurable hc2.measurable hb1' hb2' hlam
+    rw [← h1, hsplit]
+    rfl
+  have hsmooth := abs_occ_mollify_smooth_le h hP hlam hR hε0 hε hΛ₂ hb hω0 hω hB0 hB hg hgc
+  have hrest : |occ P lam (mollify n (F - g))| ≤ Bq * η' / lam := by
+    refine (abs_occ_le (C := Bq * η') (fun x => (hb2 x).trans ?_) hlam)
+    exact mul_le_mul_of_nonneg_left hFgr hBq0
+  have hgF := toReal_eLpNorm_le_add_sub hp1 hF hgLp
+  rw [hocc]
+  calc |occ P lam (mollify n g) + occ P lam (mollify n (F - g))|
+      ≤ |occ P lam (mollify n g)| + |occ P lam (mollify n (F - g))| := abs_add_le _ _
+    _ ≤ K * (eLpNorm g p volume).toReal + Bq * η' / lam := add_le_add hsmooth hrest
+    _ ≤ K * ((eLpNorm F p volume).toReal + η') + Bq * η' / lam := by
+        gcongr
+        linarith
+    _ = K * (eLpNorm F p volume).toReal + η' * (K + Bq / lam) := by ring
+    _ ≤ K * (eLpNorm F p volume).toReal + η := by
+        gcongr
+        rw [hη', div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+        nlinarith [hη]
+
+/-- The occupation bound for mollified `Lᵖ` functions. -/
+theorem abs_occ_mollify_le {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {μ : Measure (Vec d)} {P : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P) {lam : ℝ} (hlam : 0 < lam)
+    {p q : ℝ≥0∞} [q.HolderConjugate p] (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+    {R : (Vec d → ℝ) → Vec d → ℝ} {Cinf C1 C2 : ℝ}
+    (hR : ResolventFacts d lam p R Cinf C1 C2) (hCinf : 0 ≤ Cinf) (hC1 : 0 ≤ C1) (hC2 : 0 ≤ C2)
+    {ε Λ₂ ω : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ y i j, |A y i j - (1 : Mat d) i j| ≤ ε)
+    (hΛ₂ : 0 ≤ Λ₂) (hb : ∀ y i, |b y i| ≤ Λ₂) (hω0 : 0 ≤ ω) {n : ℕ}
+    (hω : ∀ y z, ‖y - z‖ < mollScale n → ∀ i j, |A y i j - A z i j| ≤ ω)
+    (hκ : (1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1) ≤ 3 / 4)
+    {F : Vec d → ℝ} (hF : MemLp F p volume) :
+    |occ P lam (mollify n F)| ≤ 4 * Cinf * (eLpNorm F p volume).toReal := by
+  have := hP.1
+  set Bq : ℝ := (eLpNorm (moll d n) q volume).toReal with hBq
+  have hBq0 : 0 ≤ Bq := ENNReal.toReal_nonneg
+  have hiter : ∀ k : ℕ, ∀ F : Vec d → ℝ, MemLp F p volume →
+      |occ P lam (mollify n F)| ≤ (4 * Cinf + (3 / 4 : ℝ) ^ k * (Bq / lam)) *
+        (eLpNorm F p volume).toReal := by
+    intro k
+    induction k with
+    | zero =>
+      intro F hF
+      obtain ⟨hc, hbd⟩ := mollify_memLp_facts (q := q) hp1 hF n
+      refine (abs_occ_le hbd hlam).trans ?_
+      rw [pow_zero, one_mul]
+      have hN : 0 ≤ (eLpNorm F p volume).toReal := ENNReal.toReal_nonneg
+      calc Bq * (eLpNorm F p volume).toReal / lam = Bq / lam * (eLpNorm F p volume).toReal := by
+            ring
+        _ ≤ (4 * Cinf + Bq / lam) * (eLpNorm F p volume).toReal := by
+            gcongr
+            linarith
+    | succ k ih =>
+      intro F hF
+      have hBk0 : 0 ≤ 4 * Cinf + (3 / 4 : ℝ) ^ k * (Bq / lam) := by positivity
+      refine (abs_occ_mollify_le_improve (q := q) h hP hlam hp1 hptop hR hCinf hC1 hC2 hε0 hε hΛ₂ hb hω0
+        hω hBk0 ih hF).trans ?_
+      have hN : 0 ≤ (eLpNorm F p volume).toReal := ENNReal.toReal_nonneg
+      refine mul_le_mul_of_nonneg_right ?_ hN
+      calc Cinf + (4 * Cinf + (3 / 4 : ℝ) ^ k * (Bq / lam)) *
+            ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1))
+          ≤ Cinf + (4 * Cinf + (3 / 4 : ℝ) ^ k * (Bq / lam)) * (3 / 4) := by gcongr
+        _ = 4 * Cinf + (3 / 4 : ℝ) ^ (k + 1) * (Bq / lam) := by ring
+  have hlim : Tendsto (fun k : ℕ => (4 * Cinf + (3 / 4 : ℝ) ^ k * (Bq / lam)) *
+      (eLpNorm F p volume).toReal) atTop (𝓝 ((4 * Cinf + 0 * (Bq / lam)) *
+        (eLpNorm F p volume).toReal)) := by
+    refine Tendsto.mul_const _ (tendsto_const_nhds.add (Tendsto.mul_const _ ?_))
+    exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have := ge_of_tendsto' hlim fun k => hiter k F hF
+  simpa using this
+
+/-- Krylov's occupation bound for continuous compactly supported functions. -/
+theorem abs_occ_le_of_resolventFacts {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {μ : Measure (Vec d)} {P : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P) {lam : ℝ} (hlam : 0 < lam)
+    {p q : ℝ≥0∞} [q.HolderConjugate p] (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+    {R : (Vec d → ℝ) → Vec d → ℝ} {Cinf C1 C2 : ℝ}
+    (hR : ResolventFacts d lam p R Cinf C1 C2) (hCinf : 0 ≤ Cinf) (hC1 : 0 ≤ C1) (hC2 : 0 ≤ C2)
+    {ε Λ₂ ω : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ y i j, |A y i j - (1 : Mat d) i j| ≤ ε)
+    (hΛ₂ : 0 ≤ Λ₂) (hb : ∀ y i, |b y i| ≤ Λ₂) (hω0 : 0 ≤ ω)
+    (hω : ∀ᶠ n in atTop, ∀ y z, ‖y - z‖ < mollScale n → ∀ i j, |A y i j - A z i j| ≤ ω)
+    (hκ : (1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1) ≤ 3 / 4)
+    {F : Vec d → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) :
+    |occ P lam F| ≤ 4 * Cinf * (eLpNorm F p volume).toReal := by
+  have := hP.1
+  have hFLp : MemLp F p volume := hF.memLp_of_hasCompactSupport hFc
+  obtain ⟨C, hC⟩ := hF.bounded_above_of_compact_support hFc
+  have hC' : ∀ y, |F y| ≤ C := fun y => by simpa only [Real.norm_eq_abs] using hC y
+  have huc : UniformContinuous F := hFc.uniformContinuous_of_continuous hF
+  have hconv : Tendsto (fun n => occ P lam (mollify n F)) atTop (𝓝 (occ P lam F)) := by
+    refine tendsto_occ (fun n => (continuous_mollify hF.measurable hC' n).measurable)
+      (fun n y => abs_mollify_le hC' n y) (fun y => ?_) hlam
+    refine Metric.tendsto_atTop.mpr fun η hη => ?_
+    obtain ⟨N, hN⟩ := (eventually_abs_mollify_sub_le huc (half_pos hη)).exists_forall_of_atTop
+    exact ⟨N, fun n hn => by
+      rw [Real.dist_eq]
+      exact lt_of_le_of_lt (hN n hn y) (half_lt_self hη)⟩
+  refine le_of_tendsto hconv.abs ?_
+  filter_upwards [hω] with n hn
+  exact abs_occ_mollify_le (q := q) h hP hlam hp1 hptop hR hCinf hC1 hC2 hε0 hε hΛ₂ hb hω0 hn hκ hFLp
+
 end EinsteinFull.StroockVaradhan
