@@ -226,15 +226,9 @@ theorem map_past_increment_brownian {W : Measure (Path d)} (hW : IsBrownianLaw (
   have m4 : ∀ a, min (u : ℝ) (v a) = v a := fun a => min_eq_right ((hv' a).trans hsu')
   have m5 : min (s : ℝ) u = s := min_eq_left hsu'
   have m6 : min (u : ℝ) s = s := min_eq_right hsu'
-  have n1 : ∀ a, min (v a) s = v a := fun a => min_eq_left (hv a)
-  have n2 : ∀ a, min s (v a) = v a := fun a => min_eq_right (hv a)
-  have n3 : ∀ a, min (v a) u = v a := fun a => min_eq_left ((hv a).trans hsu)
-  have n4 : ∀ a, min u (v a) = v a := fun a => min_eq_right ((hv a).trans hsu)
-  have n5 : min s u = s := min_eq_left hsu
-  have n6 : min u s = s := min_eq_right hsu
-  simp only [Fintype.sum_option, T, c, T', c', Option.elim, m1, m2, m3, m4, m5, m6, n1, n2, n3,
-    n4, n5, n6, min_self, NNReal.coe_sub hsu, dot_sub_left_vec, dot_sub_right_vec, mul_sub,
-    sub_mul, mul_add, add_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  simp only [Fintype.sum_option, T, c, T', c', Option.elim, m1, m2, m3, m4, m5, m6, min_self,
+    NNReal.coe_sub hsu, dot_sub_left_vec, dot_sub_right_vec, mul_sub, sub_mul, mul_add,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib]
   ring
 
 end EinsteinFull.StroockVaradhan
