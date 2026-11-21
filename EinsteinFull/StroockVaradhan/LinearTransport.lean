@@ -101,4 +101,96 @@ theorem svGenerator_comp_mulVec (A : Vec d → Mat d) (b : Vec d → Vec d) {T S
     refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun j _ => ?_
     ring
 
+/-- The path transformed by a matrix. -/
+def linPath (T : Mat d) (γ : Path d) : Path d :=
+  ⟨fun t => T.mulVec (γ t), (matCLM T).continuous.comp γ.continuous⟩
+
+@[simp] theorem linPath_apply (T : Mat d) (γ : Path d) (t : ℝ≥0) :
+    linPath T γ t = T.mulVec (γ t) := rfl
+
+theorem measurable_linPath (T : Mat d) : Measurable (linPath T) :=
+  (ContinuousMap.continuous_postcomp
+    (⟨fun x => T.mulVec x, (matCLM T).continuous⟩ : C(Vec d, Vec d))).measurable
+
+theorem measurableSet_linPath_preimage (T : Mat d) (S : ℝ≥0) {B : Set (Path d)}
+    (hB : MeasurableSet[pathFiltration d S] B) :
+    MeasurableSet[pathFiltration d S] (linPath T ⁻¹' B) := by
+  have hle : MeasurableSpace.comap (linPath T) (pathFiltration d S) ≤ pathFiltration d S := by
+    change MeasurableSpace.comap _ (⨆ j ≤ S, MeasurableSpace.comap (pathPosition j) _) ≤
+      ⨆ j ≤ S, MeasurableSpace.comap (pathPosition j) _
+    simp only [MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp]
+    refine iSup₂_le fun j hj => le_iSup₂_of_le j hj ?_
+    have e : pathPosition j ∘ linPath (d := d) T = (fun x => T.mulVec x) ∘ pathPosition j := rfl
+    rw [e, ← MeasurableSpace.comap_comp]
+    exact MeasurableSpace.comap_mono (matCLM T).continuous.measurable.comap_le
+  exact hle _ ⟨B, hB, rfl⟩
+
+/-- The homeomorphism of an invertible matrix. -/
+noncomputable def matHomeomorph {T S : Mat d} (hST : S * T = 1) (hTS : T * S = 1) :
+    Vec d ≃ₜ Vec d where
+  toFun := fun x => T.mulVec x
+  invFun := fun x => S.mulVec x
+  left_inv := fun x => by simp [Matrix.mulVec_mulVec, hST]
+  right_inv := fun x => by simp [Matrix.mulVec_mulVec, hTS]
+  continuous_toFun := (matCLM T).continuous
+  continuous_invFun := (matCLM S).continuous
+
+/-- A linear change of variables preserves the martingale problem. -/
+theorem solvesMPLaw_map_linPath {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {T S : Mat d} (hST : S * T = 1) (hTS : T * S = 1)
+    {μ : Measure (Vec d)} {P : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P) :
+    SolvesMPLaw (External.Draft.svGenerator (fun z => T * A (S.mulVec z) * T.transpose)
+        (fun z => T.mulVec (b (S.mulVec z)))) (μ.map fun x => T.mulVec x)
+      (P.map (linPath T)) := by
+  have := hP.1
+  refine ⟨⟨by rw [Measure.map_apply (measurable_linPath T) MeasurableSet.univ, Set.preimage_univ,
+      measure_univ]⟩, ?_, fun f hf hc s t hst B hB => ?_⟩
+  · rw [← hP.2.1, Measure.map_map (measurable_pathPosition 0) (measurable_linPath T),
+      Measure.map_map (show Measurable fun x : Vec d => T.mulVec x from
+        (matCLM T).continuous.measurable) (measurable_pathPosition 0)]
+    rfl
+  · set g : Vec d → ℝ := fun z => f (T.mulVec z) with hg
+    have hgs : ContDiff ℝ (⊤ : ℕ∞) g := hf.comp (matCLM T).contDiff
+    have hgc : HasCompactSupport g := hc.comp_homeomorph (matHomeomorph hST hTS)
+    set L := External.Draft.svGenerator A b
+    set L' := External.Draft.svGenerator (fun z => T * A (S.mulVec z) * T.transpose)
+      (fun z => T.mulVec (b (S.mulVec z)))
+    have hf2 : ContDiff ℝ 2 f := contDiff_two_of_top hf
+    have hcomp (r : ℝ≥0) (γ : Path d) :
+        compensatedTest L' f r (linPath T γ) = compensatedTest L g r γ := by
+      unfold compensatedTest
+      simp only [linPath_apply]
+      congr 1
+      refine intervalIntegral.integral_congr fun u _ => ?_
+      exact (svGenerator_comp_mulVec A b hST hf2 (γ u.toNNReal)).symm
+    have hL'm : Measurable (L' f) := by
+      have hA' : ∀ i j, Measurable fun z => (T * A (S.mulVec z) * T.transpose) i j := by
+        intro i j
+        simp only [Matrix.mul_apply, Matrix.transpose_apply]
+        refine Finset.measurable_sum _ fun l _ => (Finset.measurable_sum _ fun m _ =>
+          measurable_const.mul ((h.Am m l).comp (matCLM S).continuous.measurable)).mul
+            measurable_const
+      have hb' : ∀ i, Measurable fun z => T.mulVec (b (S.mulVec z)) i := by
+        intro i
+        simp only [Matrix.mulVec, dotProduct]
+        exact Finset.measurable_sum _ fun l _ =>
+          measurable_const.mul ((h.bm l).comp (matCLM S).continuous.measurable)
+      unfold L' External.Draft.svGenerator
+      refine Measurable.add ?_ ?_
+      · refine measurable_const.mul ?_
+        refine Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ => ?_
+        exact (hA' i j).mul (measurable_fderiv_apply_const ℝ
+          (fun y => fderiv ℝ f y (unitVector j)) (unitVector i))
+      · exact Finset.measurable_sum _ fun i _ =>
+          (hb' i).mul (measurable_fderiv_apply_const ℝ f (unitVector i))
+    have hadapt := stronglyAdapted_compensatedTest_of_measurable L' f hf.continuous hL'm
+    have hmeas (r : ℝ≥0) : Measurable (compensatedTest L' f r) :=
+      ((hadapt r).mono ((pathFiltration d).le r)).measurable
+    have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+    rw [setIntegral_map (f := fun γ => compensatedTest L' f t γ - compensatedTest L' f s γ) hBm
+      ((hmeas t).sub (hmeas s)).aestronglyMeasurable (measurable_linPath T).aemeasurable]
+    simp_rw [hcomp]
+    exact hP.2.2 g hgs hgc s t hst _ (measurableSet_linPath_preimage T s hB)
+
 end EinsteinFull.StroockVaradhan
