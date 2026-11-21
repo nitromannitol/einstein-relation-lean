@@ -162,7 +162,7 @@ theorem measurable_eulerPath_apply (hσ : Measurable σ) (hβ : Measurable β) (
           fun γ => eulerPath h σ β k x γ r := funext fun γ => eulerPath_succ_apply_of_le hr x γ
       rw [e]
       exact ih r
-    · push_neg at hr
+    · rw [not_le] at hr
       set τ : ℝ≥0 := ((k + 1 : ℕ) : ℝ≥0) * h with hτ
       have e : (fun γ : Path d => eulerPath h σ β (k + 1) x γ r) = fun γ =>
           eulerPath h σ β k x γ τ + (σ (eulerPath h σ β k x γ τ)).mulVec (γ r - γ τ) +
