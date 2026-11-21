@@ -69,4 +69,54 @@ theorem setIntegral_param_markov {W : Measure (Path d)} (hW : IsBrownianLaw (1 :
   rw [hind, integral_const_mul]
   by_cases hγ : γ ∈ B <;> simp [hγ]
 
+/-- The generator with the coefficients `(σ(ξ) σ(ξ)ᵀ, β(ξ))` frozen at `ξ`. -/
+noncomputable def frozenGen (σ : Vec d → Mat d) (β : Vec d → Vec d) (ξ : Vec d) (f : Vec d → ℝ)
+    (y : Vec d) : ℝ :=
+  External.Draft.svGenerator (fun _ => σ ξ * (σ ξ).transpose) (fun _ => β ξ) f y
+
+theorem measurable_frozenGen {σ : Vec d → Mat d} {β : Vec d → Vec d} (hσ : Measurable σ)
+    (hβ : Measurable β) {f : Vec d → ℝ} {m : ℝ} (hf : BoundedC2 m f) :
+    Measurable fun q : Vec d × Vec d => frozenGen σ β q.1 f q.2 := by
+  have e : (fun q : Vec d × Vec d => frozenGen σ β q.1 f q.2) = fun q =>
+      (1 / 2 : ℝ) * ∑ i, ∑ j, (∑ l, σ q.1 i l * σ q.1 j l) * D2 f i j q.2 +
+        ∑ i, β q.1 i * D1 f i q.2 :=
+    funext fun q => svGenerator_const_apply (σ q.1) (β q.1) f q.2
+  have hσe : ∀ i l, Measurable fun q : Vec d × Vec d => σ q.1 i l := fun i l =>
+    (continuous_id.matrix_elem i l).measurable.comp (hσ.comp measurable_fst)
+  have hβe : ∀ i, Measurable fun q : Vec d × Vec d => β q.1 i := fun i =>
+    (measurable_pi_apply i).comp (hβ.comp measurable_fst)
+  rw [e]
+  refine (measurable_const.mul (Finset.measurable_sum _ fun i _ => Finset.measurable_sum _
+    fun j _ => (Finset.measurable_sum _ fun l _ => (hσe i l).mul (hσe j l)).mul
+      ((hf.continuous_D2' i j).measurable.comp measurable_snd))).add
+    (Finset.measurable_sum _ fun i _ => (hβe i).mul
+      ((hf.continuous_D1 i).measurable.comp measurable_snd))
+
+theorem abs_frozenGen_le {σ : Vec d → Mat d} {β : Vec d → Vec d} {Mσ Mβ : ℝ}
+    (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) {f : Vec d → ℝ} {m : ℝ}
+    (hf : BoundedC2 m f) (ξ y : Vec d) :
+    |frozenGen σ β ξ f y| ≤ ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m := by
+  have hm := hf.nonneg
+  have h1 := abs_svGenerator_const_le (σ ξ) (β ξ) hf y
+  refine h1.trans ?_
+  have hS : ∀ i j : Fin d, |∑ l, σ ξ i l * σ ξ j l| ≤ d * (Mσ * Mσ) := fun i j => by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ l, |σ ξ i l * σ ξ j l| ≤ ∑ _l : Fin d, Mσ * Mσ := Finset.sum_le_sum fun l _ => by
+          rw [abs_mul]
+          exact mul_le_mul (hσb _ _ _) (hσb _ _ _) (abs_nonneg _)
+            ((abs_nonneg _).trans (hσb ξ i l))
+      _ = d * (Mσ * Mσ) := by simp
+  have h2 : ∑ i : Fin d, ∑ j : Fin d, |∑ l, σ ξ i l * σ ξ j l| * m ≤
+      d * (d * (d * (Mσ * Mσ))) * m := by
+    calc ∑ i : Fin d, ∑ j : Fin d, |∑ l, σ ξ i l * σ ξ j l| * m ≤
+          ∑ _i : Fin d, ∑ _j : Fin d, d * (Mσ * Mσ) * m :=
+          Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
+            mul_le_mul_of_nonneg_right (hS i j) hm
+      _ = d * (d * (d * (Mσ * Mσ))) * m := by simp; ring
+  have h3 : ∑ i, |β ξ i| * m ≤ d * Mβ * m := by
+    calc ∑ i, |β ξ i| * m ≤ ∑ _i : Fin d, Mβ * m :=
+          Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hβb _ _) hm
+      _ = d * Mβ * m := by simp; ring
+  nlinarith
+
 end EinsteinFull.StroockVaradhan
