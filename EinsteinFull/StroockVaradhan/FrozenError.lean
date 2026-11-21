@@ -96,4 +96,46 @@ theorem exists_frozenGen_close (hσu : ∀ i j, UniformContinuous fun y => (σ y
     _ ≤ (1 / 2) * (d * (d * (ε' * m))) + d * (ε' * m) := add_le_add h1 h2
     _ ≤ ε := h3
 
+variable {h : ℝ≥0}
+
+/-- Chebyshev's inequality for Euler increments. -/
+theorem measureReal_dist_ge_euler_le {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ)
+    (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h) (k : ℕ)
+    (x : Vec d) {r u : ℝ≥0} (hru : r ≤ u) {δ : ℝ} (hδ : 0 < δ) :
+    W.real {γ | δ ≤ dist (eulerPath h σ β k x γ r) (eulerPath h σ β k x γ u)} ≤
+      d * (8 * eulerMomentConst d Mσ * ((u : ℝ) - r) ^ 2 + 8 * (Mβ * ((u : ℝ) - r)) ^ 4) /
+        δ ^ 4 := by
+  have := hW.1
+  set B : ℝ := d * (8 * eulerMomentConst d Mσ * ((u : ℝ) - r) ^ 2 +
+    8 * (Mβ * ((u : ℝ) - r)) ^ 4) with hB
+  have hB0 : 0 ≤ B := by
+    have := eulerMomentConst_nonneg d Mσ
+    positivity
+  have hXm : ∀ q, Measurable fun γ : Path d => eulerPath h σ β k x γ q := fun q =>
+    (measurable_eulerPath_apply hσ hβ x k q).mono ((pathFiltration d).le q) le_rfl
+  have hfm : Measurable fun γ : Path d =>
+      edist (eulerPath h σ β k x γ r) (eulerPath h σ β k x γ u) ^ (4 : ℝ) :=
+    ((hXm r).edist (hXm u)).pow_const _
+  have hsub : {γ | δ ≤ dist (eulerPath h σ β k x γ r) (eulerPath h σ β k x γ u)} ⊆
+      {γ | ENNReal.ofReal (δ ^ 4) ≤
+        edist (eulerPath h σ β k x γ r) (eulerPath h σ β k x γ u) ^ (4 : ℝ)} := by
+    intro γ hγ
+    simp only [Set.mem_setOf_eq] at hγ ⊢
+    rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    exact pow_le_pow_left₀ hδ.le hγ 4
+  have hε : ENNReal.ofReal (δ ^ 4) ≠ 0 := by
+    rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
+    positivity
+  have h1 := meas_ge_le_lintegral_div (μ := W) hfm.aemeasurable hε ENNReal.ofReal_ne_top
+  have h2 := lintegral_edist_eulerPath_le hW hσ hβ hσ0 hσb hβb hh k x hru
+  have h3 : W {γ | δ ≤ dist (eulerPath h σ β k x γ r) (eulerPath h σ β k x γ u)} ≤
+      ENNReal.ofReal (B / δ ^ 4) := by
+    refine (measure_mono hsub).trans (h1.trans ?_)
+    rw [ENNReal.ofReal_div_of_pos (by positivity)]
+    exact ENNReal.div_le_div_right h2 _
+  exact ENNReal.toReal_le_of_le_ofReal (div_nonneg hB0 (by positivity)) h3
+
 end EinsteinFull.StroockVaradhan
