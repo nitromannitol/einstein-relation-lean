@@ -158,4 +158,79 @@ theorem sub_eulerIndex_mul_le (hh : 0 < h) {k : ℕ} {u : ℝ} (hu0 : 0 ≤ u)
   rw [div_lt_iff₀ hh'] at h2
   constructor <;> nlinarith
 
+/-- The mean error of the frozen generator along the Euler path at a time covered by the grid. -/
+theorem integral_abs_frozen_error_le {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ)
+    (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h) (k : ℕ)
+    (x : Vec d) {f : Vec d → ℝ} {m : ℝ} (hf : BoundedC2 m f) {ε δ : ℝ} (hε : 0 ≤ ε) (hδ : 0 < δ)
+    (hclose : ∀ ξ y : Vec d, dist ξ y < δ → |frozenGen σ β ξ f y - frozenGen σ β y f y| ≤ ε)
+    {u : ℝ} (hu0 : 0 ≤ u) (huk : u ≤ (((k : ℝ≥0) * h : ℝ≥0) : ℝ)) :
+    ∫ γ, |frozenGenPath h σ β k f (eulerPath h σ β k x γ) u -
+        frozenGen σ β (eulerPath h σ β k x γ u.toNNReal) f (eulerPath h σ β k x γ u.toNNReal)| ∂W ≤
+      ε + 2 * (((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m) *
+        (d * (8 * eulerMomentConst d Mσ * (h : ℝ) ^ 2 + 8 * (Mβ * h) ^ 4) / δ ^ 4) := by
+  have := hW.1
+  set K : ℝ := ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m with hK
+  have hK0 : 0 ≤ K := (abs_nonneg _).trans (abs_frozenGen_le hσb hβb hf 0 0)
+  obtain ⟨hgap, hle⟩ := sub_eulerIndex_mul_le hh hu0 huk
+  set r : ℝ≥0 := ((eulerIndex h k u : ℝ≥0) * h) with hr
+  have hu' : ((u.toNNReal : ℝ≥0) : ℝ) = u := Real.coe_toNNReal u hu0
+  have hru : r ≤ u.toNNReal := by
+    rw [← NNReal.coe_le_coe, hu']
+    exact hle
+  have hXm : ∀ q, Measurable fun γ : Path d => eulerPath h σ β k x γ q := fun q =>
+    (measurable_eulerPath_apply hσ hβ x k q).mono ((pathFiltration d).le q) le_rfl
+  set A : Set (Path d) := {γ | δ ≤ dist (eulerPath h σ β k x γ r)
+    (eulerPath h σ β k x γ u.toNNReal)} with hA
+  have hAm : MeasurableSet A :=
+    measurableSet_le measurable_const ((hXm r).dist (hXm u.toNNReal))
+  have hpt : ∀ γ : Path d, |frozenGenPath h σ β k f (eulerPath h σ β k x γ) u -
+      frozenGen σ β (eulerPath h σ β k x γ u.toNNReal) f (eulerPath h σ β k x γ u.toNNReal)| ≤
+      ε + 2 * K * A.indicator (fun _ => (1 : ℝ)) γ := by
+    intro γ
+    show |frozenGen σ β (eulerPath h σ β k x γ r) f (eulerPath h σ β k x γ u.toNNReal) -
+      frozenGen σ β (eulerPath h σ β k x γ u.toNNReal) f (eulerPath h σ β k x γ u.toNNReal)| ≤ _
+    by_cases hγ : γ ∈ A
+    · rw [Set.indicator_of_mem hγ, mul_one]
+      refine (abs_sub _ _).trans ?_
+      have h1 := abs_frozenGen_le hσb hβb hf (eulerPath h σ β k x γ r)
+        (eulerPath h σ β k x γ u.toNNReal)
+      have h2 := abs_frozenGen_le hσb hβb hf (eulerPath h σ β k x γ u.toNNReal)
+        (eulerPath h σ β k x γ u.toNNReal)
+      linarith
+    · rw [Set.indicator_of_notMem hγ, mul_zero, add_zero]
+      simp only [hA, Set.mem_ofPred_eq, not_le] at hγ
+      exact hclose _ _ hγ
+  have hI : Integrable (fun γ : Path d => ε + 2 * K * A.indicator (fun _ => (1 : ℝ)) γ) W :=
+    (integrable_const ε).add (((integrable_const (1 : ℝ)).indicator hAm).const_mul _)
+  have hcheb := measureReal_dist_ge_euler_le hW hσ hβ hσ0 hσb hβb hh k x hru hδ
+  have hmono : d * (8 * eulerMomentConst d Mσ * (((u.toNNReal : ℝ≥0) : ℝ) - r) ^ 2 +
+      8 * (Mβ * (((u.toNNReal : ℝ≥0) : ℝ) - r)) ^ 4) / δ ^ 4 ≤
+      d * (8 * eulerMomentConst d Mσ * (h : ℝ) ^ 2 + 8 * (Mβ * h) ^ 4) / δ ^ 4 := by
+    rw [hu']
+    have hΔ0 : 0 ≤ u - (r : ℝ) := by linarith
+    have hΔ : u - (r : ℝ) ≤ h := hgap
+    have hK' := eulerMomentConst_nonneg d Mσ
+    refine div_le_div_of_nonneg_right ?_ (by positivity)
+    refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg d)
+    have h2 : (u - (r : ℝ)) ^ 2 ≤ (h : ℝ) ^ 2 := pow_le_pow_left₀ hΔ0 hΔ 2
+    have h4 : (Mβ * (u - (r : ℝ))) ^ 4 ≤ (Mβ * h) ^ 4 := by
+      rw [mul_pow, mul_pow]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hΔ0 hΔ 4) (by positivity)
+    nlinarith
+  calc ∫ γ, |frozenGenPath h σ β k f (eulerPath h σ β k x γ) u -
+          frozenGen σ β (eulerPath h σ β k x γ u.toNNReal) f
+            (eulerPath h σ β k x γ u.toNNReal)| ∂W
+      ≤ ∫ γ, (ε + 2 * K * A.indicator (fun _ => (1 : ℝ)) γ) ∂W :=
+        integral_mono_of_nonneg (Filter.Eventually.of_forall fun γ => abs_nonneg _) hI
+          (Filter.Eventually.of_forall hpt)
+    _ = ε + 2 * K * W.real A := by
+        rw [integral_add (integrable_const ε) (((integrable_const (1 : ℝ)).indicator hAm).const_mul _),
+          integral_const, probReal_univ, one_smul, integral_const_mul]
+        congr 2
+        exact integral_indicator_one hAm
+    _ ≤ _ := by
+        have := mul_le_mul_of_nonneg_left (hcheb.trans hmono) (by positivity : (0 : ℝ) ≤ 2 * K)
+        linarith
+
 end EinsteinFull.StroockVaradhan
