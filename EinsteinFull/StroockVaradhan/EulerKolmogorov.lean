@@ -86,4 +86,53 @@ theorem integrable_eulerPath_increment_pow_four {W : Measure (Path d)}
   rw [← sq_abs]
   exact pow_le_pow_left₀ (abs_nonneg _) hdrift 2
 
+theorem edist_rpow_four_le (a b : Vec d) :
+    edist a b ^ (4 : ℝ) ≤ ENNReal.ofReal (∑ i, (b - a) i ^ 4) := by
+  rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, dist_eq_norm, ← norm_neg,
+    neg_sub]
+  exact norm_pow_four_le_sum (b - a)
+
+/-- The Kolmogorov moment of Euler increments in the supremum norm. -/
+theorem lintegral_edist_eulerPath_le {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ}
+    (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h)
+    (k : ℕ) (x : Vec d) {s t : ℝ≥0} (hst : s ≤ t) :
+    ∫⁻ γ, edist (eulerPath h σ β k x γ s) (eulerPath h σ β k x γ t) ^ (4 : ℝ) ∂W ≤
+      ENNReal.ofReal (d * (8 * max (d ^ 3 * gaussFourth * (d * Mσ ^ 4))
+        (3 * (d * (d * Mσ ^ 2)) ^ 2) * ((t : ℝ) - s) ^ 2 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4)) := by
+  have hi := fun i => integrable_eulerPath_increment_pow_four hW hσ hβ hσ0 hσb hβb hh k x hst i
+  have hsum : Integrable (fun γ => ∑ i, ((eulerPath h σ β k x γ t -
+      eulerPath h σ β k x γ s) i) ^ 4) W := integrable_finsetSum _ fun i _ => hi i
+  calc ∫⁻ γ, edist (eulerPath h σ β k x γ s) (eulerPath h σ β k x γ t) ^ (4 : ℝ) ∂W
+      ≤ ∫⁻ γ, ENNReal.ofReal (∑ i, ((eulerPath h σ β k x γ t -
+          eulerPath h σ β k x γ s) i) ^ 4) ∂W :=
+        lintegral_mono fun γ => edist_rpow_four_le _ _
+    _ = ENNReal.ofReal (∫ γ, ∑ i, ((eulerPath h σ β k x γ t -
+          eulerPath h σ β k x γ s) i) ^ 4 ∂W) :=
+        (ofReal_integral_eq_lintegral_ofReal hsum
+          (Filter.Eventually.of_forall fun γ => Finset.sum_nonneg fun i _ => by positivity)).symm
+    _ ≤ _ := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [integral_finsetSum _ fun i _ => hi i]
+        calc ∑ i, ∫ γ, ((eulerPath h σ β k x γ t - eulerPath h σ β k x γ s) i) ^ 4 ∂W
+            ≤ ∑ _i : Fin d, (8 * max (d ^ 3 * gaussFourth * (d * Mσ ^ 4))
+                (3 * (d * (d * Mσ ^ 2)) ^ 2) * ((t : ℝ) - s) ^ 2 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4) :=
+              Finset.sum_le_sum fun i _ =>
+                integral_eulerPath_increment_pow_four_le hW hσ hβ hσ0 hσb hβb hh k x hst i
+          _ = _ := by simp; ring
+
+/-- The path stopped at the horizon `T`. -/
+def stopPath (T : ℝ≥0) (η : Path d) : Path d :=
+  ⟨fun t => η (min t T), η.continuous.comp (continuous_id.min continuous_const)⟩
+
+@[simp] theorem stopPath_apply (T : ℝ≥0) (η : Path d) (t : ℝ≥0) :
+    stopPath T η t = η (min t T) := rfl
+
+theorem continuous_stopPath (T : ℝ≥0) : Continuous (stopPath (d := d) T) := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  exact continuous_eval.comp (continuous_fst.prodMk
+    ((continuous_snd.min continuous_const)))
+
 end EinsteinFull.StroockVaradhan
