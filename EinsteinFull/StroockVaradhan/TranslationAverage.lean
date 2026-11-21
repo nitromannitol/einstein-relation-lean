@@ -86,6 +86,7 @@ theorem hasFDerivAt_tavg {G : Vec d → F} (h : AllDerivBounded G) (x : Vec d) :
   simp only [ContinuousLinearMap.comp_id] at h2
   exact h2
 
+omit [CompleteSpace F] in
 theorem fderiv_tavg {G : Vec d → F} (h : AllDerivBounded G) :
     fderiv ℝ (tavg ρ G) = tavg ρ (fderiv ℝ G) :=
   funext fun x => (hasFDerivAt_tavg h x).fderiv
