@@ -154,4 +154,91 @@ theorem setIntegral_compensatedTest_brownian {W : Measure (Path d)}
     integral_sub hhi (hfi s), hmarkov]
   ring
 
+theorem continuous_translatePath_uncurry :
+    Continuous fun p : Vec d × Path d => translatePath p.1 p.2 := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  exact (continuous_fst.comp continuous_fst).add
+    (continuous_eval.comp ((continuous_snd.comp continuous_fst).prodMk continuous_snd))
+
+theorem bddCoef_one_zero : BddCoef (fun _ : Vec d => (1 : Mat d)) (fun _ => 0) 1 where
+  Am _ _ := measurable_const
+  bm _ := measurable_const
+  Ab _ i j := by by_cases h : i = j <;> simp [Matrix.one_apply, h]
+  bb _ _ := by simp
+
+/-- Brownian motion started from an initial law solves the martingale problem for half the
+Laplacian. -/
+theorem solvesMPLaw_brownian {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (μ : Measure (Vec d)) [IsProbabilityMeasure μ] :
+    SolvesMPLaw (External.Draft.svGenerator (fun _ => (1 : Mat d)) (fun _ => 0)) μ
+      ((μ.prod W).map fun p => translatePath p.1 p.2) := by
+  have := hW.1
+  have hT : Measurable fun p : Vec d × Path d => translatePath p.1 p.2 :=
+    continuous_translatePath_uncurry.measurable
+  set L := External.Draft.svGenerator (fun _ => (1 : Mat d)) (fun _ => 0) with hLdef
+  refine ⟨⟨by rw [Measure.map_apply hT MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩,
+    ?_, fun f hf hc s t hst B hB => ?_⟩
+  · rw [Measure.map_map (measurable_pathPosition 0) hT]
+    have hae : (pathPosition 0 ∘ fun p : Vec d × Path d => translatePath p.1 p.2) =ᵐ[μ.prod W]
+        Prod.fst := by
+      have h0 : ∀ᵐ γ ∂W, γ 0 = 0 := hW.2.2.2.1
+      filter_upwards [Measure.quasiMeasurePreserving_snd.ae h0] with p hp
+      simp [pathPosition, translatePath_apply, hp]
+    rw [Measure.map_congr hae, Measure.map_fst_prod, measure_univ, one_smul]
+  · obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+    have hm0 := hm.nonneg
+    have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+    have hLm : Measurable (L f) := bddCoef_one_zero.measurable_gen f
+    have hadapt := stronglyAdapted_compensatedTest_of_measurable L f hf.continuous hLm
+    have hmeas (r : ℝ≥0) : Measurable (compensatedTest L f r) :=
+      ((hadapt r).mono ((pathFiltration d).le r)).measurable
+    have hLb : ∀ y, |L f y| ≤ (1 / 2) * (d * m) := fun y => by
+      rw [hLdef, svGenerator_one_zero, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+      exact mul_le_mul_of_nonneg_left (hm.abs_lap_le y) (by norm_num)
+    set Φ : Path d → ℝ := fun γ => compensatedTest L f t γ - compensatedTest L f s γ with hΦ
+    have hΦm : Measurable Φ := (hmeas t).sub (hmeas s)
+    set K : ℝ := (2 * m + (1 / 2) * (d * m) * t) + (2 * m + (1 / 2) * (d * m) * s) with hK
+    have hΦb : ∀ γ, ‖Φ γ‖ ≤ K := fun γ => by
+      rw [hΦ]
+      refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+      · exact norm_compensatedTest_le L f (fun y => hm.abs_le y) hLb t γ
+      · exact norm_compensatedTest_le L f (fun y => hm.abs_le y) hLb s γ
+    rw [setIntegral_map hBm hΦm.aestronglyMeasurable hT.aemeasurable]
+    have hE : MeasurableSet ((fun p : Vec d × Path d => translatePath p.1 p.2) ⁻¹' B) := hT hBm
+    rw [← integral_indicator hE]
+    have hint : Integrable (((fun p : Vec d × Path d => translatePath p.1 p.2) ⁻¹' B).indicator
+        (fun p => Φ (translatePath p.1 p.2))) (μ.prod W) := by
+      refine (integrable_const K).mono' ((hΦm.comp hT).indicator hE).aestronglyMeasurable
+        (Filter.Eventually.of_forall fun p => ?_)
+      by_cases hp : p ∈ (fun p : Vec d × Path d => translatePath p.1 p.2) ⁻¹' B
+      · rw [Set.indicator_of_mem hp]
+        exact hΦb _
+      · rw [Set.indicator_of_notMem hp, norm_zero]
+        exact (norm_nonneg _).trans (hΦb (translatePath p.1 p.2))
+    rw [integral_prod _ hint]
+    have hx : ∀ x : Vec d, ∫ γ, ((fun p : Vec d × Path d => translatePath p.1 p.2) ⁻¹' B).indicator
+        (fun p => Φ (translatePath p.1 p.2)) (x, γ) ∂W = 0 := by
+      intro x
+      have hfun : (fun γ => ((fun p : Vec d × Path d => translatePath p.1 p.2) ⁻¹' B).indicator
+          (fun p => Φ (translatePath p.1 p.2)) (x, γ)) =
+          (translatePath x ⁻¹' B).indicator (fun γ => Φ (translatePath x γ)) := by
+        funext γ
+        by_cases hγ : translatePath x γ ∈ B
+        · rw [Set.indicator_of_mem (show (x, γ) ∈ (fun p : Vec d × Path d =>
+            translatePath p.1 p.2) ⁻¹' B from hγ), Set.indicator_of_mem (show γ ∈
+            translatePath x ⁻¹' B from hγ)]
+        · rw [Set.indicator_of_notMem (show (x, γ) ∉ (fun p : Vec d × Path d =>
+            translatePath p.1 p.2) ⁻¹' B from hγ), Set.indicator_of_notMem (show γ ∉
+            translatePath x ⁻¹' B from hγ)]
+      rw [hfun, integral_indicator (measurable_translatePath x hBm)]
+      have hfx : ContDiff ℝ (⊤ : ℕ∞) fun w => f (x + w) := hf.comp (contDiff_const.add contDiff_id)
+      have hcx : HasCompactSupport fun w => f (x + w) := hc.comp_homeomorph (Homeomorph.addLeft x)
+      simp only [hΦ, hLdef, compensatedTest_translatePath]
+      exact setIntegral_compensatedTest_brownian hW hfx hcx hst
+        (measurableSet_translatePath_preimage x s hB)
+    calc ∫ x, ∫ γ, ((fun p : Vec d × Path d => translatePath p.1 p.2) ⁻¹' B).indicator
+          (fun p => Φ (translatePath p.1 p.2)) (x, γ) ∂W ∂μ = ∫ _x, (0 : ℝ) ∂μ :=
+          integral_congr_ae (Filter.Eventually.of_forall hx)
+      _ = 0 := integral_zero _ _
+
 end EinsteinFull.StroockVaradhan
