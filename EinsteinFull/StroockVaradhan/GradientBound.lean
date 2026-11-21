@@ -115,4 +115,89 @@ theorem enorm_D1_gaussRes_le {lam : ℝ} (hlam : 0 < lam) {g : Vec d → ℝ} (h
           hgm]
         rfl
 
+/-- The mean absolute value of a standard Gaussian. -/
+noncomputable def gaussAbsMean : ℝ := ∫ x, |x| ∂gaussianReal 0 1
+
+theorem gaussAbsMean_nonneg : 0 ≤ gaussAbsMean := integral_nonneg fun x => abs_nonneg x
+
+/-- The constant of the gradient bound, `λ^{-1/2} Γ(1/2) E|Z|`. -/
+noncomputable def gradConst (lam : ℝ) : ℝ :=
+  (1 / lam) ^ (1 / 2 : ℝ) * Real.Gamma (1 / 2) * gaussAbsMean
+
+theorem gradConst_nonneg {lam : ℝ} (hlam : 0 < lam) : 0 ≤ gradConst lam := by
+  unfold gradConst
+  have : 0 < Real.Gamma (1 / 2) := Real.Gamma_pos_of_pos (by norm_num)
+  have := gaussAbsMean_nonneg
+  positivity
+
+theorem gradMeasure_univ {lam : ℝ} (hlam : 0 < lam) (j : Fin d) :
+    gradMeasure d lam j univ = ENNReal.ofReal (gradConst lam) := by
+  rw [gradMeasure, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+  have hsplit : ∀ q : ℝ × Vec d, ENNReal.ofReal (Real.exp (-lam * q.1) * (Real.sqrt q.1)⁻¹ * |q.2 j|)
+      = ENNReal.ofReal (Real.exp (-lam * q.1) * (Real.sqrt q.1)⁻¹) * ENNReal.ofReal |q.2 j| :=
+    fun q => ENNReal.ofReal_mul (mul_nonneg (Real.exp_pos _).le (inv_nonneg.mpr (Real.sqrt_nonneg _)))
+  simp_rw [hsplit]
+  rw [lintegral_prod_mul (f := fun t : ℝ => ENNReal.ofReal (Real.exp (-lam * t) * (Real.sqrt t)⁻¹))
+    (g := fun z : Vec d => ENNReal.ofReal |z j|)
+    (ENNReal.measurable_ofReal.comp ((Real.continuous_exp.comp
+      (continuous_const.mul continuous_id)).measurable.mul Real.continuous_sqrt.measurable.inv)).aemeasurable
+    (ENNReal.measurable_ofReal.comp (continuous_abs.comp (continuous_apply j)).measurable).aemeasurable]
+  have hint : IntegrableOn (fun t : ℝ => t ^ ((1 / 2 : ℝ) - 1) * Real.exp (-(lam * t))) (Ioi 0) := by
+    have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := (1 / 2 : ℝ) - 1) (p := 1) (b := lam)
+      (by norm_num) one_pos hlam
+    refine h.congr_fun (fun t ht => ?_) measurableSet_Ioi
+    simp [neg_mul]
+  have h1 : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-lam * t) * (Real.sqrt t)⁻¹) =
+      ENNReal.ofReal ((1 / lam) ^ (1 / 2 : ℝ) * Real.Gamma (1 / 2)) := by
+    rw [← Real.integral_rpow_mul_exp_neg_mul_Ioi (by norm_num) hlam,
+      ofReal_integral_eq_lintegral_ofReal hint
+        ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t ht =>
+          mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le))]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+    congr 1
+    have ht' : (0 : ℝ) ≤ t := le_of_lt ht
+    rw [show (1 / 2 : ℝ) - 1 = -(1 / 2) by norm_num, Real.rpow_neg ht', ← Real.sqrt_eq_rpow,
+      neg_mul, mul_comm]
+  have h2 : ∫⁻ z, ENNReal.ofReal |z j| ∂stdGauss d = ENNReal.ofReal gaussAbsMean := by
+    rw [← ofReal_integral_eq_lintegral_ofReal (integrable_coord_stdGauss j).abs
+      (Eventually.of_forall fun z => abs_nonneg _)]
+    congr 1
+    have hmp : MeasurePreserving (fun z : Vec d => z j) (stdGauss d) (gaussianReal 0 1) := by
+      unfold stdGauss
+      exact measurePreserving_eval (fun _ : Fin d => gaussianReal 0 1) j
+    unfold gaussAbsMean
+    rw [← hmp.map_eq]
+    exact (integral_map (φ := fun z : Vec d => z j) (continuous_apply j).measurable.aemeasurable
+      continuous_abs.aestronglyMeasurable).symm
+  rw [h1, h2, ← ENNReal.ofReal_mul (by
+    have : 0 < Real.Gamma (1 / 2) := Real.Gamma_pos_of_pos (by norm_num)
+    positivity)]
+  rfl
+
+theorem isFiniteMeasure_gradMeasure {lam : ℝ} (hlam : 0 < lam) (j : Fin d) :
+    IsFiniteMeasure (gradMeasure d lam j) :=
+  ⟨by rw [gradMeasure_univ hlam j]; exact ENNReal.ofReal_lt_top⟩
+
+/-- The `Lᵖ` bound for the gradient of the resolvent. -/
+theorem memLp_D1_gaussRes {lam : ℝ} (hlam : 0 < lam) {p : ℝ≥0∞} (hp : 1 < p) (hptop : p ≠ ∞)
+    {g : Vec d → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgc : HasCompactSupport g) (j : Fin d) :
+    MemLp (D1 (gaussRes lam g) j) p volume ∧
+      (eLpNorm (D1 (gaussRes lam g) j) p volume).toReal ≤
+        gradConst lam * (eLpNorm g p volume).toReal := by
+  have := isFiniteMeasure_gradMeasure (d := d) hlam j
+  have hgb := allDerivBounded_of_hasCompactSupport hg hgc
+  obtain ⟨m, hm⟩ := boundedC2_gaussRes hlam hgb
+  have hgLp : MemLp g p volume := hg.continuous.memLp_of_hasCompactSupport hgc
+  have hb := eLpNorm_translate_le (ν := gradMeasure d lam j) hp hptop measurable_sqrt_smul
+    hg.continuous.measurable (hm.continuous_D1 j).aestronglyMeasurable
+    (enorm_D1_gaussRes_le hlam hgb j)
+  rw [gradMeasure_univ hlam j] at hb
+  have hfin : ENNReal.ofReal (gradConst lam) * eLpNorm g p volume ≠ ∞ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top hgLp.eLpNorm_ne_top
+  have hmem : MemLp (D1 (gaussRes lam g) j) p volume :=
+    lt_of_le_of_lt hb (lt_top_iff_ne_top.mpr hfin)
+  refine ⟨hmem, ?_⟩
+  refine (ENNReal.toReal_mono hfin hb).trans ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (gradConst_nonneg hlam)]
+
 end EinsteinFull.StroockVaradhan
