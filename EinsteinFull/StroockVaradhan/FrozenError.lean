@@ -233,4 +233,140 @@ theorem integral_abs_frozen_error_le {W : Measure (Path d)} (hW : IsBrownianLaw 
         have := mul_le_mul_of_nonneg_left (hcheb.trans hmono) (by positivity : (0 : ℝ) ≤ 2 * K)
         linarith
 
+/-- The martingale functional of the true generator under an Euler law is small against bounded
+past weights. -/
+theorem abs_integral_mpFunctional_euler_le {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ}
+    (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h)
+    (k : ℕ) (x : Vec d) {f : Vec d → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f)
+    {m : ℝ} (hm : BoundedC2 m f) {ε δ : ℝ} (hε : 0 ≤ ε) (hδ : 0 < δ)
+    (hclose : ∀ ξ y : Vec d, dist ξ y < δ → |frozenGen σ β ξ f y - frozenGen σ β y f y| ≤ ε)
+    {s t : ℝ≥0} (hst : s ≤ t) (htk : (t : ℝ) ≤ (((k : ℝ≥0) * h : ℝ≥0) : ℝ))
+    {H : Path d → ℝ} (hH : StronglyMeasurable[pathFiltration d s] H) {CH : ℝ}
+    (hCH : ∀ η, |H η| ≤ CH) :
+    |∫ η, H η * mpFunctional f (fun y => frozenGen σ β y f y) s t η
+        ∂(W.map (eulerPath h σ β k x))| ≤
+      CH * ((t : ℝ) - s) * (ε + 2 * (((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m) *
+        (d * (8 * eulerMomentConst d Mσ * (h : ℝ) ^ 2 + 8 * (Mβ * h) ^ 4) / δ ^ 4)) := by
+  have := hW.1
+  set P := W.map (eulerPath h σ β k x) with hP
+  have hXm : Measurable (eulerPath h σ β k x) := measurable_eulerPath hσ hβ k x
+  have : IsProbabilityMeasure P :=
+    ⟨by rw [hP, Measure.map_apply hXm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  set K : ℝ := ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m with hK
+  set Bd : ℝ := ε + 2 * K * (d * (8 * eulerMomentConst d Mσ * (h : ℝ) ^ 2 + 8 * (Mβ * h) ^ 4) /
+    δ ^ 4) with hBd
+  have hst' : (s : ℝ) ≤ t := by exact_mod_cast hst
+  have hCH0 : 0 ≤ CH := (abs_nonneg _).trans (hCH 0)
+  have hHm : StronglyMeasurable H := hH.mono ((pathFiltration d).le s)
+  -- the error integrand
+  have hGm := measurable_frozenGenPath (h := h) hσ hβ k hm
+  have hgm : Measurable fun q : Path d × ℝ => frozenGen σ β (q.1 q.2.toNNReal) f (q.1 q.2.toNNReal) := by
+    have he : Measurable fun q : Path d × ℝ => q.1 q.2.toNNReal :=
+      continuous_eval.measurable.comp (measurable_fst.prodMk
+        (measurable_real_toNNReal.comp measurable_snd))
+    have e : (fun q : Path d × ℝ => frozenGen σ β (q.1 q.2.toNNReal) f (q.1 q.2.toNNReal)) =
+        (fun q : Vec d × Vec d => frozenGen σ β q.1 f q.2) ∘
+          (fun q : Path d × ℝ => (q.1 q.2.toNNReal, q.1 q.2.toNNReal)) := rfl
+    rw [e]
+    exact (measurable_frozenGen hσ hβ hm).comp (he.prodMk he)
+  obtain ⟨E, hEdef⟩ : ∃ E : Path d × ℝ → ℝ, E = fun q => frozenGenPath h σ β k f q.1 q.2 -
+      frozenGen σ β (q.1 q.2.toNNReal) f (q.1 q.2.toNNReal) := ⟨_, rfl⟩
+  have hEm : Measurable E := by rw [hEdef]; exact hGm.sub hgm
+  have hLb : ∀ ξ y, |frozenGen σ β ξ f y| ≤ K := fun ξ y => abs_frozenGen_le hσb hβb hm ξ y
+  have hEb : ∀ q, |E q| ≤ 2 * K := fun q => by
+    rw [hEdef]
+    refine (abs_sub _ _).trans ?_
+    have h1 := hLb (q.1 (((eulerIndex h k q.2 : ℝ≥0)) * h)) (q.1 q.2.toNNReal)
+    have h2 := hLb (q.1 q.2.toNNReal) (q.1 q.2.toNNReal)
+    show |frozenGen σ β (q.1 (((eulerIndex h k q.2 : ℝ≥0)) * h)) f (q.1 q.2.toNNReal)| +
+      |frozenGen σ β (q.1 q.2.toNNReal) f (q.1 q.2.toNNReal)| ≤ 2 * K
+    linarith
+  have hsec : ∀ (η : Path d) (F : Path d × ℝ → ℝ), Measurable F →
+      Measurable fun u : ℝ => F (η, u) := fun η F hF => hF.comp (measurable_const.prodMk measurable_id)
+  have hGsec : ∀ η : Path d, IntegrableOn (fun u => frozenGenPath h σ β k f η u) (Ioc (s : ℝ) t) :=
+    fun η => (integrable_const K).mono' (hsec η _ hGm).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun u => by
+        rw [Real.norm_eq_abs]; exact abs_frozenGen_le hσb hβb hm _ _)
+  have hgsec : ∀ η : Path d, IntegrableOn
+      (fun u : ℝ => frozenGen σ β (η u.toNNReal) f (η u.toNNReal)) (Ioc (s : ℝ) t) :=
+    fun η => (integrable_const K).mono' (hsec η _ hgm).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun u => by rw [Real.norm_eq_abs]; exact hLb _ _)
+  -- decomposition of the functional
+  have hdec : ∀ η : Path d, mpFunctional f (fun y => frozenGen σ β y f y) s t η =
+      (f (η t) - f (η s) - ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u) +
+        ∫ u in Ioc (s : ℝ) t, E (η, u) := by
+    intro η
+    rw [mpFunctional, intervalIntegral.integral_of_le hst', hEdef]
+    simp only
+    rw [integral_sub (hGsec η) (hgsec η)]
+    ring
+  have hTm : Measurable fun η : Path d => ∫ u in Ioc (s : ℝ) t, E (η, u) :=
+    hEm.stronglyMeasurable.integral_prod_right'.measurable
+  have hTb : ∀ η : Path d, |∫ u in Ioc (s : ℝ) t, E (η, u)| ≤ 2 * K * ((t : ℝ) - s) := by
+    intro η
+    have h1 := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := Ioc (s : ℝ) t)
+      (f := fun u => E (η, u)) (C := 2 * K) measure_Ioc_lt_top
+      (fun u _ => by rw [Real.norm_eq_abs]; exact hEb _)
+    rwa [Real.volume_real_Ioc_of_le hst', Real.norm_eq_abs] at h1
+  have hHT : Integrable (fun η : Path d => H η * ∫ u in Ioc (s : ℝ) t, E (η, u)) P :=
+    ((integrable_const (2 * K * ((t : ℝ) - s))).mono' hTm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun η => by rw [Real.norm_eq_abs]; exact hTb η)).bdd_mul
+      hHm.aestronglyMeasurable (Filter.Eventually.of_forall fun η => by
+        rw [Real.norm_eq_abs]; exact hCH η)
+  have hfm : ∀ r : ℝ≥0, Measurable fun η : Path d => f (η r) := fun r =>
+    hf.continuous.measurable.comp (continuous_eval_const r).measurable
+  have hGTm : Measurable fun η : Path d => ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u :=
+    hGm.stronglyMeasurable.integral_prod_right'.measurable
+  have hEF : Integrable (fun η : Path d => H η * (f (η t) - f (η s) -
+      ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u)) P := by
+    refine ((integrable_const (m + m + K * ((t : ℝ) - s))).mono'
+      (((hfm t).sub (hfm s)).sub hGTm).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun η => ?_)).bdd_mul hHm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun η => by rw [Real.norm_eq_abs]; exact hCH η)
+    have h1 := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := Ioc (s : ℝ) t)
+      (f := fun u => frozenGenPath h σ β k f η u) (C := K) measure_Ioc_lt_top
+      (fun u _ => by rw [Real.norm_eq_abs]; exact abs_frozenGen_le hσb hβb hm _ _)
+    rw [Real.volume_real_Ioc_of_le hst'] at h1
+    refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) h1)
+    · rw [Real.norm_eq_abs]; exact hm.abs_le _
+    · rw [Real.norm_eq_abs]; exact hm.abs_le _
+  have hzero := integral_euler_law_mul hW hσ hβ hσb hβb hh k x hf hc hst hH hCH
+  have hsplit : ∫ η, H η * mpFunctional f (fun y => frozenGen σ β y f y) s t η ∂P =
+      ∫ η, H η * (∫ u in Ioc (s : ℝ) t, E (η, u)) ∂P := by
+    simp_rw [hdec, mul_add]
+    rw [integral_add hEF hHT, hzero, zero_add]
+  rw [hsplit]
+  -- the bound
+  have hEP : Integrable E (P.prod (volume.restrict (Ioc (s : ℝ) t))) :=
+    (integrable_const (2 * K)).mono' hEm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun q => by rw [Real.norm_eq_abs]; exact hEb q)
+  have habsE : Integrable (fun q => |E q|) (P.prod (volume.restrict (Ioc (s : ℝ) t))) := hEP.abs
+  calc |∫ η, H η * (∫ u in Ioc (s : ℝ) t, E (η, u)) ∂P|
+      ≤ ∫ η, |H η * ∫ u in Ioc (s : ℝ) t, E (η, u)| ∂P := abs_integral_le_integral_abs
+    _ ≤ ∫ η, CH * (∫ u in Ioc (s : ℝ) t, |E (η, u)|) ∂P := by
+        refine integral_mono hHT.abs (habsE.integral_prod_left.const_mul CH) fun η => ?_
+        rw [abs_mul]
+        exact mul_le_mul (hCH η) (abs_integral_le_integral_abs) (abs_nonneg _) hCH0
+    _ = CH * ∫ u in Ioc (s : ℝ) t, ∫ η, |E (η, u)| ∂P := by
+        rw [integral_const_mul, integral_integral_swap (f := fun η u => |E (η, u)|) habsE]
+    _ ≤ CH * ∫ u in Ioc (s : ℝ) t, Bd := by
+        have hc : IntegrableOn (fun _ : ℝ => Bd) (Ioc (s : ℝ) t) :=
+          (integrable_const Bd : Integrable (fun _ : ℝ => Bd) (volume.restrict (Ioc (s : ℝ) t)))
+        refine mul_le_mul_of_nonneg_left (setIntegral_mono_on ?_ hc
+          measurableSet_Ioc fun u hu => ?_) hCH0
+        · exact habsE.integral_prod_right
+        · have hu0 : (0 : ℝ) ≤ u := (NNReal.coe_nonneg s).trans hu.1.le
+          have huk : u ≤ (((k : ℝ≥0) * h : ℝ≥0) : ℝ) := hu.2.trans htk
+          have hmu : Measurable fun η : Path d => |E (η, u)| :=
+            continuous_abs.measurable.comp (hEm.comp
+              (measurable_id.prodMk measurable_const : Measurable fun η : Path d => (η, u)))
+          rw [hP, integral_map (f := fun η : Path d => |E (η, u)|) hXm.aemeasurable
+            hmu.aestronglyMeasurable]
+          rw [hEdef]
+          exact integral_abs_frozen_error_le hW hσ hβ hσ0 hσb hβb hh k x hm hε hδ hclose hu0 huk
+    _ = CH * ((t : ℝ) - s) * Bd := by
+        rw [setIntegral_const, Real.volume_real_Ioc_of_le hst', smul_eq_mul]
+        ring
+
 end EinsteinFull.StroockVaradhan
