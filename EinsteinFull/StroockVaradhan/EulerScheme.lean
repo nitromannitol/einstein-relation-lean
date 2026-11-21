@@ -1,4 +1,5 @@
 import EinsteinFull.StroockVaradhan.ConstantDriftExistence
+import EinsteinRelation.Diffusion.PathLawUniquenessSupport
 
 /-!
 # The Euler scheme driven by a path
@@ -116,5 +117,74 @@ theorem eulerPath_window {j k : ℕ} (hjk : j ≤ k) {s u : ℝ≥0} (hjs : (j :
   ext i
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_sub, Pi.sub_apply]
   ring
+
+/-- A map into paths is measurable when all its evaluations are. -/
+theorem measurable_path_of_eval {Ω : Type*} [MeasurableSpace Ω] {F : Ω → Path d}
+    (hF : ∀ t, Measurable fun ω => F ω t) : Measurable F := by
+  change @Measurable _ _ _ (borel (Path d)) F
+  rw [borel_eq_generateFrom_measurablePathCylinders d]
+  refine measurable_generateFrom ?_
+  rintro _ ⟨c, hc, rfl⟩
+  induction c with
+  | nil => simp [pathEvalCylinder]
+  | cons p rest ih =>
+    obtain ⟨t, A⟩ := p
+    have hA : MeasurableSet A := hc (t, A) List.mem_cons_self
+    have hrest : ∀ q ∈ rest, MeasurableSet q.2 := fun q hq => hc q (List.mem_cons_of_mem _ hq)
+    rw [pathEvalCylinder, Set.preimage_inter]
+    exact ((hF t) hA).inter (ih hrest)
+
+/-- The position of the Euler path at time `r` depends measurably on the driving path up to
+time `r`. -/
+theorem measurable_eulerPath_apply (hσ : Measurable σ) (hβ : Measurable β) (x : Vec d) :
+    ∀ (k : ℕ) (r : ℝ≥0),
+      Measurable[pathFiltration d r] fun γ : Path d => eulerPath h σ β k x γ r := by
+  have hmv : Measurable fun p : Mat d × Vec d => p.1.mulVec p.2 :=
+    (Continuous.matrix_mulVec continuous_fst continuous_snd).measurable
+  intro k
+  induction k with
+  | zero =>
+    intro r
+    have e : (fun γ : Path d => eulerPath h σ β 0 x γ r) =
+        fun γ => x + (σ x).mulVec (γ r - γ 0) + (r : ℝ) • β x :=
+      funext fun γ => eulerPath_zero_apply x γ r
+    rw [e]
+    let : MeasurableSpace (Path d) := pathFiltration d r
+    have h1 : Measurable fun γ : Path d => γ r := measurable_pathPosition_pathFiltration le_rfl
+    have h0 : Measurable fun γ : Path d => γ 0 :=
+      measurable_pathPosition_pathFiltration (zero_le : (0 : ℝ≥0) ≤ r)
+    exact (measurable_const.add (hmv.comp (measurable_const.prodMk (h1.sub h0)))).add
+      measurable_const
+  | succ k ih =>
+    intro r
+    by_cases hr : r ≤ ((k + 1 : ℕ) : ℝ≥0) * h
+    · have e : (fun γ : Path d => eulerPath h σ β (k + 1) x γ r) =
+          fun γ => eulerPath h σ β k x γ r := funext fun γ => eulerPath_succ_apply_of_le hr x γ
+      rw [e]
+      exact ih r
+    · push_neg at hr
+      set τ : ℝ≥0 := ((k + 1 : ℕ) : ℝ≥0) * h with hτ
+      have e : (fun γ : Path d => eulerPath h σ β (k + 1) x γ r) = fun γ =>
+          eulerPath h σ β k x γ τ + (σ (eulerPath h σ β k x γ τ)).mulVec (γ r - γ τ) +
+            ((r : ℝ) - τ) • β (eulerPath h σ β k x γ τ) := funext fun γ => by
+        show eulerStep σ β τ (eulerPath h σ β k x γ) γ r = _
+        rw [eulerStep, seg_apply_of_ge hr.le]
+      rw [e]
+      have hZ : Measurable[pathFiltration d r] fun γ : Path d => eulerPath h σ β k x γ τ :=
+        (ih τ).mono ((pathFiltration d).mono hr.le) le_rfl
+      let : MeasurableSpace (Path d) := pathFiltration d r
+      have h1 : Measurable fun γ : Path d => γ r := measurable_pathPosition_pathFiltration le_rfl
+      have h2 : Measurable fun γ : Path d => γ τ := measurable_pathPosition_pathFiltration hr.le
+      exact (hZ.add (hmv.comp ((hσ.comp hZ).prodMk (h1.sub h2)))).add
+        (Measurable.smul (f := fun _ => ((r : ℝ) - τ)) measurable_const (hβ.comp hZ))
+
+theorem measurable_eulerNode (hσ : Measurable σ) (hβ : Measurable β) (k : ℕ) (x : Vec d) :
+    Measurable[pathFiltration d ((k : ℝ≥0) * h)] fun γ : Path d => eulerNode h σ β k x γ :=
+  measurable_eulerPath_apply hσ hβ x k _
+
+theorem measurable_eulerPath (hσ : Measurable σ) (hβ : Measurable β) (k : ℕ) (x : Vec d) :
+    Measurable (eulerPath h σ β k x) :=
+  measurable_path_of_eval fun t =>
+    (measurable_eulerPath_apply hσ hβ x k t).mono ((pathFiltration d).le t) le_rfl
 
 end EinsteinFull.StroockVaradhan
