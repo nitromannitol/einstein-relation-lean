@@ -166,4 +166,134 @@ theorem setIntegral_euler_window_markov {W : Measure (Path d)} (hW : IsBrownianL
   simp only [Matrix.mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+theorem measurable_gaff_param (hσ : Measurable σ) (hβ : Measurable β) {g : Vec d × Vec d → ℝ}
+    (hg : Measurable g) :
+    Measurable fun p : ℝ × (Vec d × Vec d) =>
+      gaff (σ p.2.1) (β p.2.1) p.1 (fun y => g (p.2.1, y)) p.2.2 := by
+  have hmv : Measurable fun p : Mat d × Vec d => p.1.mulVec p.2 :=
+    (Continuous.matrix_mulVec continuous_fst continuous_snd).measurable
+  have h1 : Measurable fun q : (ℝ × (Vec d × Vec d)) × Vec d => g (q.1.2.1,
+      q.1.2.2 + q.1.1 • β q.1.2.1 + Real.sqrt q.1.1 • (σ q.1.2.1).mulVec q.2) := by
+    have hξ : Measurable fun q : (ℝ × (Vec d × Vec d)) × Vec d => q.1.2.1 :=
+      measurable_fst.comp (measurable_snd.comp measurable_fst)
+    have hy : Measurable fun q : (ℝ × (Vec d × Vec d)) × Vec d => q.1.2.2 :=
+      measurable_snd.comp (measurable_snd.comp measurable_fst)
+    have hr : Measurable fun q : (ℝ × (Vec d × Vec d)) × Vec d => q.1.1 :=
+      measurable_fst.comp measurable_fst
+    exact hg.comp (hξ.prodMk ((hy.add (hr.smul (hβ.comp hξ))).add
+      ((Real.continuous_sqrt.measurable.comp hr).smul
+        (hmv.comp ((hσ.comp hξ).prodMk measurable_snd)))))
+  unfold gaff
+  exact h1.stronglyMeasurable.integral_prod_right'.measurable
+
+/-- The frozen martingale identity of the Euler scheme on a window inside one step. -/
+theorem setIntegral_euler_window {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ) {j k : ℕ} (hjk : j ≤ k) (x : Vec d) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0}
+    (hjs : (j : ℝ≥0) * h ≤ s) (hst : s ≤ t) (ht : j < k → t ≤ ((j + 1 : ℕ) : ℝ≥0) * h)
+    {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) :
+    ∫ γ in B, (f (eulerPath h σ β k x γ t) - f (eulerPath h σ β k x γ s) -
+      ∫ u in Ioc (s : ℝ) t, frozenGen σ β (eulerNode h σ β j x γ) f
+        (eulerPath h σ β k x γ u.toNNReal)) ∂W = 0 := by
+  have := hW.1
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  set K : ℝ := ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m with hK
+  have hLb : ∀ ξ y, |frozenGen σ β ξ f y| ≤ K := fun ξ y => abs_frozenGen_le hσb hβb hm ξ y
+  have hLm := measurable_frozenGen hσ hβ hm
+  have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+  have hfb : ∀ y, |f y| ≤ m := hm.abs_le
+  have hst' : (s : ℝ) ≤ t := by exact_mod_cast hst
+  have hXm : Measurable (eulerPath h σ β k x) := measurable_eulerPath hσ hβ k x
+  have hξm : Measurable (eulerNode h σ β j x) :=
+    (measurable_eulerNode hσ hβ j x).mono ((pathFiltration d).le _) le_rfl
+  have hfm : ∀ r : ℝ≥0, Measurable fun γ : Path d => f (eulerPath h σ β k x γ r) := fun r =>
+    hf.continuous.measurable.comp ((continuous_eval_const r).measurable.comp hXm)
+  have hfi : ∀ r : ℝ≥0, IntegrableOn (fun γ : Path d => f (eulerPath h σ β k x γ r)) B W :=
+    fun r => ((integrable_const m).mono' (hfm r).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => by rw [Real.norm_eq_abs]; exact hfb _)).integrableOn
+  have hYm : Measurable fun γ : Path d => eulerPath h σ β k x γ s :=
+    (continuous_eval_const s).measurable.comp hXm
+  have hgf : Measurable fun q : Vec d × Vec d => f q.2 := hf.continuous.measurable.comp measurable_snd
+  have hhm : Measurable fun γ : Path d => gaff (σ (eulerNode h σ β j x γ))
+      (β (eulerNode h σ β j x γ)) ((t : ℝ) - s) (fun y => f y) (eulerPath h σ β k x γ s) :=
+    (measurable_gaff_param hσ hβ hgf).comp (measurable_const.prodMk (hξm.prodMk hYm))
+  have hhi : IntegrableOn (fun γ : Path d => gaff (σ (eulerNode h σ β j x γ))
+      (β (eulerNode h σ β j x γ)) ((t : ℝ) - s) (fun y => f y) (eulerPath h σ β k x γ s)) B W :=
+    ((integrable_const m).mono' hhm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => by
+        rw [Real.norm_eq_abs]; exact abs_gaff_le _ _ hfb _ _)).integrableOn
+  obtain ⟨G, hGdef⟩ : ∃ G : Path d × ℝ → ℝ, G = (fun q : Vec d × Vec d => frozenGen σ β q.1 f q.2) ∘
+      (fun p : Path d × ℝ => (eulerNode h σ β j x p.1, eulerPath h σ β k x p.1 p.2.toNNReal)) :=
+    ⟨_, rfl⟩
+  have hGm : Measurable G := by
+    rw [hGdef]
+    refine hLm.comp ((hξm.comp measurable_fst).prodMk ?_)
+    exact continuous_eval.measurable.comp ((hXm.comp measurable_fst).prodMk
+      (measurable_real_toNNReal.comp measurable_snd))
+  have hGb : ∀ q, ‖G q‖ ≤ K := fun q => by
+    rw [hGdef, Function.comp_apply, Real.norm_eq_abs]
+    exact hLb _ _
+  obtain ⟨H, hHdef⟩ : ∃ H : Path d × ℝ → ℝ, H = (fun p : ℝ × (Vec d × Vec d) =>
+      gaff (σ p.2.1) (β p.2.1) p.1 (fun y => frozenGen σ β p.2.1 f y) p.2.2) ∘
+      (fun q : Path d × ℝ => (q.2 - (s : ℝ), (eulerNode h σ β j x q.1,
+        eulerPath h σ β k x q.1 s))) := ⟨_, rfl⟩
+  have hHm : Measurable H := by
+    rw [hHdef]
+    exact (measurable_gaff_param hσ hβ hLm).comp ((measurable_snd.sub measurable_const).prodMk
+      ((hξm.comp measurable_fst).prodMk (hYm.comp measurable_fst)))
+  have hHb : ∀ q, ‖H q‖ ≤ K := fun q => by
+    rw [hHdef, Function.comp_apply, Real.norm_eq_abs]
+    exact abs_gaff_le _ _ (hLb _) _ _
+  have hGi : Integrable G ((W.restrict B).prod (volume.restrict (Ioc (s : ℝ) t))) :=
+    (integrable_const _).mono' hGm.aestronglyMeasurable (Filter.Eventually.of_forall hGb)
+  have hHi : Integrable H ((W.restrict B).prod (volume.restrict (Ioc (s : ℝ) t))) :=
+    (integrable_const _).mono' hHm.aestronglyMeasurable (Filter.Eventually.of_forall hHb)
+  have hIi : IntegrableOn (fun γ : Path d => ∫ u in Ioc (s : ℝ) t, frozenGen σ β
+      (eulerNode h σ β j x γ) f (eulerPath h σ β k x γ u.toNNReal)) B W := by
+    have h1 := hGi.integral_prod_left
+    rw [hGdef] at h1
+    exact h1
+  have hswap : ∫ γ in B, (∫ u in Ioc (s : ℝ) t, frozenGen σ β (eulerNode h σ β j x γ) f
+        (eulerPath h σ β k x γ u.toNNReal)) ∂W =
+      ∫ γ in B, (gaff (σ (eulerNode h σ β j x γ)) (β (eulerNode h σ β j x γ)) ((t : ℝ) - s)
+        (fun y => f y) (eulerPath h σ β k x γ s) - f (eulerPath h σ β k x γ s)) ∂W := by
+    have e1 := integral_integral_swap (f := fun γ u => G (γ, u)) hGi
+    have e2 := integral_integral_swap (f := fun γ u => H (γ, u)) hHi
+    simp only [hGdef, hHdef, Function.comp_apply] at e1 e2
+    rw [e1]
+    have e3 : ∫ u in Ioc (s : ℝ) t, ∫ γ in B, frozenGen σ β (eulerNode h σ β j x γ) f
+          (eulerPath h σ β k x γ u.toNNReal) ∂W =
+        ∫ u in Ioc (s : ℝ) t, ∫ γ in B, gaff (σ (eulerNode h σ β j x γ))
+          (β (eulerNode h σ β j x γ)) (u - s) (fun y => frozenGen σ β (eulerNode h σ β j x γ) f y)
+            (eulerPath h σ β k x γ s) ∂W := by
+      refine setIntegral_congr_fun measurableSet_Ioc fun u hu => ?_
+      have hu0 : (0 : ℝ) ≤ u := (NNReal.coe_nonneg s).trans hu.1.le
+      have hsu : s ≤ u.toNNReal := by
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal u hu0]
+        exact hu.1.le
+      have hut : u.toNNReal ≤ t := by
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal u hu0]
+        exact hu.2
+      have hmk := setIntegral_euler_window_markov hW hσ hβ hjk x hjs hsu
+        (fun hlt => hut.trans (ht hlt)) hB hLm (fun q => hLb q.1 q.2)
+      rw [hmk, Real.coe_toNNReal u hu0]
+    rw [e3, ← e2]
+    refine setIntegral_congr_fun hBm fun γ _ => ?_
+    have hT : (0 : ℝ) ≤ (t : ℝ) - s := by linarith
+    rw [← intervalIntegral.integral_of_le hst',
+      intervalIntegral.integral_comp_sub_right (fun r => gaff (σ (eulerNode h σ β j x γ))
+        (β (eulerNode h σ β j x γ)) r (fun y => frozenGen σ β (eulerNode h σ β j x γ) f y)
+          (eulerPath h σ β k x γ s)), sub_self]
+    exact integral_gaff_gen (σ (eulerNode h σ β j x γ)) (β (eulerNode h σ β j x γ)) hm _ hT
+  have hmarkov : ∫ γ in B, f (eulerPath h σ β k x γ t) ∂W =
+      ∫ γ in B, gaff (σ (eulerNode h σ β j x γ)) (β (eulerNode h σ β j x γ)) ((t : ℝ) - s)
+        (fun y => f y) (eulerPath h σ β k x γ s) ∂W :=
+    setIntegral_euler_window_markov hW hσ hβ hjk x hjs hst ht hB hgf (fun q => hfb q.2)
+  have h12 : IntegrableOn (fun γ : Path d => f (eulerPath h σ β k x γ t) -
+      f (eulerPath h σ β k x γ s)) B W := (hfi t).sub (hfi s)
+  rw [integral_sub h12 hIi, integral_sub (hfi t) (hfi s), hswap,
+    integral_sub hhi (hfi s), hmarkov]
+  ring
+
 end EinsteinFull.StroockVaradhan
