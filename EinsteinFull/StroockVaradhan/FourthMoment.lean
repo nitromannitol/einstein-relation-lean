@@ -282,4 +282,113 @@ theorem integral_brownian_step_pow_four_le {W : Measure (Path d)}
         rw [integral_add k1 (integrable_const _), integral_add hm4 (hm2.const_mul _),
           integral_const_mul, integral_const, probReal_univ, one_smul]
 
+/-- The second moment of a Brownian step from a past position. -/
+theorem integral_brownian_step_sq_le {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) {s u : ℝ≥0} (hsu : s ≤ u) {m : Path d → ℝ}
+    {a : Path d → Vec d} (hm : Measurable[pathFiltration d s] m)
+    (ha : Measurable[pathFiltration d s] a) {A : ℝ} (hA0 : 0 ≤ A) (hA : ∀ γ l, |a γ l| ≤ A)
+    (hm2 : Integrable (fun γ => m γ ^ 2) W) :
+    ∫ γ, (m γ + dot (a γ) (γ u - γ s)) ^ 2 ∂W ≤
+      ∫ γ, m γ ^ 2 ∂W + ((u - s : ℝ≥0) : ℝ) * (d * (d * A ^ 2)) := by
+  have := hW.1
+  set r : ℝ := ((u - s : ℝ≥0) : ℝ) with hr
+  have hr0 : 0 ≤ r := NNReal.coe_nonneg _
+  have hV : Measurable[pathFiltration d s] fun γ : Path d => (m γ, a γ) := by
+    let : MeasurableSpace (Path d) := pathFiltration d s
+    exact hm.prodMk ha
+  have hV' : Measurable fun γ : Path d => (m γ, a γ) := hV.mono ((pathFiltration d).le s) le_rfl
+  have hcl : Measurable fun v : Vec d => clampCube 0 A v := (continuous_clampCube 0 A).measurable
+  obtain ⟨F, hFdef⟩ : ∃ F : (ℝ × Vec d) × Vec d → ℝ,
+      F = fun q => (q.1.1 + dot (clampCube 0 A q.1.2) q.2) ^ 2 := ⟨_, rfl⟩
+  have hFm : Measurable F := by
+    rw [hFdef]
+    exact ((measurable_fst.comp measurable_fst).add (measurable_dot_uncurry.comp
+      ((hcl.comp (measurable_snd.comp measurable_fst)).prodMk measurable_snd))).pow_const 2
+  have hκeq : W.map (pathPosition (d := d) (u - s)) = (stdGauss d).map fun z => Real.sqrt r • z :=
+    map_pathPosition_brownian hW (u - s)
+  have : IsProbabilityMeasure (W.map (pathPosition (d := d) (u - s))) :=
+    ⟨by rw [Measure.map_apply (measurable_pathPosition _) MeasurableSet.univ, Set.preimage_univ,
+      measure_univ]⟩
+  have : IsProbabilityMeasure (W.map fun γ : Path d => (m γ, a γ)) :=
+    ⟨by rw [Measure.map_apply hV' MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hz2 : Integrable (fun z : Vec d => (d : ℝ) * ∑ l, A ^ 2 * z l ^ 2)
+      (W.map (pathPosition (u - s))) := by
+    rw [hκeq]
+    refine (integrable_map_measure (g := fun z : Vec d => (d : ℝ) * ∑ l, A ^ 2 * z l ^ 2) ?_
+      (measurable_const_smul _).aemeasurable).mpr ?_
+    · exact (measurable_const.mul (Finset.measurable_sum _ fun l _ =>
+        measurable_const.mul ((measurable_pi_apply l).pow_const 2))).aestronglyMeasurable
+    refine (integrable_finsetSum _ fun l _ => ?_).const_mul _
+    have h := (integrable_coord_pow_stdGauss l 2).const_mul (A ^ 2 * Real.sqrt r ^ 2)
+    refine h.congr (Filter.Eventually.of_forall fun z => ?_)
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+  have hm2' : Integrable (fun v : ℝ × Vec d => v.1 ^ 2) (W.map fun γ : Path d => (m γ, a γ)) := by
+    refine (integrable_map_measure (g := fun v : ℝ × Vec d => v.1 ^ 2)
+      (measurable_fst.pow_const 2).aestronglyMeasurable hV'.aemeasurable).mpr ?_
+    exact hm2
+  have hFi : Integrable F ((W.map fun γ : Path d => (m γ, a γ)).prod
+      (W.map (pathPosition (u - s)))) := by
+    refine ((hm2'.comp_fst _).const_mul 2 |>.add ((hz2.comp_snd _).const_mul 2)).mono'
+      hFm.aestronglyMeasurable (Filter.Eventually.of_forall fun q => ?_)
+    rw [hFdef, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have hy := abs_dot_le_sum (clampCube 0 A q.1.2) q.2 (abs_clampCube_zero_le hA0 _)
+    have h2 : dot (clampCube 0 A q.1.2) q.2 ^ 2 ≤ (d : ℝ) * ∑ l, A ^ 2 * q.2 l ^ 2 := by
+      have hcs : (∑ l, A * |q.2 l|) ^ 2 ≤ (d : ℝ) * ∑ l, (A * |q.2 l|) ^ 2 := by
+        simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun l => A * |q.2 l|)
+      calc dot (clampCube 0 A q.1.2) q.2 ^ 2 ≤ (∑ l, A * |q.2 l|) ^ 2 := by
+            rw [← sq_abs]
+            exact pow_le_pow_left₀ (abs_nonneg _) hy 2
+        _ ≤ (d : ℝ) * ∑ l, (A * |q.2 l|) ^ 2 := hcs
+        _ = (d : ℝ) * ∑ l, A ^ 2 * q.2 l ^ 2 := by
+            congr 1
+            exact Finset.sum_congr rfl fun l _ => by rw [mul_pow, sq_abs]
+    have hxy : (q.1.1 + dot (clampCube 0 A q.1.2) q.2) ^ 2 ≤
+        2 * q.1.1 ^ 2 + 2 * dot (clampCube 0 A q.1.2) q.2 ^ 2 := by
+      nlinarith [sq_nonneg (q.1.1 - dot (clampCube 0 A q.1.2) q.2)]
+    show (q.1.1 + dot (clampCube 0 A q.1.2) q.2) ^ 2 ≤
+      2 * q.1.1 ^ 2 + 2 * ((d : ℝ) * ∑ l, A ^ 2 * q.2 l ^ 2)
+    linarith
+  have e1 : ∫ γ, (m γ + dot (a γ) (γ u - γ s)) ^ 2 ∂W =
+      ∫ γ, F ((m γ, a γ), γ u - γ s) ∂W := by
+    refine integral_congr_ae (Filter.Eventually.of_forall fun γ => ?_)
+    rw [hFdef]
+    simp only
+    rw [clampCube_zero_of_abs_le (hA γ) hA0]
+  rw [e1, integral_past_increment_brownian_of_integrable hW hsu hV hFm hFi]
+  have e2 : ∀ γ : Path d, ∫ z, F ((m γ, a γ), z) ∂(W.map (pathPosition (u - s))) =
+      m γ ^ 2 + r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d := fun γ => by
+    rw [hκeq, integral_map (f := fun z => F ((m γ, a γ), z)) (measurable_const_smul _).aemeasurable
+      (hFm.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable]
+    rw [hFdef]
+    simp only
+    rw [clampCube_zero_of_abs_le (hA γ) hA0]
+    exact integral_step_sq (m γ) (a γ) hr0
+  simp_rw [e2]
+  have hb2 : ∀ γ, ∫ z, dot (a γ) z ^ 2 ∂stdGauss d ≤ d * (d * A ^ 2) := fun γ =>
+    (integral_dot_sq_le_stdGauss (a γ)).trans
+      (mul_le_mul_of_nonneg_left (sum_sq_le_of_abs_le (hA γ)) (Nat.cast_nonneg d))
+  have hpt : ∀ γ, m γ ^ 2 + r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d ≤
+      m γ ^ 2 + r * (d * (d * A ^ 2)) := fun γ => by
+    have := mul_le_mul_of_nonneg_left (hb2 γ) hr0
+    linarith
+  have hI2 : Integrable (fun γ : Path d => m γ ^ 2 + r * (d * (d * A ^ 2))) W :=
+    hm2.add (integrable_const _)
+  have hI1 : Integrable (fun γ : Path d => m γ ^ 2 + r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d) W := by
+    have ha' : Measurable a := ha.mono ((pathFiltration d).le s) le_rfl
+    have hm' : Measurable m := hm.mono ((pathFiltration d).le s) le_rfl
+    have hI2m : Measurable fun γ : Path d => ∫ z, dot (a γ) z ^ 2 ∂stdGauss d :=
+      ((measurable_dot_uncurry.pow_const 2).stronglyMeasurable.integral_prod_right'
+        (ν := stdGauss d)).measurable.comp ha'
+    refine hI2.mono' ((hm'.pow_const 2).add (measurable_const.mul hI2m)).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => ?_)
+    have h0 := integral_nonneg (μ := stdGauss d) (f := fun z => dot (a γ) z ^ 2)
+      fun z => sq_nonneg _
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    exact hpt γ
+  calc ∫ γ, (m γ ^ 2 + r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d) ∂W ≤
+        ∫ γ, (m γ ^ 2 + r * (d * (d * A ^ 2))) ∂W := integral_mono hI1 hI2 hpt
+    _ = ∫ γ, m γ ^ 2 ∂W + r * (d * (d * A ^ 2)) := by
+        rw [integral_add hm2 (integrable_const _), integral_const, probReal_univ, one_smul]
+
 end EinsteinFull.StroockVaradhan
