@@ -369,4 +369,53 @@ theorem abs_integral_mpFunctional_euler_le {W : Measure (Path d)}
         rw [setIntegral_const, Real.volume_real_Ioc_of_le hst', smul_eq_mul]
         ring
 
+/-- Along Euler laws with steps tending to zero whose grids cover `[0, t]`, the martingale
+functional of the true generator integrates to zero in the limit against bounded past weights. -/
+theorem tendsto_integral_mpFunctional_euler {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ}
+    (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ)
+    (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
+    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
+    {hs : ℕ → ℝ≥0} (hpos : ∀ n, 0 < hs n) (hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0))
+    {ks : ℕ → ℕ} (hcover : ∀ n, (t : ℝ) ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ))
+    {H : Path d → ℝ} (hH : StronglyMeasurable[pathFiltration d s] H) {CH : ℝ}
+    (hCH : ∀ η, |H η| ≤ CH) :
+    Tendsto (fun n => ∫ η, H η * mpFunctional f (fun y => frozenGen σ β y f y) s t η
+      ∂(W.map (eulerPath (hs n) σ β (ks n) x))) atTop (𝓝 0) := by
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  have hCH0 : 0 ≤ CH := (abs_nonneg _).trans (hCH 0)
+  have hst' : (s : ℝ) ≤ t := by exact_mod_cast hst
+  set K : ℝ := ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m with hK
+  set c : ℝ := CH * ((t : ℝ) - s) with hcdef
+  have hc0 : 0 ≤ c := mul_nonneg hCH0 (by linarith)
+  refine Metric.tendsto_nhds.mpr fun ε hε => ?_
+  set ε₁ : ℝ := ε / (2 * (c + 1)) with hε₁
+  have hε₁0 : 0 < ε₁ := by positivity
+  have hcε : c * ε₁ < ε := by
+    rw [hε₁, mul_div_assoc']
+    rw [div_lt_iff₀ (by positivity)]
+    nlinarith
+  obtain ⟨δ, hδ, hclose⟩ := exists_frozenGen_close hσu hβu hm hε₁0
+  have hBc : Continuous fun r : ℝ => c * (ε₁ + 2 * K *
+      (d * (8 * eulerMomentConst d Mσ * r ^ 2 + 8 * (Mβ * r) ^ 4) / δ ^ 4)) := by
+    fun_prop
+  have hBt : Tendsto (fun n => c * (ε₁ + 2 * K *
+      (d * (8 * eulerMomentConst d Mσ * (hs n : ℝ) ^ 2 + 8 * (Mβ * hs n) ^ 4) / δ ^ 4)))
+      atTop (𝓝 (c * ε₁)) := by
+    have h0 : Tendsto (fun n => c * (ε₁ + 2 * K *
+        (d * (8 * eulerMomentConst d Mσ * (hs n : ℝ) ^ 2 + 8 * (Mβ * hs n) ^ 4) / δ ^ 4)))
+        atTop (𝓝 (c * (ε₁ + 2 * K *
+          (d * (8 * eulerMomentConst d Mσ * (0 : ℝ) ^ 2 + 8 * (Mβ * 0) ^ 4) / δ ^ 4)))) :=
+      (hBc.tendsto 0).comp hlim
+    have e0 : c * (ε₁ + 2 * K *
+        (d * (8 * eulerMomentConst d Mσ * (0 : ℝ) ^ 2 + 8 * (Mβ * 0) ^ 4) / δ ^ 4)) = c * ε₁ := by
+      simp
+    rwa [e0] at h0
+  filter_upwards [hBt.eventually (gt_mem_nhds hcε)] with n hn
+  rw [Real.dist_eq, sub_zero]
+  have hb := abs_integral_mpFunctional_euler_le hW hσ hβ hσ0 hσb hβb (hpos n) (ks n) x hf hc hm
+    hε₁0.le hδ hclose hst (hcover n) hH hCH
+  exact lt_of_le_of_lt hb hn
+
 end EinsteinFull.StroockVaradhan
