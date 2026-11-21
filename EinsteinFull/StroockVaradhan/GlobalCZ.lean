@@ -262,4 +262,22 @@ theorem eLpNorm_euclideanBall_lt_top {f : Vec d → ℝ} (hf : Continuous f) (p 
   exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity)
     (measure_ne_top _ _)) ENNReal.ofReal_lt_top
 
+/-- The rescaling factor `E(R) = const · R^{d/p - d/2}` of the `L²` term tends to zero. -/
+theorem tendsto_scaling_factor {p : ℝ} (hp : 2 < p) (hd : 0 < d) (M : ℝ) :
+    Tendsto (fun R : ℝ => M * (Real.sqrt ((R ^ d)⁻¹) / ((R ^ d)⁻¹) ^ (1 / p))) atTop (𝓝 0) := by
+  have hκ : 0 < (d : ℝ) / 2 - d / p := by
+    have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+    have : (d : ℝ) / p < d / 2 := div_lt_div_of_pos_left hd' (by norm_num) hp
+    linarith
+  have h := (tendsto_rpow_neg_atTop hκ).const_mul M
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
+  congr 1
+  have h1 : (R ^ d)⁻¹ = R ^ (-(d : ℝ)) := by rw [Real.rpow_neg hR.le, Real.rpow_natCast]
+  rw [h1, Real.sqrt_eq_rpow, ← Real.rpow_mul hR.le, ← Real.rpow_mul hR.le,
+    ← Real.rpow_sub hR]
+  congr 1
+  ring
+
 end EinsteinFull.StroockVaradhan
