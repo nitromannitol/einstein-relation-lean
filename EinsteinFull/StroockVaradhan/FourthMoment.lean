@@ -391,4 +391,75 @@ theorem integral_brownian_step_sq_le {W : Measure (Path d)}
     _ = ∫ γ, m γ ^ 2 ∂W + r * (d * (d * A ^ 2)) := by
         rw [integral_add hm2 (integrable_const _), integral_const, probReal_univ, one_smul]
 
+/-- Coordinates of Brownian increments have finite moments of all orders. -/
+theorem integrable_increment_pow {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    {s u : ℝ≥0} (hsu : s ≤ u) (l : Fin d) (n : ℕ) :
+    Integrable (fun γ : Path d => (γ u - γ s) l ^ n) W := by
+  have hZ := measurable_increment (d := d) s u
+  have hg : Measurable fun z : Vec d => z l ^ n := (measurable_pi_apply l).pow_const n
+  refine (integrable_map_measure (g := fun z : Vec d => z l ^ n) hg.aestronglyMeasurable
+    hZ.aemeasurable).mp ?_
+  rw [map_increment_brownian hW hsu, map_pathPosition_brownian hW]
+  refine (integrable_map_measure (g := fun z : Vec d => z l ^ n) hg.aestronglyMeasurable
+    (measurable_const_smul _).aemeasurable).mpr ?_
+  have h := (integrable_coord_pow_stdGauss l n).const_mul (Real.sqrt ((u - s : ℝ≥0) : ℝ) ^ n)
+  refine h.congr (Filter.Eventually.of_forall fun z => ?_)
+  simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Steps of a Brownian law from an integrable past position have integrable fourth powers. -/
+theorem integrable_brownian_step_pow_four {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) {s u : ℝ≥0} (hsu : s ≤ u) {m : Path d → ℝ}
+    {a : Path d → Vec d} (hm : Measurable m) (ha : Measurable a) {A : ℝ}
+    (hA : ∀ γ l, |a γ l| ≤ A) (hm4 : Integrable (fun γ => m γ ^ 4) W) :
+    Integrable (fun γ => (m γ + dot (a γ) (γ u - γ s)) ^ 4) W := by
+  have hZ := measurable_increment (d := d) s u
+  have hmeas : Measurable fun γ : Path d => (m γ + dot (a γ) (γ u - γ s)) ^ 4 :=
+    (hm.add (measurable_dot_uncurry.comp (ha.prodMk hZ))).pow_const 4
+  have hb : Integrable (fun γ : Path d => 8 * m γ ^ 4 +
+      8 * ((d : ℝ) ^ 3 * ∑ l, A ^ 4 * (γ u - γ s) l ^ 4)) W :=
+    (hm4.const_mul 8).add ((integrable_finsetSum _ fun l _ =>
+      (integrable_increment_pow hW hsu l 4).const_mul _).const_mul _ |>.const_mul 8)
+  refine hb.mono' hmeas.aestronglyMeasurable (Filter.Eventually.of_forall fun γ => ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  refine (add_pow_four_le _ _).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_
+    (by norm_num)))
+  have hy := abs_dot_le_sum (a γ) (γ u - γ s) (hA γ)
+  have h4 : dot (a γ) (γ u - γ s) ^ 4 ≤ (∑ l, A * |(γ u - γ s) l|) ^ 4 := by
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, pow_mul]
+    exact pow_le_pow_left₀ (sq_nonneg _)
+      (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hy 2) 2
+  exact h4.trans (sum_pow_four_le A _)
+
+/-- Steps of a Brownian law from a square integrable past position are square integrable. -/
+theorem integrable_brownian_step_sq {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) {s u : ℝ≥0} (hsu : s ≤ u) {m : Path d → ℝ}
+    {a : Path d → Vec d} (hm : Measurable m) (ha : Measurable a) {A : ℝ}
+    (hA : ∀ γ l, |a γ l| ≤ A) (hm2 : Integrable (fun γ => m γ ^ 2) W) :
+    Integrable (fun γ => (m γ + dot (a γ) (γ u - γ s)) ^ 2) W := by
+  have hZ := measurable_increment (d := d) s u
+  have hmeas : Measurable fun γ : Path d => (m γ + dot (a γ) (γ u - γ s)) ^ 2 :=
+    (hm.add (measurable_dot_uncurry.comp (ha.prodMk hZ))).pow_const 2
+  have hb : Integrable (fun γ : Path d => 2 * m γ ^ 2 +
+      2 * ((d : ℝ) * ∑ l, A ^ 2 * (γ u - γ s) l ^ 2)) W :=
+    (hm2.const_mul 2).add ((integrable_finsetSum _ fun l _ =>
+      (integrable_increment_pow hW hsu l 2).const_mul _).const_mul _ |>.const_mul 2)
+  refine hb.mono' hmeas.aestronglyMeasurable (Filter.Eventually.of_forall fun γ => ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  have hy := abs_dot_le_sum (a γ) (γ u - γ s) (hA γ)
+  have hcs : (∑ l, A * |(γ u - γ s) l|) ^ 2 ≤ (d : ℝ) * ∑ l, (A * |(γ u - γ s) l|) ^ 2 := by
+    simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+      (f := fun l => A * |(γ u - γ s) l|)
+  have h2 : dot (a γ) (γ u - γ s) ^ 2 ≤ (d : ℝ) * ∑ l, A ^ 2 * (γ u - γ s) l ^ 2 := by
+    calc dot (a γ) (γ u - γ s) ^ 2 ≤ (∑ l, A * |(γ u - γ s) l|) ^ 2 := by
+          rw [← sq_abs]
+          exact pow_le_pow_left₀ (abs_nonneg _) hy 2
+      _ ≤ (d : ℝ) * ∑ l, (A * |(γ u - γ s) l|) ^ 2 := hcs
+      _ = (d : ℝ) * ∑ l, A ^ 2 * (γ u - γ s) l ^ 2 := by
+          congr 1
+          exact Finset.sum_congr rfl fun l _ => by rw [mul_pow, sq_abs]
+  have hxy : (m γ + dot (a γ) (γ u - γ s)) ^ 2 ≤ 2 * m γ ^ 2 + 2 * dot (a γ) (γ u - γ s) ^ 2 := by
+    nlinarith [sq_nonneg (m γ - dot (a γ) (γ u - γ s))]
+  linarith
+
 end EinsteinFull.StroockVaradhan
