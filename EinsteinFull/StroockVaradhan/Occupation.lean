@@ -73,6 +73,7 @@ theorem occ_add {F G : Vec d → ℝ} (hF : Measurable F) (hG : Measurable G) {C
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
   rw [integral_add (integrable_comp_eval hF hFC t) (integrable_comp_eval hG hGC t), mul_add]
 
+omit [IsProbabilityMeasure P] in
 theorem occ_const_mul {F : Vec d → ℝ} (c : ℝ) :
     occ P lam (fun y => c * F y) = c * occ P lam F := by
   unfold occ
