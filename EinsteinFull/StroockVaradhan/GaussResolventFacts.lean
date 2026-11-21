@@ -28,6 +28,27 @@ theorem AllDerivBounded.boundedC2 {g : Vec d → ℝ} (hg : AllDerivBounded g) :
   · exact (hC1 x).trans ((le_max_left _ _).trans (le_max_right _ _))
   · exact (hC2 x).trans ((le_max_right _ _).trans (le_max_right _ _))
 
+theorem D1_mollify {g : Vec d → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgc : HasCompactSupport g)
+    (n : ℕ) (j : Fin d) (x : Vec d) : D1 (mollify n g) j x = mollify n (D1 g j) x := by
+  have hg1 : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast le_top)
+  have hloc : LocallyIntegrable (moll d n) volume := (continuous_moll n).locallyIntegrable
+  have hd := hgc.hasFDerivAt_convolution_right (𝕜 := ℝ) (L := ContinuousLinearMap.lsmul ℝ ℝ)
+    (μ := volume) hloc hg1 x
+  show fderiv ℝ (mollify n g) x (unitVector j) = _
+  rw [show mollify n g = moll d n ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g from rfl, hd.fderiv,
+    convolution_precompR_apply (ContinuousLinearMap.lsmul ℝ ℝ) hloc (hgc.fderiv (𝕜 := ℝ)) (hg.continuous_fderiv (by simp)) x (unitVector j)]
+  rfl
+
+theorem D2_mollify {g : Vec d → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgc : HasCompactSupport g)
+    (n : ℕ) (i j : Fin d) (x : Vec d) : D2 (mollify n g) i j x = mollify n (D2 g i j) x := by
+  have hD1 : ContDiff ℝ (⊤ : ℕ∞) (D1 g j) :=
+    (hg.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const
+  have hD1c : HasCompactSupport (D1 g j) := hgc.fderiv_apply (𝕜 := ℝ) (unitVector j)
+  have hfun : D1 (mollify n g) j = mollify n (D1 g j) := funext fun y => D1_mollify hg hgc n j y
+  change D1 (D1 (mollify n g) j) i x = _
+  rw [hfun]
+  exact D1_mollify hD1 hD1c n i x
+
 section
 
 variable {lam : ℝ} (hlam : 0 < lam)
@@ -101,6 +122,54 @@ theorem gaussRes_mollify {g : Vec d → ℝ} (hg : Continuous g) {C : ℝ} (hC :
   funext w
   congr 1
   abel
+
+theorem D1_gaussRes_mollify {g : Vec d → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hgc : HasCompactSupport g) (n : ℕ) (j : Fin d) :
+    D1 (gaussRes lam (mollify n g)) j = mollify n (D1 (gaussRes lam g) j) := by
+  have := isFiniteMeasure_resMeasure (d := d) hlam
+  have hm : AllDerivBounded (mollify n g) :=
+    allDerivBounded_of_hasCompactSupport (contDiff_mollify hg.continuous n)
+      (hasCompactSupport_mollify hgc n)
+  have hD1 : ContDiff ℝ (⊤ : ℕ∞) (D1 g j) :=
+    (hg.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const
+  have hD1c : HasCompactSupport (D1 g j) := hgc.fderiv_apply (𝕜 := ℝ) (unitVector j)
+  obtain ⟨C, hC⟩ := hD1.continuous.bounded_above_of_compact_support hD1c
+  funext x
+  show D1 (tavg (resMeasure d lam) (mollify n g)) j x = _
+  rw [D1_tavg hm j x]
+  have h1 : D1 (mollify n g) j = mollify n (D1 g j) := funext fun y => D1_mollify hg hgc n j y
+  have h2 : D1 (gaussRes lam g) j = gaussRes lam (D1 g j) :=
+    funext fun y => D1_tavg (allDerivBounded_of_hasCompactSupport hg hgc) j y
+  rw [h1, h2]
+  change gaussRes lam (mollify n (D1 g j)) x = _
+  rw [gaussRes_mollify hlam hD1.continuous (C := C)
+    (fun y => by simpa only [Real.norm_eq_abs] using hC y) n]
+
+theorem D2_gaussRes_mollify {g : Vec d → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hgc : HasCompactSupport g) (n : ℕ) (i j : Fin d) :
+    D2 (gaussRes lam (mollify n g)) i j = mollify n (D2 (gaussRes lam g) i j) := by
+  have := isFiniteMeasure_resMeasure (d := d) hlam
+  have hm : AllDerivBounded (mollify n g) :=
+    allDerivBounded_of_hasCompactSupport (contDiff_mollify hg.continuous n)
+      (hasCompactSupport_mollify hgc n)
+  have hD2 : ContDiff ℝ (⊤ : ℕ∞) (D2 g i j) := by
+    have h1 : ContDiff ℝ (⊤ : ℕ∞) (D1 g j) :=
+      (hg.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const
+    exact (h1.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const
+  have hD2c : HasCompactSupport (D2 g i j) :=
+    (hgc.fderiv_apply (𝕜 := ℝ) (unitVector j)).fderiv_apply (𝕜 := ℝ) (unitVector i)
+  obtain ⟨C, hC⟩ := hD2.continuous.bounded_above_of_compact_support hD2c
+  funext x
+  show D2 (tavg (resMeasure d lam) (mollify n g)) i j x = _
+  rw [D2_tavg hm i j x]
+  have h1 : D2 (mollify n g) i j = mollify n (D2 g i j) :=
+    funext fun y => D2_mollify hg hgc n i j y
+  have h2 : D2 (gaussRes lam g) i j = gaussRes lam (D2 g i j) :=
+    funext fun y => D2_tavg (allDerivBounded_of_hasCompactSupport hg hgc) i j y
+  rw [h1, h2]
+  change gaussRes lam (mollify n (D2 g i j)) x = _
+  rw [gaussRes_mollify hlam hD2.continuous (C := C)
+    (fun y => by simpa only [Real.norm_eq_abs] using hC y) n]
 
 end
 
