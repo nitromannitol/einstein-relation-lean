@@ -9,7 +9,9 @@ The fourth moment bound for Euler increments gives
 `E ‖X_t - X_s‖⁴ ≤ d (8 K (t - s)² + 8 (M_β (t - s))⁴)` for the supremum norm. For the law of the
 Euler path stopped at a horizon `T` this is at most `C_T |t - s|²` with
 `C_T = d (8 K + 8 M_β⁴ T²)`, uniformly in the step and the number of steps: the coordinate process
-of the stopped law is a Kolmogorov process with exponents `4` and `2`.
+of the stopped law is a Kolmogorov process with exponents `4` and `2`. Since stopping at `T` does
+not change the oscillation on `[0, T]`, the quantitative Kolmogorov–Chentsov modulus estimate makes
+the Euler laws from a fixed starting point tight (`isTightMeasureSet_euler`).
 -/
 
 open MeasureTheory ProbabilityTheory Set
@@ -232,7 +234,7 @@ theorem stopPath_preimage_modulusSet (T : ℝ≥0) (δ r : ℝ≥0∞) :
     stopPath (d := d) T ⁻¹' MarkovProcess.ContinuousPath.modulusSet (alpha := Vec d) T δ r =
       MarkovProcess.ContinuousPath.modulusSet (alpha := Vec d) T δ r := by
   ext η
-  simp only [Set.mem_preimage, MarkovProcess.ContinuousPath.modulusSet, Set.mem_setOf_eq]
+  simp only [Set.mem_preimage, MarkovProcess.ContinuousPath.modulusSet, Set.mem_ofPred_eq]
   constructor
   · intro hη a b ha hb hab
     have h := hη a b ha hb hab
