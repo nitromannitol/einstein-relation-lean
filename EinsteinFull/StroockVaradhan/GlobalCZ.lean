@@ -211,4 +211,55 @@ theorem scaled_local_estimate {A K : ℝ} (hA : 0 ≤ A) (hK : 0 ≤ K)
   rw [hPr]
   exact h3
 
+theorem euclideanBall_mono {r r' : ℝ} (hr : 0 ≤ r) (hrr : r ≤ r') :
+    PDE.euclideanBall (0 : Vec d) r ⊆ PDE.euclideanBall (0 : Vec d) r' := by
+  intro x hx
+  simp only [PDE.euclideanBall, Set.mem_ofPred_eq] at hx ⊢
+  exact lt_of_lt_of_le hx (pow_le_pow_left₀ hr hrr 2)
+
+theorem iUnion_euclideanBall_half :
+    ⋃ n : ℕ, PDE.euclideanBall (0 : Vec d) ((n : ℝ) * (1 / 2)) = Set.univ := by
+  refine Set.eq_univ_of_forall fun x => ?_
+  obtain ⟨n, hn⟩ := exists_nat_gt (2 * Real.sqrt (PDE.euclideanSqDist x 0) + 1)
+  refine Set.mem_iUnion.mpr ⟨n, ?_⟩
+  simp only [PDE.euclideanBall, Set.mem_ofPred_eq]
+  have h0 : 0 ≤ PDE.euclideanSqDist x 0 := by
+    unfold PDE.euclideanSqDist PDE.vecNormSq PDE.vecDot
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have hs := Real.sq_sqrt h0
+  have hsq0 := Real.sqrt_nonneg (PDE.euclideanSqDist x 0)
+  nlinarith
+
+/-- `Lᵖ` norms over growing balls converge to the global norm. -/
+theorem tendsto_eLpNorm_euclideanBall {f : Vec d → ℝ} (hf : Measurable f) {p : ℝ≥0∞}
+    (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    Tendsto (fun n : ℕ => eLpNorm f p
+      (volume.restrict (PDE.euclideanBall (0 : Vec d) ((n : ℝ) * (1 / 2))))) atTop
+      (𝓝 (eLpNorm f p volume)) := by
+  have hpr0 : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
+  simp_rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hptop hf.aestronglyMeasurable]
+  refine ((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto _).comp ?_
+  have hG : Measurable fun x => ‖f x‖ₑ ^ p.toReal := hf.enorm.pow_const _
+  have hmono : Monotone fun n : ℕ => PDE.euclideanBall (0 : Vec d) ((n : ℝ) * (1 / 2)) :=
+    fun m n hmn => euclideanBall_mono (by positivity) (by gcongr)
+  have h := tendsto_measure_iUnion_atTop (μ := volume.withDensity fun x => ‖f x‖ₑ ^ p.toReal) hmono
+  rw [iUnion_euclideanBall_half, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
+  refine h.congr fun n => ?_
+  simp only [Function.comp_apply]
+  rw [withDensity_apply _ (measurableSet_euclideanBall _ _)]
+
+/-- A continuous function has finite `Lᵖ` norm on a Euclidean ball. -/
+theorem eLpNorm_euclideanBall_lt_top {f : Vec d → ℝ} (hf : Continuous f) (p : ℝ≥0∞) {r : ℝ}
+    (hr : 0 ≤ r) : eLpNorm f p (volume.restrict (PDE.euclideanBall (0 : Vec d) r)) < ∞ := by
+  obtain ⟨C, hC⟩ := (PDE.isCompact_euclideanClosedBall (0 : Vec d) hr).exists_bound_of_continuousOn
+    hf.continuousOn
+  have hfin : IsFiniteMeasure (volume.restrict (PDE.euclideanBall (0 : Vec d) r)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact
+      (PDE.volume_euclideanBall_ne_top (0 : Vec d) hr).lt_top⟩
+  refine lt_of_le_of_lt (eLpNorm_le_of_ae_bound (C := C) hf.aestronglyMeasurable
+    ((ae_restrict_iff' (measurableSet_euclideanBall _ _)).mpr (Eventually.of_forall fun x hx =>
+      hC x (PDE.euclideanBall_subset_euclideanClosedBall _ _ hx)))) ?_
+  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity)
+    (measure_ne_top _ _)) ENNReal.ofReal_lt_top
+
 end EinsteinFull.StroockVaradhan
