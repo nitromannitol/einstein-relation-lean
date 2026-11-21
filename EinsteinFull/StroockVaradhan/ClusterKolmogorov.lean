@@ -1,0 +1,111 @@
+import EinsteinFull.StroockVaradhan.LocalWellPosed
+
+/-!
+# Kolmogorov moments at cluster points of Euler laws
+
+The fourth moment bound of the stopped Euler laws passes to weak cluster points: truncations
+`min R ‖η a - η b‖⁴` are bounded continuous, their integrals are bounded along the sequence, the set
+of laws obeying such a bound is closed, and monotone convergence removes the truncation.
+-/
+
+open MeasureTheory ProbabilityTheory Set Filter Topology
+open scoped NNReal ENNReal BoundedContinuousFunction
+
+namespace EinsteinFull.StroockVaradhan
+open EinsteinRelation
+
+variable {d : ℕ}
+
+/-- A closed condition holding along a sequence holds at its cluster points. -/
+theorem mem_of_mapClusterPt_of_isClosed {X : Type*} [TopologicalSpace X] {S : Set X}
+    (hS : IsClosed S) {x : X} {u : ℕ → X} (hx : MapClusterPt x atTop u) (hu : ∀ n, u n ∈ S) :
+    x ∈ S := by
+  by_contra hxS
+  have h := hx.frequently (p := fun y => y ∈ Sᶜ) (hS.isOpen_compl.mem_nhds hxS)
+  obtain ⟨n, hn⟩ := h.exists
+  exact hn (hu n)
+
+/-- The truncated fourth power of the distance between two positions. -/
+noncomputable def truncDist4 (R : ℝ) (a b : ℝ≥0) : C(Path d, ℝ) :=
+  ⟨fun η => min R (dist (η a) (η b) ^ 4),
+    continuous_const.min (((continuous_eval_const a).dist (continuous_eval_const b)).pow 4)⟩
+
+/-- Fourth moments bounded along a sequence of probability laws stay bounded at cluster
+points. -/
+theorem lintegral_edist_le_of_mapClusterPt {P : ProbabilityMeasure (Path d)}
+    {Pn : ℕ → ProbabilityMeasure (Path d)} (hP : MapClusterPt P atTop Pn) (a b : ℝ≥0) {c : ℝ}
+    (hc : 0 ≤ c) (hn : ∀ n, ∫⁻ η, edist (η a) (η b) ^ (4 : ℝ) ∂(Pn n : Measure (Path d)) ≤
+      ENNReal.ofReal c) :
+    ∫⁻ η, edist (η a) (η b) ^ (4 : ℝ) ∂(P : Measure (Path d)) ≤ ENNReal.ofReal c := by
+  have hpt : ∀ η : Path d, edist (η a) (η b) ^ (4 : ℝ) = ENNReal.ofReal (dist (η a) (η b) ^ 4) := by
+    intro η
+    rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num),
+      show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+  -- truncations
+  have hR : ∀ R : ℕ, ∫ η, min (R : ℝ) (dist (η a) (η b) ^ 4) ∂(P : Measure (Path d)) ≤ c := by
+    intro R
+    let φ : Path d →ᵇ ℝ := BoundedContinuousFunction.mkOfBound (truncDist4 (R : ℝ) a b) R
+      (fun η ζ => by
+        simp only [truncDist4, ContinuousMap.coe_mk, Real.dist_eq]
+        have h1 : 0 ≤ min (R : ℝ) (dist (η a) (η b) ^ 4) :=
+          le_min (Nat.cast_nonneg R) (by positivity)
+        have h2 : 0 ≤ min (R : ℝ) (dist (ζ a) (ζ b) ^ 4) :=
+          le_min (Nat.cast_nonneg R) (by positivity)
+        have h3 := min_le_left (R : ℝ) (dist (η a) (η b) ^ 4)
+        have h4 := min_le_left (R : ℝ) (dist (ζ a) (ζ b) ^ 4)
+        rw [abs_le]
+        constructor <;> linarith)
+    have hφ : ∀ η, φ η = min (R : ℝ) (dist (η a) (η b) ^ 4) := fun η => rfl
+    have hS : IsClosed {μ : ProbabilityMeasure (Path d) | ∫ η, φ η ∂(μ : Measure (Path d)) ≤ c} :=
+      isClosed_le (ProbabilityMeasure.continuous_integral_boundedContinuousFunction φ)
+        continuous_const
+    have hmem : ∀ n, Pn n ∈ {μ : ProbabilityMeasure (Path d) |
+        ∫ η, φ η ∂(μ : Measure (Path d)) ≤ c} := by
+      intro n
+      show ∫ η, φ η ∂(Pn n : Measure (Path d)) ≤ c
+      have hnn : ∀ η, 0 ≤ φ η := fun η => by
+        rw [hφ]; exact le_min (Nat.cast_nonneg R) (by positivity)
+      have hi : Integrable (fun η => φ η) (Pn n : Measure (Path d)) := φ.integrable _
+      rw [← ENNReal.ofReal_le_ofReal_iff hc, ofReal_integral_eq_lintegral_ofReal hi
+        (Eventually.of_forall hnn)]
+      refine le_trans (lintegral_mono fun η => ?_) (hn n)
+      rw [hpt, hφ]
+      exact ENNReal.ofReal_le_ofReal (min_le_right _ _)
+    have := mem_of_mapClusterPt_of_isClosed hS hP hmem
+    simpa only [Set.mem_setOf_eq, hφ] using this
+  -- monotone convergence
+  have hmono : Monotone fun (R : ℕ) (η : Path d) =>
+      ENNReal.ofReal (min (R : ℝ) (dist (η a) (η b) ^ 4)) := by
+    intro R S hRS η
+    exact ENNReal.ofReal_le_ofReal (min_le_min (by exact_mod_cast hRS) le_rfl)
+  have hsup : ∀ η : Path d, ⨆ R : ℕ, ENNReal.ofReal (min (R : ℝ) (dist (η a) (η b) ^ 4)) =
+      edist (η a) (η b) ^ (4 : ℝ) := by
+    intro η
+    rw [hpt]
+    refine le_antisymm (iSup_le fun R => ENNReal.ofReal_le_ofReal (min_le_right _ _)) ?_
+    obtain ⟨R, hR⟩ := exists_nat_ge (dist (η a) (η b) ^ 4)
+    exact le_iSup_of_le R (le_of_eq (by rw [min_eq_right hR]))
+  have hmeas : ∀ R : ℕ, Measurable fun η : Path d =>
+      ENNReal.ofReal (min (R : ℝ) (dist (η a) (η b) ^ 4)) := fun R =>
+    ENNReal.measurable_ofReal.comp (truncDist4 (R : ℝ) a b).continuous.measurable
+  calc ∫⁻ η, edist (η a) (η b) ^ (4 : ℝ) ∂(P : Measure (Path d))
+      = ∫⁻ η, ⨆ R : ℕ, ENNReal.ofReal (min (R : ℝ) (dist (η a) (η b) ^ 4))
+          ∂(P : Measure (Path d)) := by simp_rw [hsup]
+    _ = ⨆ R : ℕ, ∫⁻ η, ENNReal.ofReal (min (R : ℝ) (dist (η a) (η b) ^ 4))
+          ∂(P : Measure (Path d)) := lintegral_iSup hmeas hmono
+    _ ≤ ENNReal.ofReal c := by
+        refine iSup_le fun R => ?_
+        have hi : Integrable (fun η : Path d => min (R : ℝ) (dist (η a) (η b) ^ 4))
+            (P : Measure (Path d)) := by
+          refine (integrable_const (R : ℝ)).mono'
+            (truncDist4 (R : ℝ) a b).continuous.aestronglyMeasurable
+            (Eventually.of_forall fun η => ?_)
+          have h0 : 0 ≤ min (R : ℝ) (dist (η a) (η b) ^ 4) :=
+            le_min (Nat.cast_nonneg R) (by positivity)
+          rw [Real.norm_eq_abs, abs_of_nonneg h0]
+          exact min_le_left _ _
+        rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall fun η =>
+          le_min (Nat.cast_nonneg R) (by positivity))]
+        exact ENNReal.ofReal_le_ofReal (hR R)
+
+end EinsteinFull.StroockVaradhan
