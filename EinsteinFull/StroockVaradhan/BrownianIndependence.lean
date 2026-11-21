@@ -99,4 +99,36 @@ theorem integral_past_increment_brownian {W : Measure (Path d)}
   rw [← integral_map (f := F) (hV'.prodMk hZ).aemeasurable hF.aestronglyMeasurable, hlaw,
     integral_prod F hFi, integral_map hV'.aemeasurable hG.aestronglyMeasurable]
 
+/-- The law of a past variable and an increment is the product of the laws. -/
+theorem map_past_increment_prod {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    {s u : ℝ≥0} (hsu : s ≤ u) {E : Type*} [MeasurableSpace E] {V : Path d → E}
+    (hV : Measurable[pathFiltration d s] V) :
+    W.map (fun γ : Path d => (V γ, γ u - γ s)) =
+      (W.map V).prod (W.map (pathPosition (u - s))) := by
+  have := hW.1
+  have hZ := measurable_increment (d := d) s u
+  have hV' : Measurable V := hV.mono ((pathFiltration d).le s) le_rfl
+  have hind : IndepFun V (fun γ : Path d => γ u - γ s) W :=
+    (IndepFun_iff_Indep _ _ _).mpr
+      (indep_of_indep_of_le_left (indep_pathFiltration_increment hW hsu) hV.comap_le)
+  have hlaw := (indepFun_iff_map_prod_eq_prod_map_map hV'.aemeasurable hZ.aemeasurable).mp hind
+  rwa [map_increment_brownian hW hsu] at hlaw
+
+/-- The conditioning identity of `integral_past_increment_brownian` for integrable functions. -/
+theorem integral_past_increment_brownian_of_integrable {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) {s u : ℝ≥0} (hsu : s ≤ u) {E : Type*}
+    [MeasurableSpace E] {V : Path d → E} (hV : Measurable[pathFiltration d s] V)
+    {F : E × Vec d → ℝ} (hF : Measurable F)
+    (hFi : Integrable F ((W.map V).prod (W.map (pathPosition (u - s))))) :
+    ∫ γ, F (V γ, γ u - γ s) ∂W =
+      ∫ γ, (∫ z, F (V γ, z) ∂(W.map (pathPosition (u - s)))) ∂W := by
+  have := hW.1
+  have hZ := measurable_increment (d := d) s u
+  have hV' : Measurable V := hV.mono ((pathFiltration d).le s) le_rfl
+  have hlaw := map_past_increment_prod hW hsu hV
+  have hG : StronglyMeasurable fun e : E => ∫ z, F (e, z) ∂(W.map (pathPosition (u - s))) :=
+    hF.stronglyMeasurable.integral_prod_right'
+  rw [← integral_map (f := F) (hV'.prodMk hZ).aemeasurable hF.aestronglyMeasurable, hlaw,
+    integral_prod F hFi, integral_map hV'.aemeasurable hG.aestronglyMeasurable]
+
 end EinsteinFull.StroockVaradhan
