@@ -126,4 +126,188 @@ theorem integral_gaff_gen (S : Mat d) (c : Vec d) {f : Vec d → ℝ} {m : ℝ} 
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hT hc.continuousOn
     (fun r hr => hasDerivAt_gaff S c hf p hr.1) (hcl.intervalIntegrable 0 T), gaff_zero]
 
+theorem continuous_affPath (S : Mat d) (c x : Vec d) : Continuous (affPath S c x) :=
+  (continuous_affPath_uncurry S c).comp (continuous_const.prodMk continuous_id)
+
+/-- The martingale identity along the affine image of Brownian motion. -/
+theorem setIntegral_compensatedTest_affine {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (S : Mat d) (c x : Vec d) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
+    {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) :
+    ∫ γ in B, (compensatedTest (External.Draft.svGenerator (fun _ => S * S.transpose)
+        (fun _ => c)) f t (affPath S c x γ) -
+      compensatedTest (External.Draft.svGenerator (fun _ => S * S.transpose) (fun _ => c)) f s
+        (affPath S c x γ)) ∂W = 0 := by
+  have := hW.1
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  set L := External.Draft.svGenerator (fun _ => S * S.transpose) (fun _ => c) with hLdef
+  set K : ℝ := (1 / 2) * ∑ i : Fin d, ∑ j : Fin d, |∑ l, S i l * S j l| * m + ∑ i, |c i| * m
+    with hK
+  have hLb : ∀ y, |L f y| ≤ K := fun y => abs_svGenerator_const_le S c hm y
+  have hLc : Continuous (L f) := continuous_svGenerator_const S c hm
+  have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+  have hfb : ∀ y, |f y| ≤ m := hm.abs_le
+  have hst' : (s : ℝ) ≤ t := by exact_mod_cast hst
+  set X := affPath S c x with hX
+  have hXc : Continuous X := continuous_affPath S c x
+  have hcont_path : ∀ γ : Path d, Continuous fun u : ℝ => L f (X γ u.toNNReal) :=
+    fun γ => hLc.comp ((X γ).continuous.comp continuous_real_toNNReal)
+  have hdiff : ∀ γ : Path d, compensatedTest L f t (X γ) - compensatedTest L f s (X γ) =
+      f (X γ t) - f (X γ s) - ∫ u in Ioc (s : ℝ) t, L f (X γ u.toNNReal) := by
+    intro γ
+    unfold compensatedTest
+    rw [← intervalIntegral.integral_of_le hst',
+      ← intervalIntegral.integral_interval_sub_left ((hcont_path γ).intervalIntegrable 0 t)
+        ((hcont_path γ).intervalIntegrable 0 s)]
+    ring
+  simp_rw [hdiff]
+  have hfm : ∀ r : ℝ≥0, Measurable fun γ : Path d => f (X γ r) := fun r =>
+    (hf.continuous.comp ((continuous_eval_const r).comp hXc)).measurable
+  have hfi : ∀ r : ℝ≥0, IntegrableOn (fun γ : Path d => f (X γ r)) B W := fun r =>
+    ((integrable_const m).mono' (hfm r).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => by rw [Real.norm_eq_abs]; exact hfb _)).integrableOn
+  have hXs : Measurable fun γ : Path d => X γ s := ((continuous_eval_const s).comp hXc).measurable
+  have hhm : Measurable fun γ : Path d => gaff S c ((t : ℝ) - s) f (X γ s) :=
+    (measurable_gaff_uncurry S c hf.continuous.measurable).comp (measurable_const.prodMk hXs)
+  have hhi : IntegrableOn (fun γ : Path d => gaff S c ((t : ℝ) - s) f (X γ s)) B W :=
+    ((integrable_const m).mono' hhm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun γ => by
+        rw [Real.norm_eq_abs]; exact abs_gaff_le S c hfb _ _)).integrableOn
+  obtain ⟨G, hGdef⟩ : ∃ G : Path d × ℝ → ℝ, G = fun q => L f (X q.1 q.2.toNNReal) := ⟨_, rfl⟩
+  have hGm : Measurable G := by
+    rw [hGdef]
+    refine hLc.measurable.comp ?_
+    exact (continuous_eval.comp ((hXc.comp continuous_fst).prodMk
+      (continuous_real_toNNReal.comp continuous_snd))).measurable
+  have hGb : ∀ q, ‖G q‖ ≤ K := fun q => by rw [hGdef, Real.norm_eq_abs]; exact hLb _
+  have hp : Measurable fun q : Path d × ℝ => (q.2 - (s : ℝ), X q.1 s) :=
+    (measurable_snd.sub measurable_const).prodMk (hXs.comp measurable_fst)
+  obtain ⟨H, hHdef⟩ : ∃ H : Path d × ℝ → ℝ, H = (fun p : ℝ × Vec d => gaff S c p.1 (L f) p.2) ∘
+      (fun q : Path d × ℝ => (q.2 - (s : ℝ), X q.1 s)) := ⟨_, rfl⟩
+  have hHm : Measurable H := by
+    rw [hHdef]
+    exact (measurable_gaff_uncurry S c hLc.measurable).comp hp
+  have hHb : ∀ q, ‖H q‖ ≤ K := fun q => by
+    rw [hHdef, Function.comp_apply, Real.norm_eq_abs]
+    exact abs_gaff_le S c hLb _ _
+  have hGi : Integrable G ((W.restrict B).prod (volume.restrict (Ioc (s : ℝ) t))) :=
+    (integrable_const _).mono' hGm.aestronglyMeasurable (Filter.Eventually.of_forall hGb)
+  have hHi : Integrable H ((W.restrict B).prod (volume.restrict (Ioc (s : ℝ) t))) :=
+    (integrable_const _).mono' hHm.aestronglyMeasurable (Filter.Eventually.of_forall hHb)
+  have hIi : IntegrableOn (fun γ : Path d => ∫ u in Ioc (s : ℝ) t, L f (X γ u.toNNReal)) B W := by
+    have h := hGi.integral_prod_left
+    rw [hGdef] at h
+    exact h
+  have hswap : ∫ γ in B, (∫ u in Ioc (s : ℝ) t, L f (X γ u.toNNReal)) ∂W =
+      ∫ γ in B, (gaff S c ((t : ℝ) - s) f (X γ s) - f (X γ s)) ∂W := by
+    have e1 := integral_integral_swap (f := fun γ u => G (γ, u)) hGi
+    have e2 := integral_integral_swap (f := fun γ u => H (γ, u)) hHi
+    simp only [hGdef, hHdef, Function.comp_apply] at e1 e2
+    rw [e1]
+    have e3 : ∫ u in Ioc (s : ℝ) t, ∫ γ in B, L f (X γ u.toNNReal) ∂W =
+        ∫ u in Ioc (s : ℝ) t, ∫ γ in B, gaff S c (u - s) (L f) (X γ s) ∂W := by
+      refine setIntegral_congr_fun measurableSet_Ioc fun u hu => ?_
+      have hu0 : (0 : ℝ) ≤ u := (NNReal.coe_nonneg s).trans hu.1.le
+      have hsu : s ≤ u.toNNReal := by
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal u hu0]
+        exact hu.1.le
+      have hmk : ∫ γ in B, L f (X γ u.toNNReal) ∂W =
+          ∫ γ in B, gaff S c ((u.toNNReal : ℝ) - s) (L f) (X γ s) ∂W :=
+        setIntegral_affine_markov hW S c x hsu hB hLc.measurable hLb
+      rw [hmk, Real.coe_toNNReal u hu0]
+    rw [e3, ← e2]
+    refine setIntegral_congr_fun hBm fun γ _ => ?_
+    have hT : (0 : ℝ) ≤ (t : ℝ) - s := by linarith
+    rw [← intervalIntegral.integral_of_le hst',
+      intervalIntegral.integral_comp_sub_right (fun r => gaff S c r (L f) (X γ s)), sub_self,
+      integral_gaff_gen S c hm _ hT]
+  have hmarkov : ∫ γ in B, f (X γ t) ∂W = ∫ γ in B, gaff S c ((t : ℝ) - s) f (X γ s) ∂W :=
+    setIntegral_affine_markov hW S c x hst hB hf.continuous.measurable hfb
+  have h12 : IntegrableOn (fun γ : Path d => f (X γ t) - f (X γ s)) B W := (hfi t).sub (hfi s)
+  rw [integral_sub h12 hIi, integral_sub (hfi t) (hfi s), hswap,
+    integral_sub hhi (hfi s), hmarkov]
+  ring
+
+/-- The affine image of Brownian motion from an initial law solves the martingale problem for the
+constant coefficients `(S Sᵀ, c)`. -/
+theorem solvesMPLaw_affine {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (S : Mat d) (c : Vec d) (μ : Measure (Vec d)) [IsProbabilityMeasure μ] :
+    SolvesMPLaw (External.Draft.svGenerator (fun _ => S * S.transpose) (fun _ => c)) μ
+      ((μ.prod W).map fun p => affPath S c p.1 p.2) := by
+  have := hW.1
+  have hT : Measurable fun p : Vec d × Path d => affPath S c p.1 p.2 :=
+    (continuous_affPath_uncurry S c).measurable
+  set L := External.Draft.svGenerator (fun _ => S * S.transpose) (fun _ => c) with hLdef
+  refine ⟨⟨by rw [Measure.map_apply hT MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩,
+    ?_, fun f hf hc s t hst B hB => ?_⟩
+  · rw [Measure.map_map (measurable_pathPosition 0) hT]
+    have hae : (pathPosition 0 ∘ fun p : Vec d × Path d => affPath S c p.1 p.2) =ᵐ[μ.prod W]
+        Prod.fst := by
+      have h0 : ∀ᵐ γ ∂W, γ 0 = 0 := hW.2.2.2.1
+      filter_upwards [Measure.quasiMeasurePreserving_snd.ae h0] with p hp
+      simp [pathPosition, affPath_apply, hp]
+    rw [Measure.map_congr hae, Measure.map_fst_prod, measure_univ, one_smul]
+  · obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+    have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+    have hLc : Continuous (L f) := continuous_svGenerator_const S c hm
+    have hadapt := stronglyAdapted_compensatedTest_of_measurable L f hf.continuous hLc.measurable
+    have hmeas (r : ℝ≥0) : Measurable (compensatedTest L f r) :=
+      ((hadapt r).mono ((pathFiltration d).le r)).measurable
+    set Kb : ℝ := (1 / 2) * ∑ i : Fin d, ∑ j : Fin d, |∑ l, S i l * S j l| * m + ∑ i, |c i| * m
+    have hLb : ∀ y, |L f y| ≤ Kb := fun y => abs_svGenerator_const_le S c hm y
+    set Φ : Path d → ℝ := fun γ => compensatedTest L f t γ - compensatedTest L f s γ with hΦ
+    have hΦm : Measurable Φ := (hmeas t).sub (hmeas s)
+    set K : ℝ := (2 * m + Kb * t) + (2 * m + Kb * s) with hK
+    have hΦb : ∀ γ, ‖Φ γ‖ ≤ K := fun γ => by
+      rw [hΦ]
+      refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+      · exact norm_compensatedTest_le L f (fun y => hm.abs_le y) hLb t γ
+      · exact norm_compensatedTest_le L f (fun y => hm.abs_le y) hLb s γ
+    rw [setIntegral_map hBm hΦm.aestronglyMeasurable hT.aemeasurable]
+    have hE : MeasurableSet ((fun p : Vec d × Path d => affPath S c p.1 p.2) ⁻¹' B) := hT hBm
+    rw [← integral_indicator hE]
+    have hint : Integrable (((fun p : Vec d × Path d => affPath S c p.1 p.2) ⁻¹' B).indicator
+        (fun p => Φ (affPath S c p.1 p.2))) (μ.prod W) := by
+      refine (integrable_const K).mono' ((hΦm.comp hT).indicator hE).aestronglyMeasurable
+        (Filter.Eventually.of_forall fun p => ?_)
+      by_cases hp : p ∈ (fun p : Vec d × Path d => affPath S c p.1 p.2) ⁻¹' B
+      · rw [Set.indicator_of_mem hp]
+        exact hΦb _
+      · rw [Set.indicator_of_notMem hp, norm_zero]
+        exact (norm_nonneg _).trans (hΦb (affPath S c p.1 p.2))
+    rw [integral_prod _ hint]
+    have hx : ∀ x : Vec d, ∫ γ, ((fun p : Vec d × Path d => affPath S c p.1 p.2) ⁻¹' B).indicator
+        (fun p => Φ (affPath S c p.1 p.2)) (x, γ) ∂W = 0 := by
+      intro x
+      have hfun : (fun γ => ((fun p : Vec d × Path d => affPath S c p.1 p.2) ⁻¹' B).indicator
+          (fun p => Φ (affPath S c p.1 p.2)) (x, γ)) =
+          (affPath S c x ⁻¹' B).indicator (fun γ => Φ (affPath S c x γ)) := by
+        funext γ
+        by_cases hγ : affPath S c x γ ∈ B
+        · rw [Set.indicator_of_mem (show (x, γ) ∈ (fun p : Vec d × Path d =>
+            affPath S c p.1 p.2) ⁻¹' B from hγ), Set.indicator_of_mem (show γ ∈
+            affPath S c x ⁻¹' B from hγ)]
+        · rw [Set.indicator_of_notMem (show (x, γ) ∉ (fun p : Vec d × Path d =>
+            affPath S c p.1 p.2) ⁻¹' B from hγ), Set.indicator_of_notMem (show γ ∉
+            affPath S c x ⁻¹' B from hγ)]
+      rw [hfun, integral_indicator ((continuous_affPath S c x).measurable hBm)]
+      exact setIntegral_compensatedTest_affine hW S c x hf hc hst
+        (measurableSet_affPath_preimage S c x s hB)
+    calc ∫ x, ∫ γ, ((fun p : Vec d × Path d => affPath S c p.1 p.2) ⁻¹' B).indicator
+          (fun p => Φ (affPath S c p.1 p.2)) (x, γ) ∂W ∂μ = ∫ _x, (0 : ℝ) ∂μ :=
+          integral_congr_ae (Filter.Eventually.of_forall hx)
+      _ = 0 := integral_zero _ _
+
+/-- Existence for constant coefficients: a symmetric positive definite diffusion matrix and a
+constant drift, from any initial law. -/
+theorem exists_solvesMPLaw_const_drift {A₀ : Mat d} (hsym : A₀.transpose = A₀)
+    (hpos : ∀ ξ : Vec d, ξ ≠ 0 → 0 < dot ξ (A₀.mulVec ξ)) (c : Vec d) (ν : Measure (Vec d))
+    [IsProbabilityMeasure ν] :
+    ∃ P : Measure (Path d),
+      SolvesMPLaw (External.Draft.svGenerator (fun _ => A₀) (fun _ => c)) ν P := by
+  obtain ⟨R, hRs, hRR, -⟩ := exists_symm_sqrt hsym hpos
+  have h := solvesMPLaw_affine (External.DFGW.isBrownianLaw_independentBrownianPaths d) R c ν
+  rw [hRs, hRR] at h
+  exact ⟨_, h⟩
+
 end EinsteinFull.StroockVaradhan
