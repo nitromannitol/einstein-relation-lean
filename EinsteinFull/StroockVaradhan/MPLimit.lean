@@ -169,43 +169,23 @@ theorem compensatedTest_sub_eq_mpFunctional {L : (Vec d → ℝ) → Vec d → �
     (hc.intervalIntegrable 0 s)]
   ring
 
-/-- Existence from a point for bounded measurable dispersions and drifts with uniformly
-continuous diffusion matrix `σ σᵀ` and drift: a weak cluster point of Euler laws solves the
-martingale problem. -/
-theorem exists_solvesMPLaw_dirac {σ : Vec d → Mat d} {β : Vec d → Vec d} (hσ : Measurable σ)
+/-- A weak cluster point of Euler laws with steps tending to zero and horizons tending to
+infinity solves the martingale problem from the starting point. -/
+theorem solvesMPLaw_of_mapClusterPt {σ : Vec d → Mat d} {β : Vec d → Vec d}
+    {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ)
     (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
     (hβb : ∀ y i, |β y i| ≤ Mβ)
     (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
-    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) :
-    ∃ P : Measure (Path d), SolvesMPLaw
-      (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β) (Measure.dirac x) P := by
-  have hW := External.DFGW.isBrownianLaw_independentBrownianPaths d
-  set W := External.DFGW.independentBrownianPaths d
+    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) {hs : ℕ → ℝ≥0}
+    (hpos : ∀ n, 0 < hs n) (hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0)) {ks : ℕ → ℕ}
+    (hcover : ∀ T : ℝ, ∀ᶠ n in atTop, T ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ))
+    {P : ProbabilityMeasure (Path d)}
+    (hP : MapClusterPt P atTop (fun n => eulerLaw hW hσ hβ (hs n) (ks n) x)) :
+    SolvesMPLaw (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β)
+      (Measure.dirac x) (P : Measure (Path d)) := by
   have := hW.1
-  set hs : ℕ → ℝ≥0 := fun n => (1 / ((n : ℝ) + 1)).toNNReal with hhs
-  have hpos : ∀ n, 0 < hs n := fun n => by
-    rw [hhs, Real.toNNReal_pos]
-    positivity
-  have hcoe : ∀ n, ((hs n : ℝ≥0) : ℝ) = 1 / ((n : ℝ) + 1) := fun n =>
-    Real.coe_toNNReal _ (by positivity)
-  have hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0) := by
-    simp_rw [hcoe]
-    exact tendsto_one_div_add_atTop_nhds_zero_nat
-  set ks : ℕ → ℕ := fun n => (n + 1) ^ 2 with hks
-  have hprod : ∀ n, ((((ks n : ℝ≥0) * hs n : ℝ≥0)) : ℝ) = (n : ℝ) + 1 := fun n => by
-    rw [NNReal.coe_mul, hcoe, NNReal.coe_natCast, hks]
-    push_cast
-    field_simp
-  have hcover : ∀ T : ℝ, ∀ᶠ n in atTop, T ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ) := by
-    intro T
-    filter_upwards [eventually_ge_atTop ⌈T⌉₊] with n hn
-    rw [hprod]
-    have h1 : T ≤ (⌈T⌉₊ : ℝ) := Nat.le_ceil T
-    have h2 : (⌈T⌉₊ : ℝ) ≤ n := by exact_mod_cast hn
-    linarith
-  obtain ⟨P, hP⟩ := exists_mapClusterPt_eulerLaw hW hσ hβ hσ0 hσb hβb x hpos ks
   have hPprob : IsProbabilityMeasure (P : Measure (Path d)) := inferInstance
-  refine ⟨P, hPprob, ?_, fun f hf hc s t hst B hB => ?_⟩
+  refine ⟨hPprob, ?_, fun f hf hc s t hst B hB => ?_⟩
   · -- the initial law
     have hm0 : Measurable (pathPosition (d := d) 0) := measurable_pathPosition 0
     have : IsProbabilityMeasure ((P : Measure (Path d)).map (pathPosition 0)) :=
@@ -250,5 +230,42 @@ theorem exists_solvesMPLaw_dirac {σ : Vec d → Mat d} {β : Vec d → Vec d} (
     refine setIntegral_eq_zero_of_continuous_weights hΨi (fun H hH => ?_) hB
     exact integral_mpFunctional_eq_zero_of_mapClusterPt hW hσ hβ hσ0 hσb hβb hσu hβu x hpos hlim
       hcover hP hf hc hst H hH
+
+/-- Existence from a point for bounded measurable dispersions and drifts with uniformly
+continuous diffusion matrix `σ σᵀ` and drift: a weak cluster point of Euler laws solves the
+martingale problem. -/
+theorem exists_solvesMPLaw_dirac {σ : Vec d → Mat d} {β : Vec d → Vec d} (hσ : Measurable σ)
+    (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ)
+    (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
+    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) :
+    ∃ P : Measure (Path d), SolvesMPLaw
+      (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β) (Measure.dirac x) P := by
+  have hW := External.DFGW.isBrownianLaw_independentBrownianPaths d
+  set W := External.DFGW.independentBrownianPaths d
+  have := hW.1
+  set hs : ℕ → ℝ≥0 := fun n => (1 / ((n : ℝ) + 1)).toNNReal with hhs
+  have hpos : ∀ n, 0 < hs n := fun n => by
+    rw [hhs, Real.toNNReal_pos]
+    positivity
+  have hcoe : ∀ n, ((hs n : ℝ≥0) : ℝ) = 1 / ((n : ℝ) + 1) := fun n =>
+    Real.coe_toNNReal _ (by positivity)
+  have hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0) := by
+    simp_rw [hcoe]
+    exact tendsto_one_div_add_atTop_nhds_zero_nat
+  set ks : ℕ → ℕ := fun n => (n + 1) ^ 2 with hks
+  have hprod : ∀ n, ((((ks n : ℝ≥0) * hs n : ℝ≥0)) : ℝ) = (n : ℝ) + 1 := fun n => by
+    rw [NNReal.coe_mul, hcoe, NNReal.coe_natCast, hks]
+    push_cast
+    field_simp
+  have hcover : ∀ T : ℝ, ∀ᶠ n in atTop, T ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ) := by
+    intro T
+    filter_upwards [eventually_ge_atTop ⌈T⌉₊] with n hn
+    rw [hprod]
+    have h1 : T ≤ (⌈T⌉₊ : ℝ) := Nat.le_ceil T
+    have h2 : (⌈T⌉₊ : ℝ) ≤ n := by exact_mod_cast hn
+    linarith
+  obtain ⟨P, hP⟩ := exists_mapClusterPt_eulerLaw hW hσ hβ hσ0 hσb hβb x hpos ks
+  exact ⟨P, solvesMPLaw_of_mapClusterPt hW hσ hβ hσ0 hσb hβb hσu hβu x hpos hlim hcover hP⟩
 
 end EinsteinFull.StroockVaradhan
