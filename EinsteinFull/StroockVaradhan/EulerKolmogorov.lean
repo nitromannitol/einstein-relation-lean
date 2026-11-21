@@ -2,6 +2,7 @@ import EinsteinFull.StroockVaradhan.EulerMoments
 import Mathlib.Probability.Process.Kolmogorov
 import MarkovProcess.Continuity.PathTightness
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 
 /-!
 # The Kolmogorov condition for stopped Euler laws
@@ -303,5 +304,26 @@ theorem exists_mapClusterPt_eulerLaw {W : Measure (Path d)} (hW : IsBrownianLaw 
     (Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Filter.univ_mem' fun n =>
       subset_closure ⟨n, rfl⟩)))
   exact ⟨P, hP⟩
+
+/-- A function whose integral vanishes on every event of a sub-σ-algebra integrates to zero
+against every bounded function measurable for that sub-σ-algebra. -/
+theorem integral_mul_eq_zero_of_setIntegral_eq_zero {Ω : Type*} {m m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsFiniteMeasure μ] (hm : m ≤ m₀) {Ψ H : Ω → ℝ} (hΨ : Integrable Ψ μ)
+    (hH : StronglyMeasurable[m] H) {C : ℝ} (hC : ∀ ω, |H ω| ≤ C)
+    (h0 : ∀ B, MeasurableSet[m] B → ∫ ω in B, Ψ ω ∂μ = 0) : ∫ ω, H ω * Ψ ω ∂μ = 0 := by
+  have hce : (fun _ => (0 : ℝ)) =ᵐ[μ] μ[Ψ | m] := by
+    refine ae_eq_condExp_of_forall_setIntegral_eq hm hΨ (fun s _ _ => integrableOn_zero)
+      (fun s hs _ => ?_) aestronglyMeasurable_const
+    rw [h0 s hs]
+    simp
+  have hHm : StronglyMeasurable H := hH.mono hm
+  have hHΨ : Integrable (H * Ψ) μ :=
+    hΨ.bdd_mul hHm.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ω => by rw [Real.norm_eq_abs]; exact hC ω)
+  have h1 := condExp_mul_of_stronglyMeasurable_left hH hHΨ hΨ
+  have h2 : ∫ ω, H ω * Ψ ω ∂μ = ∫ ω, (μ[H * Ψ | m]) ω ∂μ := (integral_condExp hm).symm
+  rw [h2, integral_congr_ae h1]
+  refine (integral_congr_ae (hce.mono fun ω hω => ?_)).trans (integral_zero _ _)
+  simp only [Pi.mul_apply, ← hω, mul_zero]
 
 end EinsteinFull.StroockVaradhan
