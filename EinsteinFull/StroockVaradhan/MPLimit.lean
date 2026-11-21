@@ -158,4 +158,97 @@ theorem setIntegral_eq_zero_of_continuous_weights {P : Measure (Path d)} [IsFini
     (isPiSystem_pastClosedCylinders s) (hcyl univ huniv) hB
   rw [key B hBm, heq, sub_self]
 
+/-- The difference of compensated tests is the martingale functional. -/
+theorem compensatedTest_sub_eq_mpFunctional {L : (Vec d → ℝ) → Vec d → ℝ} {f : Vec d → ℝ}
+    (hLf : Continuous (L f)) {s t : ℝ≥0} (η : Path d) :
+    compensatedTest L f t η - compensatedTest L f s η = mpFunctional f (L f) s t η := by
+  have hc : Continuous fun u : ℝ => L f (η u.toNNReal) :=
+    hLf.comp (η.continuous.comp continuous_real_toNNReal)
+  unfold compensatedTest mpFunctional
+  rw [← intervalIntegral.integral_interval_sub_left (hc.intervalIntegrable 0 t)
+    (hc.intervalIntegrable 0 s)]
+  ring
+
+/-- Existence from a point for bounded measurable dispersions and drifts with uniformly
+continuous diffusion matrix `σ σᵀ` and drift: a weak cluster point of Euler laws solves the
+martingale problem. -/
+theorem exists_solvesMPLaw_dirac {σ : Vec d → Mat d} {β : Vec d → Vec d} (hσ : Measurable σ)
+    (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ)
+    (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
+    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) :
+    ∃ P : Measure (Path d), SolvesMPLaw
+      (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β) (Measure.dirac x) P := by
+  have hW := External.DFGW.isBrownianLaw_independentBrownianPaths d
+  set W := External.DFGW.independentBrownianPaths d
+  have := hW.1
+  set hs : ℕ → ℝ≥0 := fun n => (1 / ((n : ℝ) + 1)).toNNReal with hhs
+  have hpos : ∀ n, 0 < hs n := fun n => by
+    rw [hhs, Real.toNNReal_pos]
+    positivity
+  have hcoe : ∀ n, ((hs n : ℝ≥0) : ℝ) = 1 / ((n : ℝ) + 1) := fun n =>
+    Real.coe_toNNReal _ (by positivity)
+  have hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0) := by
+    simp_rw [hcoe]
+    exact tendsto_one_div_add_atTop_nhds_zero_nat
+  set ks : ℕ → ℕ := fun n => (n + 1) ^ 2 with hks
+  have hprod : ∀ n, ((((ks n : ℝ≥0) * hs n : ℝ≥0)) : ℝ) = (n : ℝ) + 1 := fun n => by
+    rw [NNReal.coe_mul, hcoe, NNReal.coe_natCast, hks]
+    push_cast
+    field_simp
+  have hcover : ∀ T : ℝ, ∀ᶠ n in atTop, T ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ) := by
+    intro T
+    filter_upwards [eventually_ge_atTop ⌈T⌉₊] with n hn
+    rw [hprod]
+    have h1 : T ≤ (⌈T⌉₊ : ℝ) := Nat.le_ceil T
+    have h2 : (⌈T⌉₊ : ℝ) ≤ n := by exact_mod_cast hn
+    linarith
+  obtain ⟨P, hP⟩ := exists_mapClusterPt_eulerLaw hW hσ hβ hσ0 hσb hβb x hpos ks
+  have hPprob : IsProbabilityMeasure (P : Measure (Path d)) := inferInstance
+  refine ⟨P, hPprob, ?_, fun f hf hc s t hst B hB => ?_⟩
+  · -- the initial law
+    have hm0 : Measurable (pathPosition (d := d) 0) := measurable_pathPosition 0
+    have : IsProbabilityMeasure ((P : Measure (Path d)).map (pathPosition 0)) :=
+      ⟨by rw [Measure.map_apply hm0 MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun φ => ?_
+    rw [integral_map hm0.aemeasurable φ.continuous.aestronglyMeasurable, integral_dirac]
+    let g0 : C(Path d, Vec d) := ⟨fun η => η 0, continuous_eval_const (0 : ℝ≥0)⟩
+    let Φ : Path d →ᵇ ℝ := φ.compContinuous g0 - BoundedContinuousFunction.const _ (φ x)
+    have hΦ : ∀ η, Φ η = φ (η 0) - φ x := fun η => rfl
+    have hzero : ∀ n, ∫ η, Φ η ∂((eulerLaw hW hσ hβ (hs n) (ks n) x : ProbabilityMeasure (Path d)) :
+        Measure (Path d)) = 0 := by
+      intro n
+      show ∫ η, Φ η ∂(W.map (eulerPath (hs n) σ β (ks n) x)) = 0
+      rw [integral_map (measurable_eulerPath hσ hβ (ks n) x).aemeasurable
+        Φ.continuous.aestronglyMeasurable]
+      simp_rw [hΦ, eulerPath_apply_zero, sub_self, integral_zero]
+    have h := integral_eq_zero_of_mapClusterPt hP Φ (by simp_rw [hzero]; exact tendsto_const_nhds)
+    have hi : Integrable (fun η : Path d => φ (η 0)) (P : Measure (Path d)) :=
+      (φ.compContinuous g0).integrable _
+    simp_rw [hΦ] at h
+    rw [integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul,
+      sub_eq_zero] at h
+    exact h
+  · -- the martingale identity
+    obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+    have hgc := continuous_frozenGen_diag hσu hβu hm
+    have hLf : Continuous (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β f) :=
+      hgc
+    have hgb : ∀ y, |frozenGen σ β y f y| ≤
+        ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m :=
+      fun y => abs_frozenGen_le hσb hβb hm y y
+    simp_rw [compensatedTest_sub_eq_mpFunctional hLf]
+    have hΨc : Continuous (mpFunctional f
+        (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β f) s t) :=
+      continuous_mpFunctional hf.continuous hLf s t
+    have hΨi : Integrable (mpFunctional f
+        (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β f) s t)
+        (P : Measure (Path d)) :=
+      (integrable_const _).mono' hΨc.aestronglyMeasurable (Eventually.of_forall fun η => by
+        rw [Real.norm_eq_abs]
+        exact abs_mpFunctional_le (fun y => hm.abs_le y) hgb hst η)
+    refine setIntegral_eq_zero_of_continuous_weights hΨi (fun H hH => ?_) hB
+    exact integral_mpFunctional_eq_zero_of_mapClusterPt hW hσ hβ hσ0 hσb hβb hσu hβu x hpos hlim
+      hcover hP hf hc hst H hH
+
 end EinsteinFull.StroockVaradhan
