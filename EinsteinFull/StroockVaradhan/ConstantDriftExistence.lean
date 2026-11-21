@@ -321,25 +321,25 @@ theorem existsUnique_solvesMPLaw_const (hd : 0 < d) {A₀ : Mat d} (hsym : A₀.
   obtain ⟨κ, hκ, huniq⟩ := exists_uniqueness_of_close_to_constant hd hsym hpos
   set M : ℝ := ∑ i, ∑ j, |A₀ i j| + ∑ i, |c i| with hM
   have hAb : ∀ (y : Vec d) (i j : Fin d), |A₀ i j| ≤ M := by
-      intro _ i j
-      have h1 : |A₀ i j| ≤ ∑ j', |A₀ i j'| :=
-        Finset.single_le_sum (f := fun j' => |A₀ i j'|) (fun _ _ => abs_nonneg _)
-          (Finset.mem_univ j)
-      have h2 : ∑ j', |A₀ i j'| ≤ ∑ i', ∑ j', |A₀ i' j'| :=
-        Finset.single_le_sum (f := fun i' => ∑ j', |A₀ i' j'|)
-          (fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _) (Finset.mem_univ i)
-      have h3 : 0 ≤ ∑ i', |c i'| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-      linarith
+    intro _ i j
+    have h1 : |A₀ i j| ≤ ∑ j', |A₀ i j'| :=
+      Finset.single_le_sum (f := fun j' => |A₀ i j'|) (fun _ _ => abs_nonneg _)
+        (Finset.mem_univ j)
+    have h2 : ∑ j', |A₀ i j'| ≤ ∑ i', ∑ j', |A₀ i' j'| :=
+      Finset.single_le_sum (f := fun i' => ∑ j', |A₀ i' j'|)
+        (fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _) (Finset.mem_univ i)
+    have h3 : 0 ≤ ∑ i', |c i'| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+    linarith
   have hbb : ∀ (y : Vec d) (k : Fin d), |c k| ≤ M := by
-      intro _ k
-      have h1 : |c k| ≤ ∑ i, |c i| :=
-        Finset.single_le_sum (f := fun i => |c i|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
-      have h2 : 0 ≤ ∑ i, ∑ j, |A₀ i j| :=
-        Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
-      linarith
+    intro _ k
+    have h1 : |c k| ≤ ∑ i, |c i| :=
+      Finset.single_le_sum (f := fun i => |c i|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k)
+    have h2 : 0 ≤ ∑ i, ∑ j, |A₀ i j| :=
+      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
+    linarith
   have hbdd : BddCoef (fun _ : Vec d => A₀) (fun _ => c) M :=
     ⟨fun _ _ => measurable_const, fun _ => measurable_const, hAb, hbb⟩
-  refine ⟨P, hP, fun Q hQ => huniq hbdd (fun i j => uniformContinuous_const)
+  exact ⟨P, hP, fun Q hQ => huniq hbdd (fun i j => uniformContinuous_const)
     (fun y i j => by simp [hκ.le]) hQ hP⟩
 
 end EinsteinFull.StroockVaradhan
