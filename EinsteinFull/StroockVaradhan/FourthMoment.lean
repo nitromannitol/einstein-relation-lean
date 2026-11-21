@@ -462,4 +462,101 @@ theorem integrable_brownian_step_sq {W : Measure (Path d)}
     nlinarith [sq_nonneg (m γ - dot (a γ) (γ u - γ s))]
   linarith
 
+/-- The sum of Gaussian steps with past coefficients along the times `p`. -/
+noncomputable def stepSum (p : ℕ → ℝ≥0) (a : ℕ → Path d → Vec d) (n : ℕ) (γ : Path d) : ℝ :=
+  ∑ k ∈ Finset.range n, dot (a k γ) (γ (p (k + 1)) - γ (p k))
+
+theorem stepSum_succ (p : ℕ → ℝ≥0) (a : ℕ → Path d → Vec d) (n : ℕ) (γ : Path d) :
+    stepSum p a (n + 1) γ = stepSum p a n γ + dot (a n γ) (γ (p (n + 1)) - γ (p n)) := by
+  rw [stepSum, Finset.sum_range_succ, ← stepSum]
+
+theorem measurable_stepSum {p : ℕ → ℝ≥0} (hp : Monotone p) {a : ℕ → Path d → Vec d}
+    (ha : ∀ k, Measurable[pathFiltration d (p k)] (a k)) (n : ℕ) :
+    Measurable[pathFiltration d (p n)] (stepSum p a n) := by
+  induction n with
+  | zero =>
+    have e : stepSum p a 0 = fun _ => 0 := funext fun γ => by simp [stepSum]
+    rw [e]
+    exact measurable_const
+  | succ n ih =>
+    have e : stepSum p a (n + 1) = fun γ => stepSum p a n γ +
+        dot (a n γ) (γ (p (n + 1)) - γ (p n)) := funext fun γ => stepSum_succ p a n γ
+    rw [e]
+    have hle : pathFiltration d (p n) ≤ pathFiltration d (p (n + 1)) :=
+      (pathFiltration d).mono (hp (Nat.le_succ n))
+    have h1 : Measurable[pathFiltration d (p (n + 1))] (stepSum p a n) := ih.mono hle le_rfl
+    have h2 : Measurable[pathFiltration d (p (n + 1))] (a n) := (ha n).mono hle le_rfl
+    let : MeasurableSpace (Path d) := pathFiltration d (p (n + 1))
+    have h3 : Measurable fun γ : Path d => γ (p (n + 1)) :=
+      measurable_pathPosition_pathFiltration le_rfl
+    have h4 : Measurable fun γ : Path d => γ (p n) :=
+      measurable_pathPosition_pathFiltration (hp (Nat.le_succ n))
+    exact h1.add (measurable_dot_uncurry.comp (h2.prodMk (h3.sub h4)))
+
+/-- Second and fourth moment bounds for sums of Gaussian steps with bounded past coefficients:
+`E M² ≤ c₂ (pₙ - p₀)` and `E M⁴ ≤ K (pₙ - p₀)²`. -/
+theorem stepSum_moments {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    {p : ℕ → ℝ≥0} (hp : Monotone p) {a : ℕ → Path d → Vec d}
+    (ha : ∀ k, Measurable[pathFiltration d (p k)] (a k)) {A : ℝ} (hA0 : 0 ≤ A)
+    (hA : ∀ k γ l, |a k γ l| ≤ A) (n : ℕ) :
+    Integrable (fun γ => stepSum p a n γ ^ 2) W ∧ Integrable (fun γ => stepSum p a n γ ^ 4) W ∧
+      ∫ γ, stepSum p a n γ ^ 2 ∂W ≤ (d * (d * A ^ 2)) * ((p n : ℝ) - p 0) ∧
+      ∫ γ, stepSum p a n γ ^ 4 ∂W ≤
+        max (d ^ 3 * gaussFourth * (d * A ^ 4)) (3 * (d * (d * A ^ 2)) ^ 2) *
+          ((p n : ℝ) - p 0) ^ 2 := by
+  have := hW.1
+  set c2 : ℝ := d * (d * A ^ 2) with hc2
+  set c4 : ℝ := d ^ 3 * gaussFourth * (d * A ^ 4) with hc4
+  set K : ℝ := max c4 (3 * c2 ^ 2) with hK
+  have hc20 : 0 ≤ c2 := by positivity
+  have hc40 : 0 ≤ c4 := mul_nonneg (mul_nonneg (by positivity) gaussFourth_nonneg) (by positivity)
+  have hK4 : c4 ≤ K := le_max_left _ _
+  have hK2 : 3 * c2 ^ 2 ≤ K := le_max_right _ _
+  induction n with
+  | zero =>
+    have e : stepSum p a 0 = fun _ => 0 := funext fun γ => by simp [stepSum]
+    simp [e]
+  | succ n ih =>
+    obtain ⟨i2, i4, b2, b4⟩ := ih
+    have hmn := measurable_stepSum hp ha n
+    have hm' : Measurable (stepSum p a n) := hmn.mono ((pathFiltration d).le _) le_rfl
+    have ha' : Measurable (a n) := (ha n).mono ((pathFiltration d).le _) le_rfl
+    have hpn : p n ≤ p (n + 1) := hp (Nat.le_succ n)
+    have hr : (((p (n + 1) - p n : ℝ≥0)) : ℝ) = (p (n + 1) : ℝ) - p n := NNReal.coe_sub hpn
+    have hD : (0 : ℝ) ≤ (p n : ℝ) - p 0 := by
+      have := hp (Nat.zero_le n)
+      have : (p 0 : ℝ) ≤ p n := by exact_mod_cast this
+      linarith
+    have hr0 : (0 : ℝ) ≤ (p (n + 1) : ℝ) - p n := by
+      have : (p n : ℝ) ≤ p (n + 1) := by exact_mod_cast hpn
+      linarith
+    have e : (fun γ => stepSum p a (n + 1) γ) = fun γ => stepSum p a n γ +
+        dot (a n γ) (γ (p (n + 1)) - γ (p n)) := funext fun γ => stepSum_succ p a n γ
+    have s2 := integral_brownian_step_sq_le hW hpn hmn (ha n) hA0 (hA n) i2
+    have s4 := integral_brownian_step_pow_four_le hW hpn hmn (ha n) hA0 (hA n) i4 i2
+    rw [hr] at s2 s4
+    simp only [e]
+    refine ⟨integrable_brownian_step_sq hW hpn hm' ha' (hA n) i2,
+      integrable_brownian_step_pow_four hW hpn hm' ha' (hA n) i4, ?_, ?_⟩
+    · calc ∫ γ, (stepSum p a n γ + dot (a n γ) (γ (p (n + 1)) - γ (p n))) ^ 2 ∂W
+          ≤ ∫ γ, stepSum p a n γ ^ 2 ∂W + ((p (n + 1) : ℝ) - p n) * c2 := s2
+        _ ≤ c2 * ((p n : ℝ) - p 0) + ((p (n + 1) : ℝ) - p n) * c2 := by linarith
+        _ = c2 * ((p (n + 1) : ℝ) - p 0) := by ring
+    · set D : ℝ := (p n : ℝ) - p 0 with hDdef
+      set r : ℝ := (p (n + 1) : ℝ) - p n with hrdef
+      have hsum : (p (n + 1) : ℝ) - p 0 = D + r := by rw [hDdef, hrdef]; ring
+      rw [hsum]
+      have hm2b : ∫ γ, stepSum p a n γ ^ 2 ∂W ≤ c2 * D := b2
+      have h6 : 6 * r * c2 * ∫ γ, stepSum p a n γ ^ 2 ∂W ≤ 6 * r * c2 * (c2 * D) :=
+        mul_le_mul_of_nonneg_left hm2b (by positivity)
+      have hr2 : r ^ 2 * c4 ≤ r ^ 2 * K := mul_le_mul_of_nonneg_left hK4 (sq_nonneg r)
+      have hcross : 6 * r * c2 * (c2 * D) ≤ 2 * K * r * D := by
+        have : 6 * c2 ^ 2 ≤ 2 * K := by linarith
+        nlinarith [mul_nonneg hr0 hD]
+      calc ∫ γ, (stepSum p a n γ + dot (a n γ) (γ (p (n + 1)) - γ (p n))) ^ 4 ∂W
+          ≤ ∫ γ, stepSum p a n γ ^ 4 ∂W + 6 * r * c2 * ∫ γ, stepSum p a n γ ^ 2 ∂W +
+              r ^ 2 * c4 := s4
+        _ ≤ K * D ^ 2 + 2 * K * r * D + K * r ^ 2 := by nlinarith
+        _ = K * (D + r) ^ 2 := by ring
+
 end EinsteinFull.StroockVaradhan
