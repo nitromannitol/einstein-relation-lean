@@ -74,7 +74,7 @@ theorem gaussRes_eq_integral_heat {lam : ℝ} (hlam : 0 < lam) {g : Vec d → �
     {C : ℝ} (hC : ∀ y, |g y| ≤ C) (x : Vec d) :
     gaussRes lam g x = ∫ t in Ioi (0 : ℝ), Real.exp (-lam * t) * heat t g x :=
   integral_resMeasure hlam (F := fun w => g (x + w)) (hg.comp (measurable_const_add x))
-    (fun y => hC _)
+    (fun _ => hC _)
 
 theorem heat_sub_const_mul {g h : Vec d → ℝ} (hg : Measurable g) (hh : Measurable h) {C : ℝ}
     (hgC : ∀ y, |g y| ≤ C) (hhC : ∀ y, |h y| ≤ C) (a b t : ℝ) (x : Vec d) :
