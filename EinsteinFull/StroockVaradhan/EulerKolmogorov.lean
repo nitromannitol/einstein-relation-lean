@@ -182,7 +182,7 @@ theorem isKolmogorovProcess_stopped_euler {W : Measure (Path d)}
     have hc2 : Measurable fun η : Path d => edist (stopPath T η s) (stopPath T η t) ^ (4 : ℝ) :=
       (hcont s t).comp hS
     rw [lintegral_map (hcont s t) hS, lintegral_map hc2 hXm]
-    simp only [Function.comp_apply, stopPath_apply]
+    simp only [stopPath_apply]
     have key : ∀ a b : ℝ≥0, a ≤ b →
         ∫⁻ γ, edist (eulerPath h σ β k x γ (min a T)) (eulerPath h σ β k x γ (min b T)) ^ (4 : ℝ)
           ∂W ≤ (Real.toNNReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2)) :
@@ -211,7 +211,7 @@ theorem isKolmogorovProcess_stopped_euler {W : Measure (Path d)}
         linarith
       have hdist : dist a b ^ (2 : ℝ) = ((b : ℝ) - a) ^ 2 := by
         rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, NNReal.dist_eq,
-          abs_sub_comm, abs_of_nonneg (by linarith), ]
+          abs_sub_comm, abs_of_nonneg (by linarith)]
       rw [hdist]
       exact kolmogorov_real_bound (eulerMomentConst_nonneg d Mσ) hΔ0 hΔD hΔT d (Nat.cast_nonneg d)
     rcases le_total s t with hst | hts
