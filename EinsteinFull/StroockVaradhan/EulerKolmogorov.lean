@@ -326,4 +326,44 @@ theorem integral_mul_eq_zero_of_setIntegral_eq_zero {Ω : Type*} {m m₀ : Measu
   refine (integral_congr_ae (hce.mono fun ω hω => ?_)).trans (integral_zero _ _)
   simp only [Pi.mul_apply, ← hω, mul_zero]
 
+/-- The frozen martingale identity of the Euler law against bounded past weights. -/
+theorem integral_euler_law_mul {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h) (k : ℕ) (x : Vec d) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
+    {H : Path d → ℝ} (hH : StronglyMeasurable[pathFiltration d s] H) {C : ℝ}
+    (hC : ∀ η, |H η| ≤ C) :
+    ∫ η, H η * (f (η t) - f (η s) - ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u)
+      ∂(W.map (eulerPath h σ β k x)) = 0 := by
+  have := hW.1
+  have : IsProbabilityMeasure (W.map (eulerPath h σ β k x)) :=
+    ⟨by rw [Measure.map_apply (measurable_eulerPath hσ hβ k x) MeasurableSet.univ,
+      Set.preimage_univ, measure_univ]⟩
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  set K : ℝ := ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m with hK
+  have hFm := measurable_frozenGenPath (h := h) hσ hβ k hm
+  have hTm : Measurable fun η : Path d => ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u :=
+    (hFm.stronglyMeasurable.integral_prod_right').measurable
+  have hfm : ∀ r : ℝ≥0, Measurable fun η : Path d => f (η r) := fun r =>
+    hf.continuous.measurable.comp (continuous_eval_const r).measurable
+  have hΨm : Measurable fun η : Path d => f (η t) - f (η s) -
+      ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u := ((hfm t).sub (hfm s)).sub hTm
+  have hst' : (s : ℝ) ≤ t := by exact_mod_cast hst
+  have hΨb : ∀ η : Path d, ‖f (η t) - f (η s) -
+      ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u‖ ≤ m + m + K * ((t : ℝ) - s) := by
+    intro η
+    have h1 := norm_setIntegral_le_of_norm_le_const (μ := volume) (s := Ioc (s : ℝ) t)
+      (f := fun u => frozenGenPath h σ β k f η u) (C := K) measure_Ioc_lt_top
+      (fun u _ => by rw [Real.norm_eq_abs]; exact abs_frozenGen_le hσb hβb hm _ _)
+    rw [Real.volume_real_Ioc_of_le hst'] at h1
+    refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans
+      (add_le_add ?_ ?_)) h1)
+    · rw [Real.norm_eq_abs]; exact hm.abs_le _
+    · rw [Real.norm_eq_abs]; exact hm.abs_le _
+  have hΨ : Integrable (fun η : Path d => f (η t) - f (η s) -
+      ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u) (W.map (eulerPath h σ β k x)) :=
+    (integrable_const _).mono' hΨm.aestronglyMeasurable (Filter.Eventually.of_forall hΨb)
+  exact integral_mul_eq_zero_of_setIntegral_eq_zero ((pathFiltration d).le s) hΨ hH hC
+    fun B hB => setIntegral_euler_law hW hσ hβ hσb hβb hh k x hf hc hst hB
+
 end EinsteinFull.StroockVaradhan
