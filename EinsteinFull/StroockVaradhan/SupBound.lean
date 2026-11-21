@@ -130,4 +130,75 @@ theorem enorm_heat_le {p : ℝ≥0∞} (hp : 1 < p) (hptop : p ≠ ∞) {g : Vec
     _ = K ^ (1 / p.toReal) * (∫⁻ y, ‖g y‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
         ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
 
+/-- The time profile `(2π)^{-d/(2p)} t^{-d/(2p)}` of the supremum bound. -/
+noncomputable def supKernel (d : ℕ) (pr t : ℝ) : ℝ :=
+  ((Real.sqrt (2 * Real.pi))⁻¹ ^ d) ^ (1 / pr) * t ^ (-(d : ℝ) / (2 * pr))
+
+theorem supKernel_nonneg (d : ℕ) (pr : ℝ) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ supKernel d pr t := by
+  unfold supKernel
+  have : 0 ≤ (Real.sqrt (2 * Real.pi))⁻¹ := inv_nonneg.mpr (Real.sqrt_nonneg _)
+  positivity
+
+theorem toReal_heatConst {pr : ℝ} (hpr0 : 0 < pr) {t : ℝ} (ht : 0 < t) :
+    ((ENNReal.ofReal ((Real.sqrt (2 * Real.pi))⁻¹ ^ d) *
+      ENNReal.ofReal (|Real.sqrt t ^ d|⁻¹)) ^ (1 / pr)).toReal = supKernel d pr t := by
+  have ha : 0 ≤ (Real.sqrt (2 * Real.pi))⁻¹ ^ d := pow_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)) _
+  have hb : 0 ≤ |Real.sqrt t ^ d|⁻¹ := inv_nonneg.mpr (abs_nonneg _)
+  rw [← ENNReal.toReal_rpow, ENNReal.toReal_mul, ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb,
+    Real.mul_rpow ha hb]
+  unfold supKernel
+  congr 1
+  rw [abs_of_nonneg (pow_nonneg (Real.sqrt_nonneg _) _), Real.sqrt_eq_rpow, ← Real.rpow_natCast,
+    ← Real.rpow_mul ht.le, ← Real.rpow_neg ht.le, ← Real.rpow_mul ht.le]
+  congr 1
+  field_simp
+
+/-- The real form of the supremum bound for the heat semigroup. -/
+theorem abs_heat_le_supKernel {p : ℝ≥0∞} (hp : 1 < p) (hptop : p ≠ ∞) {g : Vec d → ℝ}
+    (hg : Measurable g) (hgp : MemLp g p volume) {t : ℝ} (ht : 0 < t) (x : Vec d) :
+    |heat t g x| ≤ supKernel d p.toReal t * (eLpNorm g p volume).toReal := by
+  have hpr0 : 0 < p.toReal := ENNReal.toReal_pos (lt_trans zero_lt_one hp).ne' hptop
+  have h := enorm_heat_le hp hptop hg ht x
+  have hK : (ENNReal.ofReal ((Real.sqrt (2 * Real.pi))⁻¹ ^ d) *
+      ENNReal.ofReal (|Real.sqrt t ^ d|⁻¹)) ^ (1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)
+  rw [← Real.norm_eq_abs, ← toReal_enorm]
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top hK hgp.eLpNorm_ne_top) h).trans ?_
+  rw [ENNReal.toReal_mul, toReal_heatConst hpr0 ht]
+
+/-- The constant of the supremum bound for the resolvent. -/
+noncomputable def supConst (d : ℕ) (pr lam : ℝ) : ℝ :=
+  ∫ t in Ioi (0 : ℝ), Real.exp (-lam * t) * supKernel d pr t
+
+theorem integrableOn_supKernel {pr lam : ℝ} (hpr0 : 0 < pr) (hpd : (d : ℝ) < 2 * pr)
+    (hlam : 0 < lam) :
+    IntegrableOn (fun t => Real.exp (-lam * t) * supKernel d pr t) (Ioi 0) := by
+  have hs : -1 < -(d : ℝ) / (2 * pr) := by
+    rw [neg_div, neg_lt_neg_iff, div_lt_one (by positivity)]
+    exact hpd
+  have h : IntegrableOn (fun t : ℝ => ((Real.sqrt (2 * Real.pi))⁻¹ ^ d) ^ (1 / pr) *
+      (t ^ (-(d : ℝ) / (2 * pr)) * Real.exp (-lam * t ^ (1 : ℝ)))) (Ioi 0) :=
+    (integrableOn_rpow_mul_exp_neg_mul_rpow hs one_pos hlam).const_mul _
+  refine h.congr_fun (fun t _ => ?_) measurableSet_Ioi
+  simp only [supKernel, Real.rpow_one]
+  ring
+
+theorem supConst_nonneg (d : ℕ) (pr lam : ℝ) : 0 ≤ supConst d pr lam :=
+  setIntegral_nonneg measurableSet_Ioi fun _ ht =>
+    mul_nonneg (Real.exp_pos _).le (supKernel_nonneg d pr (le_of_lt ht))
+
+/-- The supremum bound for the resolvent: `|R_λ g| ≤ C∞ ‖g‖_p` for `p > d / 2`. -/
+theorem abs_gaussRes_le {lam : ℝ} (hlam : 0 < lam) {p : ℝ≥0∞} (hp : 1 < p) (hptop : p ≠ ∞)
+    (hpd : (d : ℝ) < 2 * p.toReal) {g : Vec d → ℝ} (hg : Measurable g) {C : ℝ}
+    (hC : ∀ y, |g y| ≤ C) (hgp : MemLp g p volume) (x : Vec d) :
+    |gaussRes lam g x| ≤ supConst d p.toReal lam * (eLpNorm g p volume).toReal := by
+  have hpr0 : 0 < p.toReal := ENNReal.toReal_pos (lt_trans zero_lt_one hp).ne' hptop
+  rw [gaussRes_eq_integral_heat hlam hg hC x, ← Real.norm_eq_abs, supConst,
+    ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((integrableOn_supKernel hpr0 hpd hlam).mul_const _)
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t ht => ?_))
+  rw [Real.norm_eq_abs, abs_mul, Real.abs_exp, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (abs_heat_le_supKernel hp hptop hg hgp ht x) (Real.exp_pos _).le
+
 end EinsteinFull.StroockVaradhan
