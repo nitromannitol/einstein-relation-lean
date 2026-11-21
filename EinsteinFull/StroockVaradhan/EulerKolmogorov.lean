@@ -26,7 +26,7 @@ variable {d : ℕ} {h : ℝ≥0} {σ : Vec d → Mat d} {β : Vec d → Vec d}
 
 theorem norm_pow_four_le_sum (v : Vec d) : ‖v‖ ^ 4 ≤ ∑ i, v i ^ 4 := by
   rcases isEmpty_or_nonempty (Fin d) with hemp | hne
-  · have h0 : ‖v‖ ≤ 0 := (pi_norm_le_iff_of_nonneg le_rfl).mpr fun i => (hemp.false i).elim
+  · have h0 : ‖v‖ ≤ 0 := (pi_norm_le_iff_of_nonneg le_rfl).mpr fun i => IsEmpty.elim hemp i
     have : ‖v‖ = 0 := le_antisymm h0 (norm_nonneg _)
     rw [this]
     simp
