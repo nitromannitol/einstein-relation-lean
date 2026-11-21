@@ -121,7 +121,7 @@ theorem measureReal_dist_ge_euler_le {W : Measure (Path d)} (hW : IsBrownianLaw 
       {γ | ENNReal.ofReal (δ ^ 4) ≤
         edist (eulerPath h σ β k x γ r) (eulerPath h σ β k x γ u) ^ (4 : ℝ)} := by
     intro γ hγ
-    simp only [Set.mem_setOf_eq] at hγ ⊢
+    simp only [Set.mem_ofPred_eq] at hγ ⊢
     rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num)]
     refine ENNReal.ofReal_le_ofReal ?_
     rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
