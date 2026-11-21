@@ -74,7 +74,7 @@ theorem integral_exp_heat_sub_lap {g : Vec d → ℝ} {m : ℝ} (hg : BoundedC2 
       have := Real.tendsto_exp_neg_atTop_nhds_zero.comp
         (tendsto_id.const_mul_atTop hlam)
       refine this.congr fun t => ?_
-      simp [Function.comp_def, neg_mul]
+      simp [neg_mul]
     refine squeeze_zero_norm (a := fun t => Real.exp (-lam * t) * m) (fun t => ?_) ?_
     · rw [hf, norm_neg, Real.norm_eq_abs, abs_mul, Real.abs_exp]
       exact mul_le_mul_of_nonneg_left (abs_heat_le hg.abs_le t x) (Real.exp_pos _).le
