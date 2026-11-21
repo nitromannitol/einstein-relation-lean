@@ -106,4 +106,50 @@ theorem integral_dot_sq_le_stdGauss (a : Vec d) :
         rw [integral_const_mul, integral_finsetSum _ fun i _ => (hint2 i).const_mul _]
         simp_rw [integral_const_mul, hz2, mul_one]
 
+/-- The fourth moment of the standard real Gaussian law. -/
+noncomputable def gaussFourth : ℝ := ∫ x, x ^ 4 ∂gaussianReal 0 1
+
+theorem integral_coord_pow_stdGauss (i : Fin d) (n : ℕ) :
+    ∫ z, z i ^ n ∂stdGauss d = ∫ x, x ^ n ∂gaussianReal 0 1 := by
+  have hmp : MeasurePreserving (fun z : Vec d => z i) (stdGauss d) (gaussianReal 0 1) := by
+    unfold stdGauss
+    exact measurePreserving_eval (fun _ : Fin d => gaussianReal 0 1) i
+  rw [← hmp.map_eq, integral_map (f := fun x : ℝ => x ^ n)
+    (show Measurable fun z : Vec d => z i from measurable_pi_apply i).aemeasurable
+    (continuous_pow n).aestronglyMeasurable]
+
+/-- The fourth moment bound `E (a · Z)⁴ ≤ d³ c₄ Σ aᵢ⁴`. -/
+theorem integral_dot_pow_four_le_stdGauss (a : Vec d) :
+    ∫ z, dot a z ^ 4 ∂stdGauss d ≤ d ^ 3 * gaussFourth * ∑ i, a i ^ 4 := by
+  have hpt : ∀ z : Vec d, dot a z ^ 4 ≤ (d : ℝ) ^ 3 * ∑ i, a i ^ 4 * z i ^ 4 := fun z => by
+    have h1 : (∑ i, a i * z i) ^ 2 ≤ (d : ℝ) * ∑ i, (a i * z i) ^ 2 := by
+      simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i => a i * z i)
+    have h2 : (∑ i, (a i * z i) ^ 2) ^ 2 ≤ (d : ℝ) * ∑ i, ((a i * z i) ^ 2) ^ 2 := by
+      simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i => (a i * z i) ^ 2)
+    have h0 : 0 ≤ (∑ i, a i * z i) ^ 2 := sq_nonneg _
+    have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+    unfold dot
+    calc (∑ i, a i * z i) ^ 4 = ((∑ i, a i * z i) ^ 2) ^ 2 := by ring
+      _ ≤ ((d : ℝ) * ∑ i, (a i * z i) ^ 2) ^ 2 := pow_le_pow_left₀ h0 h1 2
+      _ = (d : ℝ) ^ 2 * (∑ i, (a i * z i) ^ 2) ^ 2 := by ring
+      _ ≤ (d : ℝ) ^ 2 * ((d : ℝ) * ∑ i, ((a i * z i) ^ 2) ^ 2) :=
+          mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ = (d : ℝ) ^ 3 * ∑ i, a i ^ 4 * z i ^ 4 := by
+          rw [← mul_assoc, ← pow_succ]
+          congr 1
+          exact Finset.sum_congr rfl fun i _ => by ring
+  have hint4 : ∀ i, Integrable (fun z : Vec d => z i ^ 4) (stdGauss d) := fun i => by
+    have h := (memLp_coord_stdGauss i 4).integrable_norm_pow (by norm_num : (4 : ℕ) ≠ 0)
+    refine h.mono' ((memLp_coord_stdGauss i 1).aestronglyMeasurable.pow 4)
+      (Filter.Eventually.of_forall fun z => ?_)
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_pow]
+  calc ∫ z, dot a z ^ 4 ∂stdGauss d ≤ ∫ z, (d : ℝ) ^ 3 * ∑ i, a i ^ 4 * z i ^ 4 ∂stdGauss d :=
+        integral_mono (integrable_dot_pow_stdGauss a 4)
+          ((integrable_finsetSum _ fun i _ => (hint4 i).const_mul _).const_mul _) hpt
+    _ = d ^ 3 * gaussFourth * ∑ i, a i ^ 4 := by
+        rw [integral_const_mul, integral_finsetSum _ fun i _ => (hint4 i).const_mul _]
+        simp_rw [integral_const_mul, integral_coord_pow_stdGauss, gaussFourth]
+        rw [Finset.mul_sum, Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ => by ring
+
 end EinsteinFull.StroockVaradhan
