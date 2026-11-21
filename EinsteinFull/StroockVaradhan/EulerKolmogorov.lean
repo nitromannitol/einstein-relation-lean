@@ -135,4 +135,92 @@ theorem continuous_stopPath (T : ℝ≥0) : Continuous (stopPath (d := d) T) := 
   exact continuous_eval.comp (continuous_fst.prodMk
     ((continuous_snd.min continuous_const)))
 
+/-- The constant of the fourth moment bound. -/
+noncomputable def eulerMomentConst (d : ℕ) (Mσ : ℝ) : ℝ :=
+  max (d ^ 3 * gaussFourth * (d * Mσ ^ 4)) (3 * (d * (d * Mσ ^ 2)) ^ 2)
+
+theorem eulerMomentConst_nonneg (d : ℕ) (Mσ : ℝ) : 0 ≤ eulerMomentConst d Mσ :=
+  le_max_of_le_right (by positivity)
+
+theorem kolmogorov_real_bound {K Mβ T Δ D : ℝ} (hK : 0 ≤ K) (hΔ0 : 0 ≤ Δ) (hΔD : Δ ≤ D)
+    (hΔT : Δ ≤ T) (dd : ℝ) (hd : 0 ≤ dd) :
+    dd * (8 * K * Δ ^ 2 + 8 * (Mβ * Δ) ^ 4) ≤ dd * (8 * K + 8 * Mβ ^ 4 * T ^ 2) * D ^ 2 := by
+  have hD0 : 0 ≤ D := hΔ0.trans hΔD
+  have h2 : Δ ^ 2 ≤ D ^ 2 := pow_le_pow_left₀ hΔ0 hΔD 2
+  have hT2 : Δ ^ 2 ≤ T ^ 2 := pow_le_pow_left₀ hΔ0 hΔT 2
+  have h4 : Δ ^ 4 ≤ T ^ 2 * D ^ 2 := by
+    rw [show Δ ^ 4 = Δ ^ 2 * Δ ^ 2 by ring]
+    exact mul_le_mul hT2 h2 (sq_nonneg _) (sq_nonneg _)
+  have hM4 : 0 ≤ Mβ ^ 4 := by positivity
+  have e : (Mβ * Δ) ^ 4 = Mβ ^ 4 * Δ ^ 4 := by ring
+  rw [e]
+  have := mul_le_mul_of_nonneg_left h4 hM4
+  have := mul_le_mul_of_nonneg_left h2 hK
+  calc dd * (8 * K * Δ ^ 2 + 8 * (Mβ ^ 4 * Δ ^ 4))
+      ≤ dd * ((8 * K + 8 * Mβ ^ 4 * T ^ 2) * D ^ 2) :=
+        mul_le_mul_of_nonneg_left (by nlinarith) hd
+    _ = dd * (8 * K + 8 * Mβ ^ 4 * T ^ 2) * D ^ 2 := by ring
+
+/-- The coordinate process of the stopped Euler law is a Kolmogorov process with exponents `4`
+and `2`, with a constant depending only on the dimension, the coefficient bounds and the
+horizon. -/
+theorem isKolmogorovProcess_stopped_euler {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ}
+    (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h)
+    (k : ℕ) (x : Vec d) (T : ℝ≥0) :
+    IsKolmogorovProcess (fun (t : ℝ≥0) (η : Path d) => η t)
+      ((W.map (eulerPath h σ β k x)).map (stopPath T)) 4 2
+      (Real.toNNReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2))) where
+  measurablePair s t :=
+    ((continuous_eval_const s).prodMk (continuous_eval_const t)).borel_measurable
+  kolmogorovCondition s t := by
+    have := hW.1
+    have hXm := measurable_eulerPath (h := h) hσ hβ k x
+    have hS := (continuous_stopPath (d := d) T).measurable
+    have hcont : ∀ a b : ℝ≥0, Measurable fun η : Path d => edist (η a) (η b) ^ (4 : ℝ) :=
+      fun a b => ((continuous_eval_const a).edist (continuous_eval_const b)).measurable.pow_const _
+    have hc2 : Measurable fun η : Path d => edist (stopPath T η s) (stopPath T η t) ^ (4 : ℝ) :=
+      (hcont s t).comp hS
+    rw [lintegral_map (hcont s t) hS, lintegral_map hc2 hXm]
+    simp only [Function.comp_apply, stopPath_apply]
+    have key : ∀ a b : ℝ≥0, a ≤ b →
+        ∫⁻ γ, edist (eulerPath h σ β k x γ (min a T)) (eulerPath h σ β k x γ (min b T)) ^ (4 : ℝ)
+          ∂W ≤ (Real.toNNReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2)) :
+            ℝ≥0∞) * edist a b ^ (2 : ℝ) := by
+      intro a b hab
+      have hmin : min a T ≤ min b T := min_le_min_right T hab
+      refine (lintegral_edist_eulerPath_le hW hσ hβ hσ0 hσb hβb hh k x hmin).trans ?_
+      rw [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by norm_num),
+        ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (by
+          have := eulerMomentConst_nonneg d Mσ
+          positivity), ← ENNReal.ofReal_mul (by
+          have := eulerMomentConst_nonneg d Mσ
+          positivity)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
+      have hΔ0 : (0 : ℝ) ≤ ((min b T : ℝ≥0) : ℝ) - ((min a T : ℝ≥0) : ℝ) := by
+        have : ((min a T : ℝ≥0) : ℝ) ≤ ((min b T : ℝ≥0) : ℝ) := by exact_mod_cast hmin
+        linarith
+      have hΔD : ((min b T : ℝ≥0) : ℝ) - ((min a T : ℝ≥0) : ℝ) ≤ (b : ℝ) - a := by
+        rw [NNReal.coe_min, NNReal.coe_min]
+        rcases le_total (b : ℝ) T with hb | hb <;> rcases le_total (a : ℝ) T with ha | ha <;>
+          simp only [min_eq_left, min_eq_right, ha, hb] <;> linarith
+      have hΔT : ((min b T : ℝ≥0) : ℝ) - ((min a T : ℝ≥0) : ℝ) ≤ T := by
+        have h1 : ((min b T : ℝ≥0) : ℝ) ≤ T := by exact_mod_cast min_le_right b T
+        have h2 : (0 : ℝ) ≤ ((min a T : ℝ≥0) : ℝ) := NNReal.coe_nonneg _
+        linarith
+      have hdist : dist a b ^ (2 : ℝ) = ((b : ℝ) - a) ^ 2 := by
+        rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, NNReal.dist_eq,
+          abs_sub_comm, abs_of_nonneg (by linarith), ]
+      rw [hdist]
+      exact kolmogorov_real_bound (eulerMomentConst_nonneg d Mσ) hΔ0 hΔD hΔT d (Nat.cast_nonneg d)
+    rcases le_total s t with hst | hts
+    · exact key s t hst
+    · have h1 := key t s hts
+      simp_rw [edist_comm (eulerPath h σ β k x _ (min s T))]
+      rw [edist_comm s t]
+      exact h1
+  p_pos := by norm_num
+  q_pos := by norm_num
+
 end EinsteinFull.StroockVaradhan
