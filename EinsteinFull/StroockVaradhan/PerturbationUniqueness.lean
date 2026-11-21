@@ -205,4 +205,160 @@ theorem exists_resolvent_decomposition {A : Vec d → Mat d} {b : Vec d → Vec 
   rw [h1, occ_sub hg.continuous.measurable hEm hgb hEb' hlam] at hres
   linarith
 
+/-- Two solutions with the same initial law have the same discounted occupation of every
+continuous compactly supported function. -/
+theorem occ_eq_of_resolventFacts {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {μ : Measure (Vec d)} {P Q : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P)
+    (hQ : SolvesMPLaw (External.Draft.svGenerator A b) μ Q) {lam : ℝ} (hlam : 0 < lam)
+    {p q : ℝ≥0∞} [q.HolderConjugate p] (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+    {R : (Vec d → ℝ) → Vec d → ℝ} {Cinf C1 C2 : ℝ}
+    (hR : ResolventFacts d lam p R Cinf C1 C2) (hCinf : 0 ≤ Cinf) (hC1 : 0 ≤ C1) (hC2 : 0 ≤ C2)
+    {ε Λ₂ ω : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ y i j, |A y i j - (1 : Mat d) i j| ≤ ε)
+    (hΛ₂ : 0 ≤ Λ₂) (hb : ∀ y i, |b y i| ≤ Λ₂) (hω0 : 0 ≤ ω)
+    (hω : ∀ᶠ n in atTop, ∀ y z, ‖y - z‖ < mollScale n → ∀ i j, |A y i j - A z i j| ≤ ω)
+    (hκ : (1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1) ≤ 3 / 4)
+    {g : Vec d → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) :
+    occ P lam g = occ Q lam g := by
+  have := hP.1
+  have := hQ.1
+  set κ : ℝ := (1 / 2 : ℝ) * (d * (d * (ε * C2))) + d * (Λ₂ * C1) with hκdef
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  have hκ0 : 0 ≤ κ := by positivity
+  have hκ1 : κ < 1 := by
+    have : κ ≤ (1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1) := by
+      have : ε * C2 ≤ (ε + ω) * C2 := mul_le_mul_of_nonneg_right (by linarith) hC2
+      have := mul_le_mul_of_nonneg_left this hd0
+      have := mul_le_mul_of_nonneg_left this hd0
+      linarith
+    linarith
+  set K : ℝ := 4 * Cinf with hK
+  have hK0 : 0 ≤ K := by positivity
+  let D : (Vec d → ℝ) → ℝ := fun F => occ P lam F - occ Q lam F
+  have hDb : ∀ F : Vec d → ℝ, Measurable F → (∃ C, ∀ y, |F y| ≤ C) → MemLp F p volume →
+      |D F| ≤ (K + K) * (eLpNorm F p volume).toReal := by
+    rintro F hF ⟨C, hC⟩ hFp
+    have h1 := abs_occ_le_of_resolventFacts' (q := q) h hP hlam hp1 hptop hR hCinf hC1 hC2 hε0 hε
+      hΛ₂ hb hω0 hω hκ hF hC hFp
+    have h2 := abs_occ_le_of_resolventFacts' (q := q) h hQ hlam hp1 hptop hR hCinf hC1 hC2 hε0 hε
+      hΛ₂ hb hω0 hω hκ hF hC hFp
+    calc |D F| ≤ |occ P lam F| + |occ Q lam F| := abs_sub _ _
+      _ ≤ K * (eLpNorm F p volume).toReal + K * (eLpNorm F p volume).toReal := add_le_add h1 h2
+      _ = (K + K) * (eLpNorm F p volume).toReal := by ring
+  have hDsub : ∀ F G : Vec d → ℝ, Measurable F → Measurable G → ∀ C : ℝ, (∀ y, |F y| ≤ C) →
+      (∀ y, |G y| ≤ C) → D F = D G + D (fun y => F y - G y) := by
+    intro F G hF hG C hFC hGC
+    simp only [D, occ_sub (P := P) hF hG hFC hGC hlam, occ_sub (P := Q) hF hG hFC hGC hlam]
+    ring
+  -- smooth functions
+  have hiter : ∀ k : ℕ, ∀ g : Vec d → ℝ, ContDiff ℝ (⊤ : ℕ∞) g → HasCompactSupport g →
+      |D g| ≤ (K + K) * κ ^ k * (eLpNorm g p volume).toReal := by
+    intro k
+    induction k with
+    | zero =>
+      intro g hg hgc
+      obtain ⟨C, hC⟩ := hg.continuous.bounded_above_of_compact_support hgc
+      simpa using hDb g hg.continuous.measurable ⟨C, fun y => by
+        simpa only [Real.norm_eq_abs] using hC y⟩ (hg.continuous.memLp_of_hasCompactSupport hgc)
+    | succ k ih =>
+      intro g hg hgc
+      obtain ⟨E, hEm, ⟨CE, hCE⟩, hELp, hEn, hocc⟩ :=
+        exists_resolvent_decomposition h hlam hp1 hR hε0 hε hΛ₂ hb hg hgc
+      have hDE : D g = D E := by
+        simp only [D, hocc μ P hP, hocc μ Q hQ]
+        ring
+      refine le_of_forall_pos_le_add fun η hη => ?_
+      set η' : ℝ := η / ((K + K) * (κ ^ k + 1) + 1) with hη'
+      have hη'0 : 0 < η' := by positivity
+      obtain ⟨g₁, hg₁, hg₁c, hEg₁⟩ := exists_contDiff_eLpNorm_sub_le hptop hp1 hELp
+        (ENNReal.ofReal_pos.mpr hη'0).ne'
+      have hg₁Lp : MemLp g₁ p volume := hg₁.continuous.memLp_of_hasCompactSupport hg₁c
+      have hEg₁r : (eLpNorm (E - g₁) p volume).toReal ≤ η' := by
+        have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hEg₁
+        rwa [ENNReal.toReal_ofReal hη'0.le] at this
+      obtain ⟨C₁, hC₁⟩ := hg₁.continuous.bounded_above_of_compact_support hg₁c
+      have hC₁' : ∀ y, |g₁ y| ≤ C₁ := fun y => by simpa only [Real.norm_eq_abs] using hC₁ y
+      have hsplit := hDsub E g₁ hEm hg₁.continuous.measurable (max CE C₁)
+        (fun y => (hCE y).trans (le_max_left _ _)) (fun y => (hC₁' y).trans (le_max_right _ _))
+      have hdiffb : |D (fun y => E y - g₁ y)| ≤ (K + K) * η' := by
+        refine (hDb _ (hEm.sub hg₁.continuous.measurable) ⟨CE + C₁, fun y =>
+          (abs_sub _ _).trans (add_le_add (hCE y) (hC₁' y))⟩ (hELp.sub hg₁Lp)).trans ?_
+        exact mul_le_mul_of_nonneg_left hEg₁r (by positivity)
+      have hg₁n := toReal_eLpNorm_le_add_sub hp1 hELp hg₁Lp
+      have hEn' : (eLpNorm E p volume).toReal ≤ κ * (eLpNorm g p volume).toReal := hEn
+      have hN0 : 0 ≤ (eLpNorm g p volume).toReal := ENNReal.toReal_nonneg
+      rw [hDE, hsplit]
+      calc |D g₁ + D (fun y => E y - g₁ y)| ≤ |D g₁| + |D (fun y => E y - g₁ y)| := abs_add_le _ _
+        _ ≤ (K + K) * κ ^ k * (eLpNorm g₁ p volume).toReal + (K + K) * η' :=
+            add_le_add (ih g₁ hg₁ hg₁c) hdiffb
+        _ ≤ (K + K) * κ ^ k * (κ * (eLpNorm g p volume).toReal + η') + (K + K) * η' := by
+            gcongr
+            linarith
+        _ = (K + K) * κ ^ (k + 1) * (eLpNorm g p volume).toReal + η' * ((K + K) * (κ ^ k + 1)) := by
+            ring
+        _ ≤ (K + K) * κ ^ (k + 1) * (eLpNorm g p volume).toReal + η := by
+            gcongr
+            rw [hη', div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+            nlinarith [hη]
+  have hsmooth : ∀ g : Vec d → ℝ, ContDiff ℝ (⊤ : ℕ∞) g → HasCompactSupport g → D g = 0 := by
+    intro g hg hgc
+    have hlim : Tendsto (fun k : ℕ => (K + K) * κ ^ k * (eLpNorm g p volume).toReal) atTop
+        (𝓝 ((K + K) * 0 * (eLpNorm g p volume).toReal)) :=
+      ((tendsto_pow_atTop_nhds_zero_of_lt_one hκ0 hκ1).const_mul _).mul_const _
+    have := ge_of_tendsto' hlim fun k => hiter k g hg hgc
+    simp only [mul_zero, zero_mul] at this
+    exact abs_nonpos_iff.mp this
+  -- continuous functions
+  have hgLp : MemLp g p volume := hg.memLp_of_hasCompactSupport hgc
+  obtain ⟨Cg, hCg⟩ := hg.bounded_above_of_compact_support hgc
+  have hCg' : ∀ y, |g y| ≤ Cg := fun y => by simpa only [Real.norm_eq_abs] using hCg y
+  have hzero : |D g| ≤ 0 := by
+    refine le_of_forall_pos_le_add fun η hη => ?_
+    set η' : ℝ := η / ((K + K) + 1) with hη'
+    have hη'0 : 0 < η' := by positivity
+    obtain ⟨g₁, hg₁, hg₁c, hgg₁⟩ := exists_contDiff_eLpNorm_sub_le hptop hp1 hgLp
+      (ENNReal.ofReal_pos.mpr hη'0).ne'
+    have hg₁Lp : MemLp g₁ p volume := hg₁.continuous.memLp_of_hasCompactSupport hg₁c
+    have hgg₁r : (eLpNorm (g - g₁) p volume).toReal ≤ η' := by
+      have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hgg₁
+      rwa [ENNReal.toReal_ofReal hη'0.le] at this
+    obtain ⟨C₁, hC₁⟩ := hg₁.continuous.bounded_above_of_compact_support hg₁c
+    have hC₁' : ∀ y, |g₁ y| ≤ C₁ := fun y => by simpa only [Real.norm_eq_abs] using hC₁ y
+    have hsplit := hDsub g g₁ hg.measurable hg₁.continuous.measurable (max Cg C₁)
+      (fun y => (hCg' y).trans (le_max_left _ _)) (fun y => (hC₁' y).trans (le_max_right _ _))
+    rw [hsplit, hsmooth g₁ hg₁ hg₁c, zero_add, zero_add]
+    refine (hDb _ (hg.measurable.sub hg₁.continuous.measurable) ⟨Cg + C₁, fun y =>
+      (abs_sub _ _).trans (add_le_add (hCg' y) (hC₁' y))⟩ (hgLp.sub hg₁Lp)).trans ?_
+    calc (K + K) * (eLpNorm (fun y => g y - g₁ y) p volume).toReal ≤ (K + K) * η' :=
+          mul_le_mul_of_nonneg_left hgg₁r (by positivity)
+      _ ≤ η := by
+          rw [hη', mul_div_assoc', div_le_iff₀ (by positivity)]
+          nlinarith [hη]
+  have := abs_nonpos_iff.mp hzero
+  simp only [D] at this
+  linarith
+
+/-- Uniqueness for a uniformly continuous diffusion matrix close to the identity and a bounded
+measurable drift, given the resolvent estimates at every `λ + n`. -/
+theorem eq_of_resolventFacts {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {lam : ℝ} (hlam : 0 < lam)
+    {p q : ℝ≥0∞} [q.HolderConjugate p] (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+    {ε Λ₂ ω : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ y i j, |A y i j - (1 : Mat d) i j| ≤ ε)
+    (hΛ₂ : 0 ≤ Λ₂) (hb : ∀ y i, |b y i| ≤ Λ₂) (hω0 : 0 ≤ ω)
+    (hω : ∀ᶠ n in atTop, ∀ y z, ‖y - z‖ < mollScale n → ∀ i j, |A y i j - A z i j| ≤ ω)
+    (hfacts : ∀ n : ℕ, ∃ (R : (Vec d → ℝ) → Vec d → ℝ) (Cinf C1 C2 : ℝ),
+      ResolventFacts d (lam + n) p R Cinf C1 C2 ∧ 0 ≤ Cinf ∧ 0 ≤ C1 ∧ 0 ≤ C2 ∧
+        (1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1) ≤ 3 / 4)
+    {μ : Measure (Vec d)} {P Q : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P)
+    (hQ : SolvesMPLaw (External.Draft.svGenerator A b) μ Q) : P = Q := by
+  refine eq_of_forall_marginal_eq (boundedOnTests_of_bddCoef h) ?_ hP hQ
+  intro ν P' Q' hP' hQ' t
+  have := hP'.1
+  have := hQ'.1
+  refine marginal_eq_of_laplace_eq hlam (fun n g hg hgc => ?_) t
+  obtain ⟨R, Cinf, C1, C2, hR, hCinf, hC1, hC2, hκ⟩ := hfacts n
+  exact occ_eq_of_resolventFacts (q := q) h hP' hQ' (by positivity) hp1 hptop hR hCinf hC1 hC2
+    hε0 hε hΛ₂ hb hω0 hω hκ hg hgc
+
 end EinsteinFull.StroockVaradhan
