@@ -112,4 +112,300 @@ theorem toReal_eLpNorm_le_add_sub {p : ℝ≥0∞} (hp1 : 1 ≤ p) {F g : Vec d 
 
 end Helpers
 
+/-- The improvement step for a compactly supported smooth function. -/
+theorem abs_occ_mollify_smooth_le {A : Vec d → Mat d} {b : Vec d → Vec d} {M : ℝ}
+    (h : BddCoef A b M) {μ : Measure (Vec d)} {P : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P) {lam : ℝ} (hlam : 0 < lam)
+    {p : ℝ≥0∞} {R : (Vec d → ℝ) → Vec d → ℝ} {Cinf C1 C2 : ℝ}
+    (hR : ResolventFacts d lam p R Cinf C1 C2)
+    {ε Λ₂ ω : ℝ} (hε0 : 0 ≤ ε) (hε : ∀ y i j, |A y i j - (1 : Mat d) i j| ≤ ε)
+    (hΛ₂ : 0 ≤ Λ₂) (hb : ∀ y i, |b y i| ≤ Λ₂) (hω0 : 0 ≤ ω) {n : ℕ}
+    (hω : ∀ y z, ‖y - z‖ < mollScale n → ∀ i j, |A y i j - A z i j| ≤ ω)
+    {B : ℝ} (hB0 : 0 ≤ B) (hB : ∀ F : Vec d → ℝ, MemLp F p volume →
+      |occ P lam (mollify n F)| ≤ B * (eLpNorm F p volume).toReal)
+    {g : Vec d → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgc : HasCompactSupport g) :
+    |occ P lam (mollify n g)| ≤ (Cinf + B * ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) +
+      d * (Λ₂ * C1))) * (eLpNorm g p volume).toReal := by
+  have := hP.1
+  have hμ : IsProbabilityMeasure μ := by
+    rw [← hP.2.1]
+    constructor
+    rw [Measure.map_apply (measurable_pathPosition 0) MeasurableSet.univ, Set.preimage_univ,
+      measure_univ]
+  set L := External.Draft.svGenerator A b with hL
+  set N : ℝ := (eLpNorm g p volume).toReal with hN
+  have hN0 : 0 ≤ N := ENNReal.toReal_nonneg
+  have hhs : ContDiff ℝ (⊤ : ℕ∞) (mollify n g) := contDiff_mollify hg.continuous n
+  have hhc : HasCompactSupport (mollify n g) := hasCompactSupport_mollify hgc n
+  set u := R (mollify n g) with hu_def
+  obtain ⟨m, hu⟩ := hR.boundedC2 _ hhs hhc
+  obtain ⟨m', hg'⟩ := hR.boundedC2 g hg hgc
+  have hm' : 0 ≤ m' := hg'.nonneg
+  have hm : 0 ≤ m := hu.nonneg
+  -- the pieces
+  let G : Fin d → Fin d → Vec d → ℝ := fun i j => D2 (R g) i j
+  let H : Fin d → Vec d → ℝ := fun i => D1 (R g) i
+  have hGc (i j : Fin d) : Continuous (G i j) := hg'.continuous_D2 i j
+  have hHc (i : Fin d) : Continuous (H i) := hg'.continuous_D1 i
+  have hGb (i j : Fin d) (y : Vec d) : |G i j y| ≤ m' := hg'.abs_D2_le i j y
+  have hHb (i : Fin d) (y : Vec d) : |H i y| ≤ m' := hg'.abs_D1_le i y
+  have hGLp (i j : Fin d) : MemLp (G i j) p volume := hR.memLp_D2 g hg hgc i j
+  have hHLp (i : Fin d) : MemLp (H i) p volume := hR.memLp_D1 g hg hgc i
+  have hD2u (i j : Fin d) : D2 u i j = mollify n (G i j) := hR.mollify_D2 g hg hgc n i j
+  have hD1u (i : Fin d) : D1 u i = mollify n (H i) := hR.mollify_D1 g hg hgc n i
+  have hAm (i j : Fin d) : Measurable fun y => A y i j - (1 : Mat d) i j :=
+    (h.Am i j).sub measurable_const
+  have hAb (i j : Fin d) (y : Vec d) : |A y i j - (1 : Mat d) i j| ≤ ε := hε y i j
+  have hbm (i : Fin d) : Measurable fun y => b y i := h.bm i
+  -- the error term of the generator
+  let T2 : Fin d → Fin d → Vec d → ℝ := fun i j y =>
+    (A y i j - (1 : Mat d) i j) * D2 u i j y
+  let T1 : Fin d → Vec d → ℝ := fun i y => b y i * D1 u i y
+  have hT2m (i j : Fin d) : Measurable (T2 i j) :=
+    (hAm i j).mul (hu.continuous_D2 i j).measurable
+  have hT1m (i : Fin d) : Measurable (T1 i) := (hbm i).mul (hu.continuous_D1 i).measurable
+  have hT2b (i j : Fin d) (y : Vec d) : |T2 i j y| ≤ ε * m := by
+    simp only [T2, abs_mul]
+    exact mul_le_mul (hAb i j y) (hu.abs_D2_le i j y) (abs_nonneg _) hε0
+  have hT1b (i : Fin d) (y : Vec d) : |T1 i y| ≤ Λ₂ * m := by
+    simp only [T1, abs_mul]
+    exact mul_le_mul (hb y i) (hu.abs_D1_le i y) (abs_nonneg _) hΛ₂
+  let E : Vec d → ℝ := fun y => (1 / 2 : ℝ) * ∑ i, ∑ j, T2 i j y + ∑ i, T1 i y
+  have hdecomp (y : Vec d) : lam * u y - L u y = mollify n g y - E y := by
+    have heq := hR.eq _ hhs hhc y
+    have hLu : L u y = (1 / 2 : ℝ) * ∑ i, ∑ j, A y i j * D2 u i j y + ∑ i, b y i * D1 u i y :=
+      rfl
+    have hδ : ∑ i, ∑ j, (A y i j - (1 : Mat d) i j) * D2 u i j y =
+        ∑ i, ∑ j, A y i j * D2 u i j y - ∑ i, D2 u i i y := by
+      simp only [sub_mul, Finset.sum_sub_distrib, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+        Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    simp only [E, T2, T1]
+    rw [hLu, hδ]
+    rw [← hu_def] at heq
+    linarith
+  -- bounded measurability bookkeeping
+  have hsm : Measurable (mollify n g) := hhs.continuous.measurable
+  obtain ⟨Cs, hCs⟩ := hhs.continuous.bounded_above_of_compact_support hhc
+  have hsb : ∀ y, |mollify n g y| ≤ Cs := fun y => by simpa only [Real.norm_eq_abs] using hCs y
+  have hEm : Measurable E := by
+    refine (measurable_const.mul ?_).add ?_
+    · exact Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ => hT2m i j
+    · exact Finset.measurable_sum _ fun i _ => hT1m i
+  set CE : ℝ := (1 / 2 : ℝ) * (d * (d * (ε * m))) + d * (Λ₂ * m) with hCE
+  have hEb : ∀ y, |E y| ≤ CE := by
+    intro y
+    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+      refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      calc ∑ i, |∑ j, T2 i j y| ≤ ∑ _i : Fin d, (d * (ε * m)) := by
+            refine Finset.sum_le_sum fun i _ => (Finset.abs_sum_le_sum_abs _ _).trans ?_
+            calc ∑ j, |T2 i j y| ≤ ∑ _j : Fin d, (ε * m) :=
+                  Finset.sum_le_sum fun j _ => hT2b i j y
+              _ = d * (ε * m) := by simp
+        _ = d * (d * (ε * m)) := by simp
+    · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      calc ∑ i, |T1 i y| ≤ ∑ _i : Fin d, (Λ₂ * m) := Finset.sum_le_sum fun i _ => hT1b i y
+        _ = d * (Λ₂ * m) := by simp
+  -- the resolvent identity
+  have hres := occ_resolvent h hP hu hlam
+  have hsplit : occ P lam (mollify n g) = ∫ y, u y ∂μ + occ P lam E := by
+    have h1 : occ P lam (fun y => lam * u y - L u y) =
+        occ P lam (fun y => mollify n g y - E y) := by
+      congr 1
+      funext y
+      exact hdecomp y
+    have hCmax : ∀ y, |mollify n g y| ≤ max Cs CE := fun y => (hsb y).trans (le_max_left _ _)
+    have hEmax : ∀ y, |E y| ≤ max Cs CE := fun y => (hEb y).trans (le_max_right _ _)
+    rw [h1, occ_sub hsm hEm hCmax hEmax hlam] at hres
+    linarith
+  -- the initial term
+  have hRg : ∀ x, |R g x| ≤ Cinf * N := hR.sup_le g hg hgc
+  have hub : ∀ x, |u x| ≤ Cinf * N := by
+    intro x
+    rw [hu_def, hR.mollify_R g hg hgc n]
+    exact abs_mollify_le hRg n x
+  have hinit : |∫ y, u y ∂μ| ≤ Cinf * N := by
+    rw [← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le_const (C := Cinf * N)
+      (Eventually.of_forall fun y => by simpa only [Real.norm_eq_abs] using hub y)).trans ?_
+    simp
+  -- bounds of the double and single sums
+  have hS2b (y : Vec d) : |∑ i, ∑ j, T2 i j y| ≤ d * (d * (ε * m)) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ i, |∑ j, T2 i j y| ≤ ∑ _i : Fin d, (d * (ε * m)) := by
+          refine Finset.sum_le_sum fun i _ => (Finset.abs_sum_le_sum_abs _ _).trans ?_
+          calc ∑ j, |T2 i j y| ≤ ∑ _j : Fin d, (ε * m) :=
+                Finset.sum_le_sum fun j _ => hT2b i j y
+            _ = d * (ε * m) := by simp
+      _ = d * (d * (ε * m)) := by simp
+  have hS1b (y : Vec d) : |∑ i, T1 i y| ≤ d * (Λ₂ * m) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ i, |T1 i y| ≤ ∑ _i : Fin d, (Λ₂ * m) := Finset.sum_le_sum fun i _ => hT1b i y
+      _ = d * (Λ₂ * m) := by simp
+  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  have hK1 : 0 ≤ d * (d * (ε * m)) := by positivity
+  have hK2 : 0 ≤ d * (Λ₂ * m) := by positivity
+  have hS2m : Measurable fun y => ∑ i, ∑ j, T2 i j y :=
+    Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ => hT2m i j
+  have hS1m : Measurable fun y => ∑ i, T1 i y := Finset.measurable_sum _ fun i _ => hT1m i
+  have hoccE : occ P lam E = (1 / 2 : ℝ) * ∑ i, ∑ j, occ P lam (T2 i j) +
+      ∑ i, occ P lam (T1 i) := by
+    have hhalf : ∀ y, |(1 / 2 : ℝ) * ∑ i, ∑ j, T2 i j y| ≤
+        d * (d * (ε * m)) + d * (Λ₂ * m) := fun y => by
+      rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+      nlinarith [hS2b y, abs_nonneg (∑ i, ∑ j, T2 i j y)]
+    have hone : ∀ y, |∑ i, T1 i y| ≤ d * (d * (ε * m)) + d * (Λ₂ * m) := fun y => by
+      linarith [hS1b y]
+    have h1 := occ_add (P := P) (F := fun y => (1 / 2 : ℝ) * ∑ i, ∑ j, T2 i j y)
+      (G := fun y => ∑ i, T1 i y) (measurable_const.mul hS2m) hS1m hhalf hone hlam
+    have h2 : occ P lam (fun y => ∑ i, ∑ j, T2 i j y) = ∑ i, ∑ j, occ P lam (T2 i j) := by
+      rw [occ_finset_sum (P := P) Finset.univ (F := fun i y => ∑ j, T2 i j y)
+        (fun i => Finset.measurable_sum _ fun j _ => hT2m i j) (C := d * (ε * m))
+        (fun i y => (Finset.abs_sum_le_sum_abs _ _).trans (by
+          calc ∑ j, |T2 i j y| ≤ ∑ _j : Fin d, (ε * m) :=
+                Finset.sum_le_sum fun j _ => hT2b i j y
+            _ = d * (ε * m) := by simp)) hlam]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      exact occ_finset_sum Finset.univ (fun j => hT2m i j) (fun j y => hT2b i j y) hlam
+    have h3 : occ P lam (fun y => ∑ i, T1 i y) = ∑ i, occ P lam (T1 i) :=
+      occ_finset_sum Finset.univ hT1m hT1b hlam
+    change occ P lam (fun y => (1 / 2 : ℝ) * ∑ i, ∑ j, T2 i j y + ∑ i, T1 i y) = _
+    rw [h1, occ_const_mul, h2, h3]
+  -- the second-order terms
+  have hT2occ (i j : Fin d) : |occ P lam (T2 i j)| ≤ B * ((ε + ω) * C2) * N := by
+    set Aδ : Vec d → ℝ := fun y => A y i j - (1 : Mat d) i j with hAδ
+    have hAGm : Measurable fun z => Aδ z * G i j z := (hAm i j).mul (hGc i j).measurable
+    have hAGb : ∀ z, |Aδ z * G i j z| ≤ ε * m' := fun z => by
+      rw [abs_mul]
+      exact mul_le_mul (hAb i j z) (hGb i j z) (abs_nonneg _) hε0
+    set c : Vec d → ℝ := fun y => Aδ y * mollify n (G i j) y -
+      mollify n (fun z => Aδ z * G i j z) y with hc
+    have hcm : Measurable c :=
+      ((hAm i j).mul (continuous_mollify (hGc i j).measurable (hGb i j) n).measurable).sub
+        (continuous_mollify hAGm hAGb n).measurable
+    have hcb : ∀ y, |c y| ≤ ε * m' + ε * m' := fun y => by
+      refine (abs_sub _ _).trans (add_le_add ?_ (abs_mollify_le hAGb n y))
+      rw [abs_mul]
+      exact mul_le_mul (hAb i j y) (abs_mollify_le (hGb i j) n y) (abs_nonneg _) hε0
+    have hmAG : ∀ y, |mollify n (fun z => Aδ z * G i j z) y| ≤ ε * m' + ε * m' :=
+      fun y => (abs_mollify_le hAGb n y).trans (by linarith [mul_nonneg hε0 hm'])
+    have hT2eq : T2 i j = fun y => mollify n (fun z => Aδ z * G i j z) y + c y := by
+      funext y
+      simp only [T2, hc, hD2u i j]
+      ring
+    have hsum : occ P lam (T2 i j) = occ P lam (mollify n (fun z => Aδ z * G i j z)) +
+        occ P lam c := by
+      rw [hT2eq]
+      exact occ_add (continuous_mollify hAGm hAGb n).measurable hcm hmAG hcb hlam
+    -- the mollified product
+    obtain ⟨hAGLp, hAGnorm⟩ := memLp_toReal_eLpNorm_le (hGLp i j) hAGm.aestronglyMeasurable hε0
+      (fun z => by rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hAb i j z) (abs_nonneg _))
+    have hG2 := hR.D2_le g hg hgc i j
+    have hfirst : |occ P lam (mollify n (fun z => Aδ z * G i j z))| ≤ B * (ε * C2) * N := by
+      refine (hB _ hAGLp).trans ?_
+      calc B * (eLpNorm (fun z => Aδ z * G i j z) p volume).toReal
+          ≤ B * (ε * (C2 * N)) := by
+            gcongr
+            exact hAGnorm.trans (mul_le_mul_of_nonneg_left hG2 hε0)
+        _ = B * (ε * C2) * N := by ring
+    -- the commutator
+    have hGa : Measurable fun z => |G i j z| := continuous_abs.measurable.comp (hGc i j).measurable
+    have hGab : ∀ z, |(fun z => |G i j z|) z| ≤ m' := fun z => by simpa using hGb i j z
+    obtain ⟨hGaLp, hGanorm⟩ := memLp_toReal_eLpNorm_le (F := fun z => |G i j z|) (hGLp i j)
+      hGa.aestronglyMeasurable zero_le_one (fun z => by simp)
+    have hcomm : ∀ y, |c y| ≤ ω * mollify n (fun z => |G i j z|) y := fun y =>
+      abs_mul_mollify_sub_le (hAm i j) (hGc i j).measurable (hAb i j) (hGb i j)
+        (fun y z hyz => by
+          have := hω y z hyz i j
+          simpa [hAδ, sub_sub_sub_cancel_right] using this) y
+    have hmGa : ∀ y, |ω * mollify n (fun z => |G i j z|) y| ≤ ω * m' := fun y => by
+      rw [abs_mul, abs_of_nonneg hω0]
+      exact mul_le_mul_of_nonneg_left (abs_mollify_le hGab n y) hω0
+    have habsc : ∀ y, |(fun y => |c y|) y| ≤ ε * m' + ε * m' := fun y => by simpa using hcb y
+    have hmax1 : ∀ y, |(fun y => |c y|) y| ≤ max (ε * m' + ε * m') (ω * m') :=
+      fun y => (habsc y).trans (le_max_left _ _)
+    have hmax2 : ∀ y, |ω * mollify n (fun z => |G i j z|) y| ≤ max (ε * m' + ε * m') (ω * m') :=
+      fun y => (hmGa y).trans (le_max_right _ _)
+    have hsecond : |occ P lam c| ≤ B * (ω * C2) * N := by
+      refine (abs_occ_le_occ_abs hcm hcb hlam).trans ?_
+      refine (occ_mono (F := fun y => |c y|)
+        (G := fun y => ω * mollify n (fun z => |G i j z|) y) (continuous_abs.measurable.comp hcm)
+        (measurable_const.mul (continuous_mollify hGa hGab n).measurable) hmax1 hmax2
+        hcomm hlam).trans ?_
+      rw [occ_const_mul]
+      calc ω * occ P lam (mollify n fun z => |G i j z|)
+          ≤ ω * |occ P lam (mollify n fun z => |G i j z|)| :=
+            mul_le_mul_of_nonneg_left (le_abs_self _) hω0
+        _ ≤ ω * (B * (eLpNorm (fun z => |G i j z|) p volume).toReal) :=
+            mul_le_mul_of_nonneg_left (hB _ hGaLp) hω0
+        _ ≤ ω * (B * (1 * (C2 * N))) := by
+            gcongr
+            exact hGanorm.trans (mul_le_mul_of_nonneg_left hG2 zero_le_one)
+        _ = B * (ω * C2) * N := by ring
+    rw [hsum]
+    calc |occ P lam (mollify n (fun z => Aδ z * G i j z)) + occ P lam c|
+        ≤ |occ P lam (mollify n (fun z => Aδ z * G i j z))| + |occ P lam c| := abs_add_le _ _
+      _ ≤ B * (ε * C2) * N + B * (ω * C2) * N := add_le_add hfirst hsecond
+      _ = B * ((ε + ω) * C2) * N := by ring
+  -- the drift terms
+  have hT1occ (i : Fin d) : |occ P lam (T1 i)| ≤ Λ₂ * (B * (C1 * N)) := by
+    have hHa : Measurable fun z => |H i z| := continuous_abs.measurable.comp (hHc i).measurable
+    have hHab : ∀ z, |(fun z => |H i z|) z| ≤ m' := fun z => by simpa using hHb i z
+    obtain ⟨hHaLp, hHanorm⟩ := memLp_toReal_eLpNorm_le (F := fun z => |H i z|) (hHLp i)
+      hHa.aestronglyMeasurable zero_le_one (fun z => by simp)
+    have hH1 := hR.D1_le g hg hgc i
+    have hle : ∀ y, |T1 i y| ≤ Λ₂ * mollify n (fun z => |H i z|) y := fun y => by
+      simp only [T1, hD1u i, abs_mul]
+      exact mul_le_mul (hb y i) (abs_mollify_le_mollify_abs (hHc i).measurable (hHb i) n y)
+        (abs_nonneg _) hΛ₂
+    have hT1a : ∀ y, |(fun y => |T1 i y|) y| ≤ max (Λ₂ * m) (Λ₂ * m') := fun y => by
+      simpa using (hT1b i y).trans (le_max_left _ _)
+    have hT1c : ∀ y, |Λ₂ * mollify n (fun z => |H i z|) y| ≤ max (Λ₂ * m) (Λ₂ * m') :=
+      fun y => by
+        rw [abs_mul, abs_of_nonneg hΛ₂]
+        exact (mul_le_mul_of_nonneg_left (abs_mollify_le hHab n y) hΛ₂).trans (le_max_right _ _)
+    refine (abs_occ_le_occ_abs (hT1m i) (hT1b i) hlam).trans ?_
+    refine (occ_mono (F := fun y => |T1 i y|)
+      (G := fun y => Λ₂ * mollify n (fun z => |H i z|) y) (continuous_abs.measurable.comp (hT1m i))
+      (measurable_const.mul (continuous_mollify hHa hHab n).measurable) hT1a hT1c hle hlam).trans ?_
+    rw [occ_const_mul]
+    calc Λ₂ * occ P lam (mollify n fun z => |H i z|)
+        ≤ Λ₂ * |occ P lam (mollify n fun z => |H i z|)| :=
+          mul_le_mul_of_nonneg_left (le_abs_self _) hΛ₂
+      _ ≤ Λ₂ * (B * (eLpNorm (fun z => |H i z|) p volume).toReal) :=
+          mul_le_mul_of_nonneg_left (hB _ hHaLp) hΛ₂
+      _ ≤ Λ₂ * (B * (C1 * N)) := by
+          gcongr
+          exact hHanorm.trans (by linarith)
+  -- assembly
+  have hEbound : |occ P lam E| ≤ B * ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) +
+      d * (Λ₂ * C1)) * N := by
+    rw [hoccE]
+    have hA2 : |∑ i, ∑ j, occ P lam (T2 i j)| ≤ d * (d * (B * ((ε + ω) * C2) * N)) := by
+      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      calc ∑ i, |∑ j, occ P lam (T2 i j)| ≤ ∑ _i : Fin d, (d * (B * ((ε + ω) * C2) * N)) := by
+            refine Finset.sum_le_sum fun i _ => (Finset.abs_sum_le_sum_abs _ _).trans ?_
+            calc ∑ j, |occ P lam (T2 i j)| ≤ ∑ _j : Fin d, (B * ((ε + ω) * C2) * N) :=
+                  Finset.sum_le_sum fun j _ => hT2occ i j
+              _ = d * (B * ((ε + ω) * C2) * N) := by simp
+        _ = d * (d * (B * ((ε + ω) * C2) * N)) := by simp
+    have hA1 : |∑ i, occ P lam (T1 i)| ≤ d * (Λ₂ * (B * (C1 * N))) := by
+      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      calc ∑ i, |occ P lam (T1 i)| ≤ ∑ _i : Fin d, (Λ₂ * (B * (C1 * N))) :=
+            Finset.sum_le_sum fun i _ => hT1occ i
+        _ = d * (Λ₂ * (B * (C1 * N))) := by simp
+    calc |(1 / 2 : ℝ) * ∑ i, ∑ j, occ P lam (T2 i j) + ∑ i, occ P lam (T1 i)|
+        ≤ (1 / 2 : ℝ) * |∑ i, ∑ j, occ P lam (T2 i j)| + |∑ i, occ P lam (T1 i)| := by
+          refine (abs_add_le _ _).trans ?_
+          rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+      _ ≤ (1 / 2 : ℝ) * (d * (d * (B * ((ε + ω) * C2) * N))) + d * (Λ₂ * (B * (C1 * N))) := by
+          gcongr
+      _ = B * ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1)) * N := by ring
+  rw [hsplit]
+  calc |∫ y, u y ∂μ + occ P lam E| ≤ |∫ y, u y ∂μ| + |occ P lam E| := abs_add_le _ _
+    _ ≤ Cinf * N + B * ((1 / 2 : ℝ) * (d * (d * ((ε + ω) * C2))) + d * (Λ₂ * C1)) * N :=
+        add_le_add hinit hEbound
+    _ = _ := by ring
+
 end EinsteinFull.StroockVaradhan
