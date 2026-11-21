@@ -129,4 +129,112 @@ theorem map_pathPosition_brownian {W : Measure (Path d)} (hW : IsBrownianLaw (1 
     fun γ => strongDual_vec_apply L _]
   exact integral_exp_brownian_one hW r _
 
+/-- The characteristic functions of a Brownian law, with a real exponent. -/
+theorem integral_exp_brownian_fintype' {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) {ι : Type*} [Fintype ι] (T : ι → ℝ≥0) (c : ι → Vec d) :
+    (∫ γ, Complex.exp (((∑ a, dot (c a) (γ (T a)) : ℝ) : ℂ) * Complex.I) ∂W) =
+      Complex.exp ((-(1 / 2) * ∑ a, ∑ b, (min (T a) (T b) : ℝ) * dot (c a) (c b) : ℝ) : ℂ) := by
+  have h := integral_exp_brownian_fintype hW T c
+  have e1 : ∀ γ : Path d, Complex.exp (((∑ a, dot (c a) (γ (T a)) : ℝ) : ℂ) * Complex.I) =
+      Complex.exp (Complex.I * ((∑ a, dot (c a) (γ (T a))) : ℂ)) := fun γ => by
+    rw [mul_comm, Complex.ofReal_sum]
+  simp_rw [e1]
+  rw [h]
+  congr 1
+  push_cast
+  ring
+
+theorem continuous_exp_dual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (L : StrongDual ℝ E) : Continuous fun v : E => Complex.exp ((L v : ℂ) * Complex.I) :=
+  Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp L.continuous).mul
+    continuous_const)
+
+/-- Past positions and the position at `s` are independent of the increment on `[s, u]`, whose
+law is the law of the position at `u - s`. -/
+theorem map_past_increment_brownian {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (v : ι → ℝ≥0) {s u : ℝ≥0} (hv : ∀ a, v a ≤ s)
+    (hsu : s ≤ u) :
+    W.map (fun γ => (((fun a => γ (v a)), γ s), γ u - γ s)) =
+      (W.map fun γ => ((fun a => γ (v a)), γ s)).prod (W.map (pathPosition (u - s))) := by
+  have := hW.1
+  have hX : Measurable fun γ : Path d => ((fun a => γ (v a)), γ s) :=
+    (measurable_pi_iff.mpr fun a => measurable_pathPosition (v a)).prodMk
+      (measurable_pathPosition s)
+  have hZ : Measurable fun γ : Path d => γ u - γ s :=
+    (measurable_pathPosition u).sub (measurable_pathPosition s)
+  refine (charFunDual_eq_prod_iff).mp fun L => ?_
+  set L₁ : StrongDual ℝ (ι → Vec d) := L.comp ((ContinuousLinearMap.inl ℝ
+    ((ι → Vec d) × Vec d) (Vec d)).comp (ContinuousLinearMap.inl ℝ (ι → Vec d) (Vec d)))
+    with hL₁
+  set L₂ : StrongDual ℝ (Vec d) := L.comp ((ContinuousLinearMap.inl ℝ
+    ((ι → Vec d) × Vec d) (Vec d)).comp (ContinuousLinearMap.inr ℝ (ι → Vec d) (Vec d)))
+    with hL₂
+  set L₃ : StrongDual ℝ (Vec d) := L.comp (ContinuousLinearMap.inr ℝ
+    ((ι → Vec d) × Vec d) (Vec d)) with hL₃
+  set ξ : ι → Vec d := fun a j => L₁ (Pi.single a (Pi.single j 1)) with hξ
+  set ζ : Vec d := fun j => L₂ (Pi.single j 1) with hζ
+  set η : Vec d := fun j => L₃ (Pi.single j 1) with hη
+  have hdec : ∀ (y : ι → Vec d) (w z : Vec d),
+      L ((y, w), z) = ∑ a, dot (ξ a) (y a) + dot ζ w + dot η z := by
+    intro y w z
+    have e1 : L₁ y = ∑ a, dot (ξ a) (y a) := strongDual_pi_vec_apply L₁ y
+    have e2 : L₂ w = dot ζ w := strongDual_vec_apply L₂ w
+    have e3 : L₃ z = dot η z := strongDual_vec_apply L₃ z
+    have e4 : L ((y, w), z) = L₁ y + L₂ w + L₃ z := by
+      simp only [hL₁, hL₂, hL₃, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
+        ContinuousLinearMap.inr_apply, ← map_add]
+      congr 1
+      simp
+    rw [e4, e1, e2, e3]
+  have hdot0 : ∀ x : Vec d, dot x 0 = 0 := fun x => by simp [dot]
+  -- the joint exponent
+  let T : Option (Option ι) → ℝ≥0 := fun o => Option.elim o u fun o' => Option.elim o' s v
+  let c : Option (Option ι) → Vec d := fun o => Option.elim o η fun o' => Option.elim o' (ζ - η) ξ
+  let T' : Option ι → ℝ≥0 := fun o => Option.elim o s v
+  let c' : Option ι → Vec d := fun o => Option.elim o ζ ξ
+  have hsum : ∀ γ : Path d, L (((fun a => γ (v a)), γ s), γ u - γ s) =
+      ∑ o, dot (c o) (γ (T o)) := by
+    intro γ
+    rw [hdec]
+    simp only [Fintype.sum_option, T, c, Option.elim, dot_sub_left_vec, dot_sub_right_vec]
+    ring
+  have hsum' : ∀ γ : Path d,
+      (L.comp (ContinuousLinearMap.inl ℝ ((ι → Vec d) × Vec d) (Vec d)))
+        ((fun a => γ (v a)), γ s) = ∑ o, dot (c' o) (γ (T' o)) := by
+    intro γ
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, hdec, hdot0]
+    simp only [Fintype.sum_option, T', c', Option.elim]
+    ring
+  rw [charFunDual_apply, integral_map (hX.prodMk hZ).aemeasurable
+      (continuous_exp_dual L).aestronglyMeasurable, charFunDual_apply,
+    integral_map hX.aemeasurable (continuous_exp_dual _).aestronglyMeasurable, charFunDual_apply,
+    integral_map (measurable_pathPosition _).aemeasurable
+      (continuous_exp_dual _).aestronglyMeasurable]
+  simp_rw [hsum]
+  simp_rw [hsum', show ∀ z, L₃ z = dot η z from fun z => strongDual_vec_apply L₃ z]
+  have h3 : (∫ γ, Complex.exp ((dot η (pathPosition (u - s) γ) : ℂ) * Complex.I) ∂W) =
+      Complex.exp ((-(1 / 2) * (((u - s : ℝ≥0) : ℝ) * dot η η) : ℝ) : ℂ) :=
+    integral_exp_brownian_one hW (u - s) η
+  rw [integral_exp_brownian_fintype' hW T c, integral_exp_brownian_fintype' hW T' c', h3,
+    ← Complex.exp_add, ← Complex.ofReal_add]
+  congr 2
+  have hv' : ∀ a, (v a : ℝ) ≤ s := fun a => by exact_mod_cast hv a
+  have hsu' : (s : ℝ) ≤ u := by exact_mod_cast hsu
+  have m1 : ∀ a, min (v a : ℝ) s = v a := fun a => min_eq_left (hv' a)
+  have m2 : ∀ a, min (s : ℝ) (v a) = v a := fun a => min_eq_right (hv' a)
+  have m3 : ∀ a, min (v a : ℝ) u = v a := fun a => min_eq_left ((hv' a).trans hsu')
+  have m4 : ∀ a, min (u : ℝ) (v a) = v a := fun a => min_eq_right ((hv' a).trans hsu')
+  have m5 : min (s : ℝ) u = s := min_eq_left hsu'
+  have m6 : min (u : ℝ) s = s := min_eq_right hsu'
+  have n1 : ∀ a, min (v a) s = v a := fun a => min_eq_left (hv a)
+  have n2 : ∀ a, min s (v a) = v a := fun a => min_eq_right (hv a)
+  have n3 : ∀ a, min (v a) u = v a := fun a => min_eq_left ((hv a).trans hsu)
+  have n4 : ∀ a, min u (v a) = v a := fun a => min_eq_right ((hv a).trans hsu)
+  have n5 : min s u = s := min_eq_left hsu
+  have n6 : min u s = s := min_eq_right hsu
+  simp only [Fintype.sum_option, T, c, T', c', Option.elim, m1, m2, m3, m4, m5, m6, n1, n2, n3,
+    n4, n5, n6, min_self, NNReal.coe_sub hsu, dot_sub_left_vec, dot_sub_right_vec, mul_sub,
+    sub_mul, mul_add, add_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  ring
+
 end EinsteinFull.StroockVaradhan
