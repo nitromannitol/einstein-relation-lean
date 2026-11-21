@@ -1,5 +1,6 @@
 import EinsteinFull.StroockVaradhan.EulerMoments
 import Mathlib.Probability.Process.Kolmogorov
+import MarkovProcess.Continuity.PathTightness
 
 /-!
 # The Kolmogorov condition for stopped Euler laws
@@ -222,5 +223,52 @@ theorem isKolmogorovProcess_stopped_euler {W : Measure (Path d)}
       exact h1
   p_pos := by norm_num
   q_pos := by norm_num
+
+theorem eulerPath_apply_zero (k : ℕ) (x : Vec d) (γ : Path d) : eulerPath h σ β k x γ 0 = x := by
+  rw [eulerPath_apply_of_le (Nat.zero_le k) (zero_le : (0 : ℝ≥0) ≤ _) x γ, eulerPath_zero_apply]
+  simp
+
+theorem stopPath_preimage_modulusSet (T : ℝ≥0) (δ r : ℝ≥0∞) :
+    stopPath (d := d) T ⁻¹' MarkovProcess.ContinuousPath.modulusSet (alpha := Vec d) T δ r =
+      MarkovProcess.ContinuousPath.modulusSet (alpha := Vec d) T δ r := by
+  ext η
+  simp only [Set.mem_preimage, MarkovProcess.ContinuousPath.modulusSet, Set.mem_setOf_eq]
+  constructor
+  · intro hη a b ha hb hab
+    have h := hη a b ha hb hab
+    simpa [stopPath_apply, min_eq_left ha, min_eq_left hb] using h
+  · intro hη a b ha hb hab
+    simpa [stopPath_apply, min_eq_left ha, min_eq_left hb] using hη a b ha hb hab
+
+/-- The Euler laws from a fixed starting point are tight, uniformly in the step and the number of
+steps. -/
+theorem isTightMeasureSet_euler {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ)
+    (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (x : Vec d) :
+    IsTightMeasureSet {μ : Measure (Path d) |
+      ∃ h : ℝ≥0, 0 < h ∧ ∃ k : ℕ, μ = W.map (eulerPath h σ β k x)} := by
+  refine MarkovProcess.ContinuousPath.isTightMeasureSet_of_measure_compl_modulusSet_le
+    (alpha := Vec d) (K0 := {x}) isCompact_singleton ?_ ?_
+  · rintro μ ⟨h, hh, k, rfl⟩
+    have hm : MeasurableSet {ω : Path d | ω 0 ∉ ({x} : Set (Vec d))} :=
+      (measurableSet_singleton x).compl.preimage (continuous_eval_const 0).measurable
+    rw [Measure.map_apply (measurable_eulerPath hσ hβ k x) hm]
+    have he : eulerPath h σ β k x ⁻¹' {ω : Path d | ω 0 ∉ ({x} : Set (Vec d))} = ∅ := by
+      ext γ
+      simp [eulerPath_apply_zero]
+    rw [he, measure_empty]
+  · intro T r hr eps heps
+    obtain ⟨δ, hδ, hbound⟩ := MarkovProcess.ContinuousPath.exists_measure_compl_modulusSet_le
+      (alpha := Vec d) (p := 4) (q := 2)
+      (M := Real.toNNReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2)))
+      (gamma := 1 / 8) (by norm_num) (by norm_num) (by norm_num) T hr heps
+    refine ⟨δ, hδ, ?_⟩
+    rintro μ ⟨h, hh, k, rfl⟩
+    have hK := isKolmogorovProcess_stopped_euler hW hσ hβ hσ0 hσb hβb hh k x T
+    have hb := hbound _ hK
+    rw [Measure.map_apply (continuous_stopPath T).measurable
+      (MarkovProcess.ContinuousPath.measurableSet_modulusSet T δ r).compl, Set.preimage_compl,
+      stopPath_preimage_modulusSet] at hb
+    exact hb
 
 end EinsteinFull.StroockVaradhan
