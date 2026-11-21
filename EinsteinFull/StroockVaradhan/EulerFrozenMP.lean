@@ -230,4 +230,72 @@ theorem setIntegral_euler_along {W : Measure (Path d)} (hW : IsBrownianLaw (1 : 
   rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_natCast]
   rwa [le_div_iff₀ hh'] at h1
 
+/-- The frozen generator along a path: coefficients frozen at the last grid position. -/
+noncomputable def frozenGenPath (h : ℝ≥0) (σ : Vec d → Mat d) (β : Vec d → Vec d) (k : ℕ)
+    (f : Vec d → ℝ) (η : Path d) (u : ℝ) : ℝ :=
+  frozenGen σ β (η ((eulerIndex h k u : ℝ≥0) * h)) f (η u.toNNReal)
+
+theorem eulerGenAlong_eq (k : ℕ) (x : Vec d) (f : Vec d → ℝ) (γ : Path d) (u : ℝ) :
+    eulerGenAlong h σ β k x f γ u = frozenGenPath h σ β k f (eulerPath h σ β k x γ) u := by
+  have hnode : eulerNode h σ β (eulerIndex h k u) x γ =
+      eulerPath h σ β k x γ ((eulerIndex h k u : ℝ≥0) * h) := by
+    have hle : eulerIndex h k u ≤ k := min_le_left _ _
+    have ht : ((eulerIndex h k u : ℕ) : ℝ≥0) * h ≤ ((eulerIndex h k u + 1 : ℕ) : ℝ≥0) * h :=
+      mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_add_right _ 1)) h.2
+    rw [eulerNode, eulerPath_apply_of_le hle ht]
+  rw [eulerGenAlong, frozenGenPath, hnode]
+
+theorem measurable_frozenGenPath (hσ : Measurable σ) (hβ : Measurable β) (k : ℕ)
+    {f : Vec d → ℝ} {m : ℝ} (hf : BoundedC2 m f) :
+    Measurable fun p : Path d × ℝ => frozenGenPath h σ β k f p.1 p.2 := by
+  have hN : Measurable fun q : Path d × ℕ => q.1 ((q.2 : ℝ≥0) * h) :=
+    measurable_from_prod_countable_left fun j =>
+      (continuous_eval_const (((j : ℕ) : ℝ≥0) * h)).measurable
+  have e : (fun p : Path d × ℝ => frozenGenPath h σ β k f p.1 p.2) =
+      (fun q : Vec d × Vec d => frozenGen σ β q.1 f q.2) ∘ (fun p : Path d × ℝ =>
+        ((fun q : Path d × ℕ => q.1 ((q.2 : ℝ≥0) * h)) (p.1, eulerIndex h k p.2),
+          p.1 p.2.toNNReal)) := rfl
+  rw [e]
+  exact (measurable_frozenGen hσ hβ hf).comp ((hN.comp (measurable_fst.prodMk
+    ((measurable_eulerIndex h k).comp measurable_snd))).prodMk
+    (continuous_eval.measurable.comp (measurable_fst.prodMk
+      (measurable_real_toNNReal.comp measurable_snd))))
+
+theorem measurableSet_eulerPath_preimage (hσ : Measurable σ) (hβ : Measurable β) (k : ℕ)
+    (x : Vec d) (s : ℝ≥0) {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) :
+    MeasurableSet[pathFiltration d s] (eulerPath h σ β k x ⁻¹' B) := by
+  have hle : MeasurableSpace.comap (eulerPath h σ β k x) (pathFiltration d s) ≤
+      pathFiltration d s := by
+    change MeasurableSpace.comap _ (⨆ j ≤ s, MeasurableSpace.comap (pathPosition j) _) ≤ _
+    simp only [MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp]
+    refine iSup₂_le fun j hj => ?_
+    exact ((measurable_eulerPath_apply hσ hβ x k j).mono ((pathFiltration d).mono hj)
+      le_rfl).comap_le
+  exact hle _ ⟨B, hB, rfl⟩
+
+/-- The law of the Euler path satisfies the frozen martingale identity along its own path
+filtration. -/
+theorem setIntegral_euler_law {W : Measure (Path d)} (hW : IsBrownianLaw (1 : Mat d) W)
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσb : ∀ y i j, |σ y i j| ≤ Mσ)
+    (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h) (k : ℕ) (x : Vec d) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
+    {B : Set (Path d)} (hB : MeasurableSet[pathFiltration d s] B) :
+    ∫ η in B, (f (η t) - f (η s) - ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u)
+      ∂(W.map (eulerPath h σ β k x)) = 0 := by
+  have := hW.1
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  have hXm : Measurable (eulerPath h σ β k x) := measurable_eulerPath hσ hβ k x
+  have hBm : MeasurableSet B := (pathFiltration d).le s _ hB
+  have hFm := measurable_frozenGenPath (h := h) hσ hβ k hm
+  have hTm : Measurable fun η : Path d => ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u :=
+    (hFm.stronglyMeasurable.integral_prod_right').measurable
+  have hfm : ∀ r : ℝ≥0, Measurable fun η : Path d => f (η r) := fun r =>
+    hf.continuous.measurable.comp (continuous_eval_const r).measurable
+  have hΦm : Measurable fun η : Path d => f (η t) - f (η s) -
+      ∫ u in Ioc (s : ℝ) t, frozenGenPath h σ β k f η u := ((hfm t).sub (hfm s)).sub hTm
+  rw [setIntegral_map hBm hΦm.aestronglyMeasurable hXm.aemeasurable]
+  simp_rw [← eulerGenAlong_eq]
+  exact setIntegral_euler_along hW hσ hβ hσb hβb hh k x hf hc hst
+    (measurableSet_eulerPath_preimage hσ hβ k x s hB)
+
 end EinsteinFull.StroockVaradhan
