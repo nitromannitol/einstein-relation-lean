@@ -9,6 +9,8 @@ Along the `k`-th Euler path the generator at time `u` is frozen at the last grid
 `∫_B (f(X_t) - f(X_s) - ∫ₛᵗ L_{ξ_{i(u)}} f(X_u) du) dW = 0`: on windows inside one step this is the
 frozen identity of `EulerMP`, the frozen generator along the path agrees with the one of the
 window except at the right end point, and the identity is additive over consecutive windows.
+Since the Euler path is adapted, the same identity holds for its law along its own path
+filtration, with the generator frozen at `η(τ_{i(u)})` (`setIntegral_euler_law`).
 -/
 
 open MeasureTheory ProbabilityTheory Set
