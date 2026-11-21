@@ -121,4 +121,89 @@ theorem occ_eq_integral_occMeasure {lam : ℝ} (hlam : 0 < lam) {F : Vec d → �
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
   simp only [expDensity, NNReal.smul_def, Real.coe_toNNReal _ (Real.exp_pos _).le, smul_eq_mul]
 
+/-- An `Lᵖ` bound for integrals of continuous compactly supported functions against a finite
+measure extends to all functions in `Lᵖ` of the sum of Lebesgue measure and that measure. -/
+theorem abs_integral_le_of_continuous_bound {ν : Measure (Vec d)} [IsFiniteMeasure ν]
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ F : Vec d → ℝ, Continuous F → HasCompactSupport F →
+      |∫ y, F y ∂ν| ≤ C * (eLpNorm F p volume).toReal)
+    {F : Vec d → ℝ} (hF : MemLp F p (volume + ν)) :
+    |∫ y, F y ∂ν| ≤ C * (eLpNorm F p volume).toReal := by
+  have : IsFiniteMeasureOnCompacts (volume + ν) := ⟨fun K hK => by
+    rw [Measure.add_apply]
+    exact ENNReal.add_lt_top.mpr ⟨hK.measure_lt_top, measure_lt_top ν K⟩⟩
+  have hFv : MemLp F p volume := hF.mono_measure (Measure.le_add_right le_rfl)
+  have hFn : MemLp F p ν := hF.mono_measure (Measure.le_add_left le_rfl)
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one hp1).ne'
+  set M : ℝ := (ν univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal)).toReal with hM
+  have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
+  refine le_of_forall_pos_le_add fun δ hδ => ?_
+  set η : ℝ := δ / (C + M + 1) with hη
+  have hη0 : 0 < η := by positivity
+  obtain ⟨g, hgc, hgε, hgcont, hgmem⟩ := hF.exists_hasCompactSupport_eLpNorm_sub_le hptop
+    (ε := ENNReal.ofReal η) (ENNReal.ofReal_pos.mpr hη0).ne'
+  have hFg : MemLp (F - g) p (volume + ν) := hF.sub hgmem
+  have e1 : eLpNorm (F - g) p volume ≤ ENNReal.ofReal η :=
+    (eLpNorm_mono_measure _ (Measure.le_add_right le_rfl)).trans hgε
+  have e2 : eLpNorm (F - g) p ν ≤ ENNReal.ofReal η :=
+    (eLpNorm_mono_measure _ (Measure.le_add_left le_rfl)).trans hgε
+  have hgv : MemLp g p volume := hgmem.mono_measure (Measure.le_add_right le_rfl)
+  have hgn : MemLp g p ν := hgmem.mono_measure (Measure.le_add_left le_rfl)
+  have hFgn : MemLp (F - g) p ν := hFn.sub hgn
+  -- the integral of the difference
+  have hdiff : |∫ y, (F - g) y ∂ν| ≤ M * η := by
+    have h1 : |∫ y, (F - g) y ∂ν| ≤ ∫ y, ‖(F - g) y‖ ∂ν := by
+      rw [← Real.norm_eq_abs]; exact norm_integral_le_integral_norm _
+    have h2 : ∫ y, ‖(F - g) y‖ ∂ν = (eLpNorm (F - g) 1 ν).toReal := by
+      rw [integral_norm_eq_lintegral_enorm hFgn.aestronglyMeasurable,
+        eLpNorm_one_eq_lintegral_enorm]
+      exact hFgn.aestronglyMeasurable
+    have h3 : eLpNorm (F - g) 1 ν ≤ eLpNorm (F - g) p ν *
+        ν univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
+      eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp1 hFgn.aestronglyMeasurable
+    have hfin : ν univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) ≠ ∞ := by
+      refine ENNReal.rpow_ne_top_of_nonneg ?_ (measure_ne_top ν univ)
+      have : 1 / p.toReal ≤ 1 := by
+        rw [div_le_one (ENNReal.toReal_pos hp0 hptop)]
+        have := ENNReal.toReal_mono hptop hp1
+        rwa [ENNReal.toReal_one] at this
+      simp only [ENNReal.toReal_one, div_one]
+      linarith
+    have h4 : (eLpNorm (F - g) 1 ν).toReal ≤ η * M := by
+      have h5 : eLpNorm (F - g) 1 ν ≤ ENNReal.ofReal η *
+          ν univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
+        h3.trans (by gcongr)
+      have h6 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) h5
+      rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hη0.le] at h6
+    rw [h2] at h1
+    linarith
+  -- the continuous approximation
+  have hg := h g hgcont hgc
+  have hgnorm : (eLpNorm g p volume).toReal ≤ (eLpNorm F p volume).toReal + η := by
+    have h1 : eLpNorm g p volume ≤ eLpNorm F p volume + eLpNorm (F - g) p volume := by
+      have := eLpNorm_sub_le (f := F) (g := F - g) (μ := volume) hp1
+      simpa using this
+    have h2 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hFv.eLpNorm_ne_top,
+      (hFv.sub hgv).eLpNorm_ne_top⟩) h1
+    rw [ENNReal.toReal_add hFv.eLpNorm_ne_top (hFv.sub hgv).eLpNorm_ne_top] at h2
+    have h3 : (eLpNorm (F - g) p volume).toReal ≤ η := by
+      have := ENNReal.toReal_mono ENNReal.ofReal_ne_top e1
+      rwa [ENNReal.toReal_ofReal hη0.le] at this
+    linarith
+  have hsplit : ∫ y, F y ∂ν = ∫ y, g y ∂ν + ∫ y, (F - g) y ∂ν := by
+    rw [← integral_add (hgn.integrable hp1) (hFgn.integrable hp1)]
+    congr 1
+    funext y
+    simp
+  rw [hsplit]
+  calc |∫ y, g y ∂ν + ∫ y, (F - g) y ∂ν| ≤ |∫ y, g y ∂ν| + |∫ y, (F - g) y ∂ν| := abs_add_le _ _
+    _ ≤ C * ((eLpNorm F p volume).toReal + η) + M * η :=
+        add_le_add (hg.trans (mul_le_mul_of_nonneg_left hgnorm hC)) hdiff
+    _ = C * (eLpNorm F p volume).toReal + (C + M) * η := by ring
+    _ ≤ C * (eLpNorm F p volume).toReal + δ := by
+        have : (C + M) * η ≤ δ := by
+          rw [hη, mul_div_assoc', div_le_iff₀ (by positivity)]
+          nlinarith
+        linarith
+
 end EinsteinFull.StroockVaradhan
