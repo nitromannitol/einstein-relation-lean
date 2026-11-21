@@ -176,4 +176,71 @@ theorem eulerPath_increment_coord (hh : 0 < h) {k : ℕ} {s t : ℝ≥0} (hst : 
   simp_rw [eulerPath_grid_step_coord hst x γ i]
   rw [Finset.sum_add_distrib, stepSum]
 
+/-- Fourth moments of coordinates of Euler increments, uniformly in the step and the horizon. -/
+theorem integral_eulerPath_increment_pow_four_le {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ}
+    (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ) (hh : 0 < h)
+    (k : ℕ) (x : Vec d) {s t : ℝ≥0} (hst : s ≤ t) (i : Fin d) :
+    ∫ γ, ((eulerPath h σ β k x γ t - eulerPath h σ β k x γ s) i) ^ 4 ∂W ≤
+      8 * max (d ^ 3 * gaussFourth * (d * Mσ ^ 4)) (3 * (d * (d * Mσ ^ 2)) ^ 2) *
+          ((t : ℝ) - s) ^ 2 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4 := by
+  have := hW.1
+  have hh' : (0 : ℝ) < h := hh
+  set N : ℕ := ⌈(t : ℝ) / h⌉₊ with hNdef
+  have hN : t ≤ (N : ℝ≥0) * h := by
+    rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_natCast, ← div_le_iff₀ hh']
+    exact Nat.le_ceil _
+  set p := eulerGrid h k s t with hp
+  have hp0 : p 0 = s := eulerGrid_zero hh k
+  have hpN : p N = t := eulerGrid_eq_of_le hst hN
+  set M := stepSum p (eulerRow h σ β k x s t i) N with hM
+  obtain ⟨-, hM4, -, hM4b⟩ := stepSum_moments hW (eulerGrid_mono h k s t)
+    (fun m => measurable_eulerRow hσ hβ k x s t i m) hσ0
+    (fun m γ l => abs_eulerRow_le hσb k x s t i m γ l) N
+  have hM4' : Integrable (fun γ => M γ ^ 4) W := hM4
+  have hM4b' : ∫ γ, M γ ^ 4 ∂W ≤ max (d ^ 3 * gaussFourth * (d * Mσ ^ 4))
+      (3 * (d * (d * Mσ ^ 2)) ^ 2) * ((t : ℝ) - s) ^ 2 := by
+    have h1 := hM4b
+    rw [eulerGrid_eq_of_le hst hN, eulerGrid_zero hh k] at h1
+    exact h1
+  have hst' : (s : ℝ) ≤ t := by exact_mod_cast hst
+  have hβ0 : 0 ≤ Mβ := (abs_nonneg _).trans (hβb 0 i)
+  have hdrift : ∀ γ : Path d, |∑ m ∈ Finset.range N, (((p (m + 1) : ℝ≥0) : ℝ) - p m) *
+      β (eulerNode h σ β (eulerWin h k s m) x γ) i| ≤ Mβ * ((t : ℝ) - s) := fun γ => by
+    have htel := Finset.sum_range_sub (fun m => ((p m : ℝ≥0) : ℝ)) N
+    simp only [hpN, hp0] at htel
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ m ∈ Finset.range N, |(((p (m + 1) : ℝ≥0) : ℝ) - p m) *
+          β (eulerNode h σ β (eulerWin h k s m) x γ) i|
+        ≤ ∑ m ∈ Finset.range N, (((p (m + 1) : ℝ≥0) : ℝ) - p m) * Mβ :=
+          Finset.sum_le_sum fun m _ => by
+            have hmono : ((p m : ℝ≥0) : ℝ) ≤ p (m + 1) :=
+              NNReal.coe_le_coe.mpr (eulerGrid_mono h k s t (Nat.le_succ m))
+            rw [abs_mul, abs_of_nonneg (by linarith)]
+            exact mul_le_mul_of_nonneg_left (hβb _ _) (by linarith)
+      _ = Mβ * ((t : ℝ) - s) := by rw [← Finset.sum_mul, htel, mul_comm]
+  have hpt : ∀ γ : Path d, ((eulerPath h σ β k x γ t - eulerPath h σ β k x γ s) i) ^ 4 ≤
+      8 * M γ ^ 4 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4 := fun γ => by
+    rw [eulerPath_increment_coord hh hst x γ i hN]
+    refine (add_pow_four_le _ _).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_
+      (by norm_num)))
+    have h1 := hdrift γ
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, pow_mul]
+    refine pow_le_pow_left₀ (sq_nonneg _) ?_ 2
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
+  have hI : Integrable (fun γ : Path d => 8 * M γ ^ 4 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4) W :=
+    (hM4'.const_mul 8).add (integrable_const _)
+  calc ∫ γ, ((eulerPath h σ β k x γ t - eulerPath h σ β k x γ s) i) ^ 4 ∂W
+      ≤ ∫ γ, (8 * M γ ^ 4 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4) ∂W :=
+        integral_mono_of_nonneg (Filter.Eventually.of_forall fun γ => by positivity) hI
+          (Filter.Eventually.of_forall hpt)
+    _ = 8 * ∫ γ, M γ ^ 4 ∂W + 8 * (Mβ * ((t : ℝ) - s)) ^ 4 := by
+        rw [integral_add (hM4'.const_mul 8) (integrable_const _), integral_const_mul,
+          integral_const, probReal_univ, one_smul]
+    _ ≤ 8 * max (d ^ 3 * gaussFourth * (d * Mσ ^ 4)) (3 * (d * (d * Mσ ^ 2)) ^ 2) *
+          ((t : ℝ) - s) ^ 2 + 8 * (Mβ * ((t : ℝ) - s)) ^ 4 := by
+        have := mul_le_mul_of_nonneg_left hM4b' (by norm_num : (0 : ℝ) ≤ 8)
+        linarith
+
 end EinsteinFull.StroockVaradhan
