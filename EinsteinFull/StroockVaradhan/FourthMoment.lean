@@ -194,7 +194,7 @@ theorem integral_brownian_step_pow_four_le {W : Measure (Path d)}
     refine (integrable_finsetSum _ fun l _ => ?_).const_mul _
     have h := (integrable_coord_pow_stdGauss l 4).const_mul (A ^ 4 * Real.sqrt r ^ 4)
     refine h.congr (Filter.Eventually.of_forall fun z => ?_)
-    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [Pi.smul_apply, smul_eq_mul]
     ring
   have hm4' : Integrable (fun v : ℝ × Vec d => v.1 ^ 4) (W.map fun γ : Path d => (m γ, a γ)) := by
     refine (integrable_map_measure (g := fun v : ℝ × Vec d => v.1 ^ 4)
