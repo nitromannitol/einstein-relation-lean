@@ -9,6 +9,8 @@ For a real past variable `m` and a bounded past vector `a`, the step `m + a · (
 Brownian law satisfies `E (m + a · Δ)⁴ ≤ E m⁴ + 6 r d² A² E m² + r² d⁴ c₄ A⁴` and
 `E (m + a · Δ)² ≤ E m² + r d² A²` with `r = u - s` and `|aₗ| ≤ A`: conditionally on the past the
 step is Gaussian, its odd moments vanish, and its even moments are bounded by `GaussMoments`.
+By induction, sums of such steps along increasing times `p₀ ≤ p₁ ≤ …` satisfy
+`E M² ≤ c₂ (pₙ - p₀)` and `E M⁴ ≤ K (pₙ - p₀)²` (`stepSum_moments`).
 -/
 
 open MeasureTheory ProbabilityTheory Set
