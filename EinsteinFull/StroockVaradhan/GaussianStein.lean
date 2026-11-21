@@ -2,6 +2,7 @@ import EinsteinFull.StroockVaradhan.BoundedTests
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.Analysis.Calculus.Deriv.Pi
 
 /-!
 # Gaussian integration by parts
@@ -125,5 +126,42 @@ theorem integrable_coord_stdGauss {d : ℕ} (i : Fin d) :
     exact measurePreserving_eval (fun _ : Fin d => gaussianReal 0 1) i
   have h2 := (hmp.integrable_comp (g := fun x : ℝ => x) h1.aestronglyMeasurable).mpr h1
   exact h2
+
+/-- Stein's identity in a coordinate of the standard Gaussian product law. -/
+theorem integral_coord_mul_stdGauss {d : ℕ} (i : Fin d) {H : Vec d → ℝ}
+    (hH : ContDiff ℝ 1 H) {C C' : ℝ} (hC : ∀ z, |H z| ≤ C) (hC' : ∀ z, |D1 H i z| ≤ C') :
+    ∫ z, z i * H z ∂stdGauss d = ∫ z, D1 H i z ∂stdGauss d := by
+  obtain ⟨n, rfl⟩ : ∃ n, d = n + 1 := ⟨d - 1, by have := i.pos; omega⟩
+  have hHc : Continuous H := hH.continuous
+  have hDc : Continuous (D1 H i) := (hH.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hL : Integrable (fun z : Vec (n + 1) => z i * H z) (stdGauss (n + 1)) := by
+    refine Integrable.mono' ((integrable_coord_stdGauss i).norm.mul_const C)
+      (((continuous_apply i).mul hHc).aestronglyMeasurable) (Eventually.of_forall fun z => ?_)
+    rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (hC z) (abs_nonneg _)
+  have hR : Integrable (D1 H i) (stdGauss (n + 1)) :=
+    Integrable.of_bound hDc.aestronglyMeasurable C'
+      (Eventually.of_forall fun z => by simpa only [Real.norm_eq_abs] using hC' z)
+  rw [integral_stdGauss_insertNth i hL, integral_stdGauss_insertNth i hR]
+  congr 1
+  funext y
+  simp only [Fin.insertNth_apply_same]
+  set v : Vec (n + 1) := Fin.insertNth i 0 y with hv
+  have hupd (x : ℝ) : Fin.insertNth i x y = Function.update v i x := by
+    rw [hv, Fin.update_insertNth]
+  have hder (x : ℝ) : HasDerivAt (fun x => H (Fin.insertNth i x y))
+      (D1 H i (Fin.insertNth i x y)) x := by
+    have hfun : (fun x => H (Fin.insertNth i x y)) = H ∘ Function.update v i := by
+      funext x
+      rw [Function.comp_apply, hupd]
+    rw [hfun, hupd]
+    exact ((hH.differentiable one_ne_zero) (Function.update v i x)).hasFDerivAt.comp_hasDerivAt x
+      (hasDerivAt_update v i x)
+  have hmeas : Measurable fun x : ℝ => D1 H i (Fin.insertNth i x y) := by
+    refine hDc.measurable.comp ?_
+    have : (fun x : ℝ => Fin.insertNth i x y) = Function.update v i := funext hupd
+    rw [this]
+    exact (continuous_const.update i continuous_id).measurable
+  exact integral_mul_gaussianReal hder hmeas (fun x => hC _) (fun x => hC' _)
 
 end EinsteinFull.StroockVaradhan
