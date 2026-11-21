@@ -36,7 +36,7 @@ theorem abs_clamp_sub_le {Λ x y : ℝ} (hy : |y| ≤ Λ) :
 
 /-- Uniformly continuous approximations of a bounded measurable function, in `Lᵖ` on balls. -/
 theorem exists_uniformContinuous_approx {g : Vec d → ℝ} (hg : Measurable g) {Λ : ℝ}
-    (hgb : ∀ y, |g y| ≤ Λ) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞) :
+    (hgb : ∀ y, |g y| ≤ Λ) {p : ℝ≥0∞} (hptop : p ≠ ∞) :
     ∃ gs : ℕ → Vec d → ℝ, (∀ n, UniformContinuous (gs n)) ∧ (∀ n y, |gs n y| ≤ Λ) ∧
       ∀ n, eLpNorm (fun y => gs n y - g y) p (volume.restrict (closedBall 0 n)) ≤
         ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
