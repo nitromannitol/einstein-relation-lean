@@ -25,7 +25,7 @@ theorem vecNormSq_smul (R : ℝ) (y : Vec d) : PDE.vecNormSq (R • y) = R ^ 2 *
 
 theorem mem_euclideanBall_smul_iff {R r : ℝ} (hR : 0 < R) (y : Vec d) :
     R • y ∈ PDE.euclideanBall (0 : Vec d) (R * r) ↔ y ∈ PDE.euclideanBall (0 : Vec d) r := by
-  simp only [PDE.euclideanBall, Set.mem_setOf_eq, PDE.euclideanSqDist, sub_zero, vecNormSq_smul,
+  simp only [PDE.euclideanBall, Set.mem_ofPred_eq, PDE.euclideanSqDist, sub_zero, vecNormSq_smul,
     mul_pow]
   exact mul_lt_mul_iff_right₀ (by positivity)
 
