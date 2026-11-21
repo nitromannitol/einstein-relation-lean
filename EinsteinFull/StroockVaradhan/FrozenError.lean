@@ -138,4 +138,24 @@ theorem measureReal_dist_ge_euler_le {W : Measure (Path d)} (hW : IsBrownianLaw 
     exact ENNReal.div_le_div_right h2 _
   exact ENNReal.toReal_le_of_le_ofReal (div_nonneg hB0 (by positivity)) h3
 
+/-- The distance between the current time and the last grid time. -/
+theorem sub_eulerIndex_mul_le (hh : 0 < h) {k : ℕ} {u : ℝ} (hu0 : 0 ≤ u)
+    (huk : u ≤ (((k : ℝ≥0) * h : ℝ≥0) : ℝ)) :
+    u - (((eulerIndex h k u : ℝ≥0) * h : ℝ≥0) : ℝ) ≤ h ∧
+      (((eulerIndex h k u : ℝ≥0) * h : ℝ≥0) : ℝ) ≤ u := by
+  have hh' : (0 : ℝ) < h := hh
+  have hfl : ⌊u / h⌋₊ ≤ k := by
+    refine Nat.floor_le_of_le ?_
+    rw [div_le_iff₀ hh']
+    push_cast at huk
+    linarith
+  have hidx : eulerIndex h k u = ⌊u / h⌋₊ := min_eq_right hfl
+  rw [hidx]
+  push_cast
+  have h1 := Nat.floor_le (div_nonneg hu0 hh'.le)
+  have h2 := Nat.lt_floor_add_one (u / h)
+  rw [le_div_iff₀ hh'] at h1
+  rw [div_lt_iff₀ hh'] at h2
+  constructor <;> nlinarith
+
 end EinsteinFull.StroockVaradhan
