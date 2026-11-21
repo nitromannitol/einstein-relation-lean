@@ -125,4 +125,59 @@ theorem div_scaledForcing {w : Vec d → ℝ} (hw : ContDiff ℝ (⊤ : ℕ∞) 
   · intro hk
     exact absurd (Finset.mem_univ k) hk
 
+theorem contDiff_scaledForcing {w : Vec d → ℝ} (hw : ContDiff ℝ (⊤ : ℕ∞) w) (R : ℝ) (k i : Fin d) :
+    ContDiff ℝ (⊤ : ℕ∞) fun y => scaledForcing w R k y i := by
+  by_cases hik : i = k
+  · subst hik
+    simp only [scaledForcing, ite_true]
+    have h := ((contDiff_lap hw).comp (contDiff_const_smul R)).const_smul (-R)
+    convert h using 1
+    funext y
+    simp [smul_eq_mul]
+  · simp only [scaledForcing, hik, ite_false]
+    exact contDiff_const
+
+/-- `y ↦ ∂ₖ w(R y)` is a weak solution of `-Δ u = div F` on the unit ball. -/
+theorem isWeakSolution_scaledD1 {w : Vec d → ℝ} (hw : ContDiff ℝ (⊤ : ℕ∞) w) (R : ℝ)
+    (k : Fin d) :
+    PDE.IsWeakDivergenceFormSolutionOn (fun _ => (1 : Mat d)) (PDE.euclideanBall (0 : Vec d) 1)
+      (PDE.H1Function.ofContDiffOnIsOpenBoundedConvexDomain
+        (PDE.isOpenBoundedConvexDomain_euclideanBall (0 : Vec d) one_pos)
+        ((contDiff_scaledD1 hw R k).of_le (by exact_mod_cast le_top)))
+      0 (scaledForcing w R k) := by
+  intro φ
+  have hU : IsOpen (PDE.euclideanBall (0 : Vec d) 1) := PDE.isOpen_euclideanBall 0 1
+  simp only [PDE.H1Function.ofContDiffOnIsOpenBoundedConvexDomain_grad]
+  have hmat (v : Vec d) : PDE.matVecMul (1 : Mat d) v = v := by
+    change (1 : Mat d).mulVec v = v
+    exact Matrix.one_mulVec v
+  have hJ : ∀ i, ContDiffOn ℝ 1 (fun x => PDE.classicalGradient (scaledD1 w R k) x i)
+      (PDE.euclideanBall (0 : Vec d) 1) := fun i =>
+    ((contDiff_D1 (contDiff_scaledD1 hw R k) i).of_le (by exact_mod_cast le_top)).contDiffOn
+  have hF : ∀ i, ContDiffOn ℝ 1 (fun x => scaledForcing w R k x i)
+      (PDE.euclideanBall (0 : Vec d) 1) := fun i =>
+    ((contDiff_scaledForcing hw R k i).of_le (by exact_mod_cast le_top)).contDiffOn
+  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+  · simp only [hmat]
+    change IntegrableOn (fun x => ∑ i, PDE.classicalGradient (scaledD1 w R k) x i *
+      φ.partialDeriv i x) _
+    exact integrable_finsetSum _ fun i _ =>
+      φ.integrableOn_mul_partialDeriv_of_continuousOn hU (hJ i).continuousOn i
+  · simp
+  · change IntegrableOn (fun x => ∑ i, scaledForcing w R k x i * φ.partialDeriv i x) _
+    exact integrable_finsetSum _ fun i _ =>
+      φ.integrableOn_mul_partialDeriv_of_continuousOn hU (hF i).continuousOn i
+  · simp only [hmat]
+    rw [PDE.integral_vecDot_weakTestFunction_grad_eq_neg_integral_divergence_mul hU _ hJ φ,
+      PDE.integral_vecDot_weakTestFunction_grad_eq_neg_integral_divergence_mul hU _ hF φ]
+    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, neg_neg]
+    rw [← integral_neg]
+    refine setIntegral_congr_fun hU.measurableSet fun x _ => ?_
+    have h1 : ∑ i, PDE.classicalGradient (fun y => PDE.classicalGradient (scaledD1 w R k) y i) x i =
+        R * (R * D1 (lap w) k (R • x)) := div_grad_scaledD1 hw R k x
+    have h2 : ∑ i, PDE.classicalGradient (fun y => scaledForcing w R k y i) x i =
+        -(R * (R * D1 (lap w) k (R • x))) := div_scaledForcing hw R k x
+    rw [h1, h2]
+    ring
+
 end EinsteinFull.StroockVaradhan
