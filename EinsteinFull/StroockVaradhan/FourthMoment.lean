@@ -135,4 +135,151 @@ theorem sum_pow_four_le_of_abs_le {a : Vec d} {A : ℝ} (ha : ∀ l, |a l| ≤ A
         exact pow_le_pow_left₀ (abs_nonneg _) (ha l) 4
     _ = d * A ^ 4 := by simp
 
+theorem gaussFourth_nonneg : 0 ≤ gaussFourth :=
+  integral_nonneg fun x => by positivity
+
+theorem add_pow_four_le (x y : ℝ) : (x + y) ^ 4 ≤ 8 * x ^ 4 + 8 * y ^ 4 := by
+  have h1 : (x + y) ^ 2 ≤ 2 * (x ^ 2 + y ^ 2) := by nlinarith [sq_nonneg (x - y)]
+  have h2 : (x ^ 2 + y ^ 2) ^ 2 ≤ 2 * (x ^ 4 + y ^ 4) := by nlinarith [sq_nonneg (x ^ 2 - y ^ 2)]
+  calc (x + y) ^ 4 = ((x + y) ^ 2) ^ 2 := by ring
+    _ ≤ (2 * (x ^ 2 + y ^ 2)) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) h1 2
+    _ = 4 * (x ^ 2 + y ^ 2) ^ 2 := by ring
+    _ ≤ 4 * (2 * (x ^ 4 + y ^ 4)) := by linarith
+    _ = 8 * x ^ 4 + 8 * y ^ 4 := by ring
+
+theorem integrable_coord_pow_stdGauss (l : Fin d) (n : ℕ) :
+    Integrable (fun z : Vec d => z l ^ n) (stdGauss d) := by
+  have h := integrable_dot_pow_stdGauss (Pi.single l 1 : Vec d) n
+  refine h.congr (Filter.Eventually.of_forall fun z => ?_)
+  simp [dot, Pi.single_apply]
+
+/-- The fourth moment of a Brownian step from a past position. -/
+theorem integral_brownian_step_pow_four_le {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) {s u : ℝ≥0} (hsu : s ≤ u) {m : Path d → ℝ}
+    {a : Path d → Vec d} (hm : Measurable[pathFiltration d s] m)
+    (ha : Measurable[pathFiltration d s] a) {A : ℝ} (hA0 : 0 ≤ A) (hA : ∀ γ l, |a γ l| ≤ A)
+    (hm4 : Integrable (fun γ => m γ ^ 4) W) (hm2 : Integrable (fun γ => m γ ^ 2) W) :
+    ∫ γ, (m γ + dot (a γ) (γ u - γ s)) ^ 4 ∂W ≤
+      ∫ γ, m γ ^ 4 ∂W + 6 * ((u - s : ℝ≥0) : ℝ) * (d * (d * A ^ 2)) * ∫ γ, m γ ^ 2 ∂W +
+        ((u - s : ℝ≥0) : ℝ) ^ 2 * (d ^ 3 * gaussFourth * (d * A ^ 4)) := by
+  have := hW.1
+  set r : ℝ := ((u - s : ℝ≥0) : ℝ) with hr
+  have hr0 : 0 ≤ r := NNReal.coe_nonneg _
+  have hV : Measurable[pathFiltration d s] fun γ : Path d => (m γ, a γ) := by
+    let : MeasurableSpace (Path d) := pathFiltration d s
+    exact hm.prodMk ha
+  have hV' : Measurable fun γ : Path d => (m γ, a γ) := hV.mono ((pathFiltration d).le s) le_rfl
+  have hcl : Measurable fun v : Vec d => clampCube 0 A v := (continuous_clampCube 0 A).measurable
+  obtain ⟨F, hFdef⟩ : ∃ F : (ℝ × Vec d) × Vec d → ℝ,
+      F = fun q => (q.1.1 + dot (clampCube 0 A q.1.2) q.2) ^ 4 := ⟨_, rfl⟩
+  have hFm : Measurable F := by
+    rw [hFdef]
+    exact ((measurable_fst.comp measurable_fst).add (measurable_dot_uncurry.comp
+      ((hcl.comp (measurable_snd.comp measurable_fst)).prodMk measurable_snd))).pow_const 4
+  have hκeq : W.map (pathPosition (d := d) (u - s)) = (stdGauss d).map fun z => Real.sqrt r • z :=
+    map_pathPosition_brownian hW (u - s)
+  have : IsProbabilityMeasure (W.map (pathPosition (d := d) (u - s))) :=
+    ⟨by rw [Measure.map_apply (measurable_pathPosition _) MeasurableSet.univ, Set.preimage_univ,
+      measure_univ]⟩
+  have : IsProbabilityMeasure (W.map fun γ : Path d => (m γ, a γ)) :=
+    ⟨by rw [Measure.map_apply hV' MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  -- integrability of `F` on the product law
+  have hz4 : Integrable (fun z : Vec d => (d : ℝ) ^ 3 * ∑ l, A ^ 4 * z l ^ 4)
+      (W.map (pathPosition (u - s))) := by
+    rw [hκeq]
+    refine (integrable_map_measure (g := fun z : Vec d => (d : ℝ) ^ 3 * ∑ l, A ^ 4 * z l ^ 4) ?_
+      (measurable_const_smul _).aemeasurable).mpr ?_
+    · exact (measurable_const.mul (Finset.measurable_sum _ fun l _ =>
+        measurable_const.mul ((measurable_pi_apply l).pow_const 4))).aestronglyMeasurable
+    refine (integrable_finsetSum _ fun l _ => ?_).const_mul _
+    have h := (integrable_coord_pow_stdGauss l 4).const_mul (A ^ 4 * Real.sqrt r ^ 4)
+    refine h.congr (Filter.Eventually.of_forall fun z => ?_)
+    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hm4' : Integrable (fun v : ℝ × Vec d => v.1 ^ 4) (W.map fun γ : Path d => (m γ, a γ)) := by
+    refine (integrable_map_measure (g := fun v : ℝ × Vec d => v.1 ^ 4)
+      (measurable_fst.pow_const 4).aestronglyMeasurable hV'.aemeasurable).mpr ?_
+    exact hm4
+  have hFi : Integrable F ((W.map fun γ : Path d => (m γ, a γ)).prod
+      (W.map (pathPosition (u - s)))) := by
+    refine ((hm4'.comp_fst _).const_mul 8 |>.add ((hz4.comp_snd _).const_mul 8)).mono'
+      hFm.aestronglyMeasurable (Filter.Eventually.of_forall fun q => ?_)
+    rw [hFdef, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    refine (add_pow_four_le _ _).trans (add_le_add le_rfl ?_)
+    refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+    have hy := abs_dot_le_sum (clampCube 0 A q.1.2) q.2 (abs_clampCube_zero_le hA0 _)
+    have h4 : dot (clampCube 0 A q.1.2) q.2 ^ 4 ≤ (∑ l, A * |q.2 l|) ^ 4 := by
+      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, pow_mul]
+      exact pow_le_pow_left₀ (sq_nonneg _)
+        (by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hy 2) 2
+    exact h4.trans (sum_pow_four_le A q.2)
+  -- the conditioning identity
+  have e1 : ∫ γ, (m γ + dot (a γ) (γ u - γ s)) ^ 4 ∂W =
+      ∫ γ, F ((m γ, a γ), γ u - γ s) ∂W := by
+    refine integral_congr_ae (Filter.Eventually.of_forall fun γ => ?_)
+    rw [hFdef]
+    simp only
+    rw [clampCube_zero_of_abs_le (hA γ) hA0]
+  rw [e1, integral_past_increment_brownian_of_integrable hW hsu hV hFm hFi]
+  have e2 : ∀ γ : Path d, ∫ z, F ((m γ, a γ), z) ∂(W.map (pathPosition (u - s))) =
+      m γ ^ 4 + 6 * m γ ^ 2 * r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d +
+        r ^ 2 * ∫ z, dot (a γ) z ^ 4 ∂stdGauss d := fun γ => by
+    rw [hκeq, integral_map (f := fun z => F ((m γ, a γ), z)) (measurable_const_smul _).aemeasurable
+      (hFm.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable]
+    rw [hFdef]
+    simp only
+    rw [clampCube_zero_of_abs_le (hA γ) hA0]
+    exact integral_step_pow_four (m γ) (a γ) hr0
+  simp_rw [e2]
+  have hb2 : ∀ γ, ∫ z, dot (a γ) z ^ 2 ∂stdGauss d ≤ d * (d * A ^ 2) := fun γ =>
+    (integral_dot_sq_le_stdGauss (a γ)).trans
+      (mul_le_mul_of_nonneg_left (sum_sq_le_of_abs_le (hA γ)) (Nat.cast_nonneg d))
+  have hb4 : ∀ γ, ∫ z, dot (a γ) z ^ 4 ∂stdGauss d ≤ d ^ 3 * gaussFourth * (d * A ^ 4) :=
+    fun γ => (integral_dot_pow_four_le_stdGauss (a γ)).trans
+      (mul_le_mul_of_nonneg_left (sum_pow_four_le_of_abs_le (hA γ))
+        (mul_nonneg (by positivity) gaussFourth_nonneg))
+  have hpt : ∀ γ, m γ ^ 4 + 6 * m γ ^ 2 * r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d +
+      r ^ 2 * ∫ z, dot (a γ) z ^ 4 ∂stdGauss d ≤
+      m γ ^ 4 + 6 * r * (d * (d * A ^ 2)) * m γ ^ 2 + r ^ 2 * (d ^ 3 * gaussFourth * (d * A ^ 4)) :=
+    fun γ => by
+      have h1 := mul_le_mul_of_nonneg_left (hb2 γ)
+        (by positivity : (0 : ℝ) ≤ 6 * m γ ^ 2 * r)
+      have h2 := mul_le_mul_of_nonneg_left (hb4 γ) (by positivity : (0 : ℝ) ≤ r ^ 2)
+      nlinarith
+  have hI2 : Integrable (fun γ : Path d => m γ ^ 4 + 6 * r * (d * (d * A ^ 2)) * m γ ^ 2 +
+      r ^ 2 * (d ^ 3 * gaussFourth * (d * A ^ 4))) W :=
+    (hm4.add (hm2.const_mul _)).add (integrable_const _)
+  have hI1 : Integrable (fun γ : Path d => m γ ^ 4 + 6 * m γ ^ 2 * r *
+      ∫ z, dot (a γ) z ^ 2 ∂stdGauss d + r ^ 2 * ∫ z, dot (a γ) z ^ 4 ∂stdGauss d) W := by
+    have hmeas : Measurable fun γ : Path d => m γ ^ 4 + 6 * m γ ^ 2 * r *
+        ∫ z, dot (a γ) z ^ 2 ∂stdGauss d + r ^ 2 * ∫ z, dot (a γ) z ^ 4 ∂stdGauss d := by
+      have hm' : Measurable m := hm.mono ((pathFiltration d).le s) le_rfl
+      have ha' : Measurable a := ha.mono ((pathFiltration d).le s) le_rfl
+      have hI2m : Measurable fun γ : Path d => ∫ z, dot (a γ) z ^ 2 ∂stdGauss d :=
+        ((measurable_dot_uncurry.pow_const 2).stronglyMeasurable.integral_prod_right'
+          (ν := stdGauss d)).measurable.comp ha'
+      have hI4m : Measurable fun γ : Path d => ∫ z, dot (a γ) z ^ 4 ∂stdGauss d :=
+        ((measurable_dot_uncurry.pow_const 4).stronglyMeasurable.integral_prod_right'
+          (ν := stdGauss d)).measurable.comp ha'
+      exact ((hm'.pow_const 4).add (((hm'.pow_const 2).const_mul 6).mul_const r |>.mul hI2m)).add
+        (measurable_const.mul hI4m)
+    refine hI2.mono' hmeas.aestronglyMeasurable (Filter.Eventually.of_forall fun γ => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by
+      have := integral_nonneg (μ := stdGauss d) (f := fun z => dot (a γ) z ^ 2)
+        fun z => sq_nonneg _
+      have h4 := integral_nonneg (μ := stdGauss d) (f := fun z => dot (a γ) z ^ 4)
+        fun z => by positivity
+      positivity)]
+    exact hpt γ
+  calc ∫ γ, (m γ ^ 4 + 6 * m γ ^ 2 * r * ∫ z, dot (a γ) z ^ 2 ∂stdGauss d +
+        r ^ 2 * ∫ z, dot (a γ) z ^ 4 ∂stdGauss d) ∂W ≤
+        ∫ γ, (m γ ^ 4 + 6 * r * (d * (d * A ^ 2)) * m γ ^ 2 +
+          r ^ 2 * (d ^ 3 * gaussFourth * (d * A ^ 4))) ∂W := integral_mono hI1 hI2 hpt
+    _ = ∫ γ, m γ ^ 4 ∂W + 6 * r * (d * (d * A ^ 2)) * ∫ γ, m γ ^ 2 ∂W +
+          r ^ 2 * (d ^ 3 * gaussFourth * (d * A ^ 4)) := by
+        have k1 : Integrable (fun γ : Path d => m γ ^ 4 + 6 * r * (d * (d * A ^ 2)) * m γ ^ 2)
+            W := hm4.add (hm2.const_mul _)
+        rw [integral_add k1 (integrable_const _), integral_add hm4 (hm2.const_mul _),
+          integral_const_mul, integral_const, probReal_univ, one_smul]
+
 end EinsteinFull.StroockVaradhan
