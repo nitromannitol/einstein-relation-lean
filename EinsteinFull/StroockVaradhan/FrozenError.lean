@@ -10,7 +10,7 @@ to the current position outside an event of probability `O(h² / δ⁴)`.
 -/
 
 open MeasureTheory ProbabilityTheory Set Filter Topology
-open scoped NNReal ENNReal Uniformity
+open scoped NNReal ENNReal Uniformity BoundedContinuousFunction
 
 namespace EinsteinFull.StroockVaradhan
 open EinsteinRelation
@@ -378,7 +378,7 @@ theorem tendsto_integral_mpFunctional_euler {W : Measure (Path d)}
     (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) {f : Vec d → ℝ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
     {hs : ℕ → ℝ≥0} (hpos : ∀ n, 0 < hs n) (hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0))
-    {ks : ℕ → ℕ} (hcover : ∀ n, (t : ℝ) ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ))
+    {ks : ℕ → ℕ} (hcover : ∀ᶠ n in atTop, (t : ℝ) ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ))
     {H : Path d → ℝ} (hH : StronglyMeasurable[pathFiltration d s] H) {CH : ℝ}
     (hCH : ∀ η, |H η| ≤ CH) :
     Tendsto (fun n => ∫ η, H η * mpFunctional f (fun y => frozenGen σ β y f y) s t η
@@ -412,10 +412,53 @@ theorem tendsto_integral_mpFunctional_euler {W : Measure (Path d)}
         (d * (8 * eulerMomentConst d Mσ * (0 : ℝ) ^ 2 + 8 * (Mβ * 0) ^ 4) / δ ^ 4)) = c * ε₁ := by
       simp
     rwa [e0] at h0
-  filter_upwards [hBt.eventually (gt_mem_nhds hcε)] with n hn
+  filter_upwards [hBt.eventually (gt_mem_nhds hcε), hcover] with n hn hcn
   rw [Real.dist_eq, sub_zero]
   have hb := abs_integral_mpFunctional_euler_le hW hσ hβ hσ0 hσb hβb (hpos n) (ks n) x hf hc hm
-    hε₁0.le hδ hclose hst (hcover n) hH hCH
+    hε₁0.le hδ hclose hst hcn hH hCH
   exact lt_of_le_of_lt hb hn
+
+theorem continuous_frozenGen_diag {σ : Vec d → Mat d} {β : Vec d → Vec d}
+    (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
+    (hβu : ∀ i, UniformContinuous fun y => β y i) {f : Vec d → ℝ} {m : ℝ} (hf : BoundedC2 m f) :
+    Continuous fun y => frozenGen σ β y f y := by
+  have e : (fun y => frozenGen σ β y f y) = fun y =>
+      (1 / 2 : ℝ) * ∑ i, ∑ j, (σ y * (σ y).transpose) i j * D2 f i j y +
+        ∑ i, β y i * D1 f i y := by
+    funext y
+    unfold frozenGen
+    rw [svGenerator_const_apply]
+    congr 2
+  rw [e]
+  exact (continuous_const.mul (continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
+    (hσu i j).continuous.mul (hf.continuous_D2' i j))).add
+    (continuous_finsetSum _ fun i _ => (hβu i).continuous.mul (hf.continuous_D1 i))
+
+/-- At a weak cluster point of Euler laws with steps tending to zero and horizons tending to
+infinity, the martingale functional of the true generator integrates to zero against bounded
+continuous past weights. -/
+theorem integral_mpFunctional_eq_zero_of_mapClusterPt {W : Measure (Path d)}
+    (hW : IsBrownianLaw (1 : Mat d) W) (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ}
+    (hσ0 : 0 ≤ Mσ) (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ)
+    (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
+    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) {hs : ℕ → ℝ≥0}
+    (hpos : ∀ n, 0 < hs n) (hlim : Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0)) {ks : ℕ → ℕ}
+    (hcover : ∀ T : ℝ, ∀ᶠ n in atTop, T ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ))
+    {P : ProbabilityMeasure (Path d)}
+    (hP : MapClusterPt P atTop (fun n => eulerLaw hW hσ hβ (hs n) (ks n) x)) {f : Vec d → ℝ}
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) {s t : ℝ≥0} (hst : s ≤ t)
+    (H : Path d →ᵇ ℝ) (hH : StronglyMeasurable[pathFiltration d s] H) :
+    ∫ η, H η * mpFunctional f (fun y => frozenGen σ β y f y) s t η ∂(P : Measure (Path d)) =
+      0 := by
+  obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+  have hgc := continuous_frozenGen_diag hσu hβu hm
+  have hgb : ∀ y, |frozenGen σ β y f y| ≤ ((1 / 2) * (d * (d * (d * (Mσ * Mσ)))) + d * Mβ) * m :=
+    fun y => abs_frozenGen_le hσb hβb hm y y
+  have hCH : ∀ η, |H η| ≤ ‖H‖ := fun η => by rw [← Real.norm_eq_abs]; exact H.norm_coe_le_norm η
+  have h := integral_eq_zero_of_mapClusterPt hP
+    (mpWeighted hf.continuous hgc (fun y => hm.abs_le y) hgb hst H)
+    (tendsto_integral_mpFunctional_euler hW hσ hβ hσ0 hσb hβb hσu hβu x hf hc hst hpos hlim
+      (hcover t) hH hCH)
+  simpa only [mpWeighted_apply] using h
 
 end EinsteinFull.StroockVaradhan
