@@ -46,6 +46,29 @@ theorem abs_mpFunctional_le {f g : Vec d → ℝ} {Cf Cg : ℝ} (hCf : ∀ y, |f
   · rw [Real.norm_eq_abs]; exact hCf _
   · rw [Real.norm_eq_abs]; exact hCf _
 
+/-- The martingale functional weighted by a bounded continuous function, as a bounded continuous
+function on paths. -/
+noncomputable def mpWeighted {f g : Vec d → ℝ} (hf : Continuous f) (hg : Continuous g)
+    {Cf Cg : ℝ} (hCf : ∀ y, |f y| ≤ Cf) (hCg : ∀ y, |g y| ≤ Cg) {s t : ℝ≥0} (hst : s ≤ t)
+    (H : Path d →ᵇ ℝ) : Path d →ᵇ ℝ :=
+  BoundedContinuousFunction.mkOfBound
+    ⟨fun η => H η * mpFunctional f g s t η, H.continuous.mul (continuous_mpFunctional hf hg s t)⟩
+    (2 * (‖H‖ * (Cf + Cf + Cg * ((t : ℝ) - s)))) fun η ζ => by
+      have hb : ∀ ξ : Path d, |H ξ * mpFunctional f g s t ξ| ≤ ‖H‖ * (Cf + Cf + Cg * ((t : ℝ) - s)) :=
+        fun ξ => by
+          rw [abs_mul]
+          exact mul_le_mul (by rw [← Real.norm_eq_abs]; exact H.norm_coe_le_norm ξ)
+            (abs_mpFunctional_le hCf hCg hst ξ) (abs_nonneg _) (norm_nonneg _)
+      simp only [ContinuousMap.coe_mk, Real.dist_eq]
+      calc |H η * mpFunctional f g s t η - H ζ * mpFunctional f g s t ζ|
+          ≤ |H η * mpFunctional f g s t η| + |H ζ * mpFunctional f g s t ζ| := abs_sub _ _
+        _ ≤ _ := by linarith [hb η, hb ζ]
+
+@[simp] theorem mpWeighted_apply {f g : Vec d → ℝ} (hf : Continuous f) (hg : Continuous g)
+    {Cf Cg : ℝ} (hCf : ∀ y, |f y| ≤ Cf) (hCg : ∀ y, |g y| ≤ Cg) {s t : ℝ≥0} (hst : s ≤ t)
+    (H : Path d →ᵇ ℝ) (η : Path d) :
+    mpWeighted hf hg hCf hCg hst H η = H η * mpFunctional f g s t η := rfl
+
 /-- At a cluster point of a sequence of probability measures, the integral of a bounded
 continuous function is a cluster value of the integrals; if these tend to zero, it vanishes. -/
 theorem integral_eq_zero_of_mapClusterPt {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
