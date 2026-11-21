@@ -5,7 +5,9 @@ import EinsteinFull.StroockVaradhan.LocalWellPosed
 
 The fourth moment bound of the stopped Euler laws passes to weak cluster points: truncations
 `min R ‖η a - η b‖⁴` are bounded continuous, their integrals are bounded along the sequence, the set
-of laws obeying such a bound is closed, and monotone convergence removes the truncation.
+of laws obeying such a bound is closed, and monotone convergence removes the truncation. Families
+of path laws from a common point with uniform stopped bounds are tight, and the solutions built
+from Euler laws obey bounds depending only on the dimension, the coefficient bounds and the horizon.
 -/
 
 open MeasureTheory ProbabilityTheory Set Filter Topology
@@ -174,5 +176,45 @@ theorem isTightMeasureSet_of_stopped_bounds {S : Set (Measure (Path d))} (x : Ve
     (MarkovProcess.ContinuousPath.measurableSet_modulusSet T δ r).compl, Set.preimage_compl,
     stopPath_preimage_modulusSet] at hb
   exact hb
+
+/-- Steps tending to zero with horizons tending to infinity. -/
+theorem exists_euler_steps : ∃ (hs : ℕ → ℝ≥0) (ks : ℕ → ℕ), (∀ n, 0 < hs n) ∧
+    Tendsto (fun n => (hs n : ℝ)) atTop (𝓝 0) ∧
+      ∀ T : ℝ, ∀ᶠ n in atTop, T ≤ (((ks n : ℝ≥0) * hs n : ℝ≥0) : ℝ) := by
+  set hs : ℕ → ℝ≥0 := fun n => (1 / ((n : ℝ) + 1)).toNNReal with hhs
+  have hcoe : ∀ n, ((hs n : ℝ≥0) : ℝ) = 1 / ((n : ℝ) + 1) := fun n =>
+    Real.coe_toNNReal _ (by positivity)
+  refine ⟨hs, fun n => (n + 1) ^ 2, fun n => ?_, ?_, fun T => ?_⟩
+  · rw [hhs, Real.toNNReal_pos]
+    positivity
+  · simp_rw [hcoe]
+    exact tendsto_one_div_add_atTop_nhds_zero_nat
+  · filter_upwards [eventually_ge_atTop ⌈T⌉₊] with n hn
+    have hprod : (((((n + 1) ^ 2 : ℕ) : ℝ≥0) * hs n : ℝ≥0) : ℝ) = (n : ℝ) + 1 := by
+      rw [NNReal.coe_mul, hcoe, NNReal.coe_natCast]
+      push_cast
+      field_simp
+    rw [hprod]
+    have h1 : T ≤ (⌈T⌉₊ : ℝ) := Nat.le_ceil T
+    have h2 : (⌈T⌉₊ : ℝ) ≤ n := by exact_mod_cast hn
+    linarith
+
+/-- Existence from a point with stopped fourth-moment bounds depending only on the dimension,
+the coefficient bounds and the horizon. -/
+theorem exists_solvesMPLaw_dirac_bounds {σ : Vec d → Mat d} {β : Vec d → Vec d}
+    (hσ : Measurable σ) (hβ : Measurable β) {Mσ Mβ : ℝ} (hσ0 : 0 ≤ Mσ)
+    (hσb : ∀ y i j, |σ y i j| ≤ Mσ) (hβb : ∀ y i, |β y i| ≤ Mβ)
+    (hσu : ∀ i j, UniformContinuous fun y => (σ y * (σ y).transpose) i j)
+    (hβu : ∀ i, UniformContinuous fun y => β y i) (x : Vec d) :
+    ∃ P : Measure (Path d), SolvesMPLaw
+        (External.Draft.svGenerator (fun y => σ y * (σ y).transpose) β) (Measure.dirac x) P ∧
+      ∀ T a b : ℝ≥0, ∫⁻ η, edist (η (min a T)) (η (min b T)) ^ (4 : ℝ) ∂P ≤
+        ENNReal.ofReal (d * (8 * eulerMomentConst d Mσ + 8 * Mβ ^ 4 * (T : ℝ) ^ 2) *
+          dist a b ^ 2) := by
+  have hW := External.DFGW.isBrownianLaw_independentBrownianPaths d
+  obtain ⟨hs, ks, hpos, hlim, hcover⟩ := exists_euler_steps
+  obtain ⟨P, hP⟩ := exists_mapClusterPt_eulerLaw hW hσ hβ hσ0 hσb hβb x hpos ks
+  exact ⟨P, solvesMPLaw_of_mapClusterPt hW hσ hβ hσ0 hσb hβb hσu hβu x hpos hlim hcover hP,
+    fun T a b => lintegral_edist_stopped_le_of_mapClusterPt hW hσ hβ hσ0 hσb hβb x hpos hP T a b⟩
 
 end EinsteinFull.StroockVaradhan
