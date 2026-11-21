@@ -280,4 +280,125 @@ theorem tendsto_scaling_factor {p : ℝ} (hp : 2 < p) (hd : 0 < d) (M : ℝ) :
   congr 1
   ring
 
+/-- The global Calderón–Zygmund bound `‖∂ᵢ∂ₖ w‖_p ≤ K p ‖Δ w‖_p` for smooth `w` whose second
+derivatives are square integrable. -/
+theorem exists_eLpNorm_D2_le (hd : 0 < d) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ p : ℝ, 4 ≤ p → ∀ w : Vec d → ℝ, ContDiff ℝ (⊤ : ℕ∞) w →
+      (∀ k, Integrable (fun x => PDE.vecNormSq (PDE.classicalGradient (D1 w k) x))) →
+      MemLp (lap w) (ENNReal.ofReal p) volume → ∀ i k,
+        eLpNorm (D2 w i k) (ENNReal.ofReal p) volume ≤
+          ENNReal.ofReal (K * p) * eLpNorm (lap w) (ENNReal.ofReal p) volume := by
+  obtain ⟨A, K, hA, hK, hest⟩ := PDE.exists_localLaplacianLp_constants d hd
+  refine ⟨K, hK, fun p hp w hw hJ hlap i k => ?_⟩
+  set P := ENNReal.ofReal p with hPdef
+  have hp0 : 0 < p := by linarith
+  have hP0 : P ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
+  have hPtop : P ≠ ∞ := ENNReal.ofReal_ne_top
+  have hPr : P.toReal = p := ENNReal.toReal_ofReal hp0.le
+  set B1 := PDE.euclideanBall (0 : Vec d) 1
+  set ψ : Vec d → ℝ := fun x => PDE.vecEuclideanNorm (PDE.classicalGradient (D1 w k) x)
+  have hg : Continuous (PDE.classicalGradient (D1 w k)) :=
+    continuous_pi fun i => ((contDiff_D1 hw k).continuous_fderiv (by simp)).clm_apply
+      continuous_const
+  have hψc : Continuous ψ := by
+    unfold ψ PDE.vecEuclideanNorm PDE.vecNormSq PDE.vecDot
+    exact Real.continuous_sqrt.comp (continuous_finsetSum _ fun i _ =>
+      ((continuous_apply i).comp hg).mul ((continuous_apply i).comp hg))
+  set V := (volume B1).toReal with hVdef
+  have hV : 0 < V := PDE.volume_euclideanBall_toReal_pos (0 : Vec d) one_pos
+  set J := ∫ x, PDE.vecNormSq (PDE.classicalGradient (D1 w k) x) with hJdef
+  have hnn : ∀ x, 0 ≤ PDE.vecNormSq (PDE.classicalGradient (D1 w k) x) := fun x => by
+    unfold PDE.vecNormSq PDE.vecDot
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have hJ0 : 0 ≤ J := integral_nonneg hnn
+  set b := (eLpNorm (lap w) P volume).toReal with hbdef
+  have hb0 : 0 ≤ b := ENNReal.toReal_nonneg
+  set c' := (((volume B1)⁻¹) ^ (1 / P).toReal).toReal with hc'def
+  have hc'0 : 0 < c' := by
+    refine ENNReal.toReal_pos ?_ ?_
+    · exact (ENNReal.rpow_pos (ENNReal.inv_pos.mpr (PDE.volume_euclideanBall_ne_top (0 : Vec d)
+        zero_le_one)) (ENNReal.inv_ne_top.mpr (PDE.volume_euclideanBall_pos (0 : Vec d)
+          one_pos).ne')).ne'
+    · exact ENNReal.rpow_ne_top_of_nonneg (by positivity)
+        (ENNReal.inv_ne_top.mpr (PDE.volume_euclideanBall_pos (0 : Vec d) one_pos).ne')
+  set M := A * (1 - 1 / 2) ^ (-(d : ℝ) / 2) * Real.sqrt (J / V) / c' with hMdef
+  -- the bound on each ball
+  have hbound : ∀ R : ℝ, 0 < R →
+      (eLpNorm ψ P (volume.restrict (PDE.euclideanBall (0 : Vec d) (R * (1 / 2))))).toReal ≤
+        M * (Real.sqrt ((R ^ d)⁻¹) / ((R ^ d)⁻¹) ^ (1 / p)) + K * p * b := by
+    intro R hR
+    have hst := scaled_local_estimate hA hK hest hp hw hlap hR k
+    set X : ℝ := (R ^ d)⁻¹ with hXdef
+    have hX0 : 0 < X := inv_pos.mpr (pow_pos hR d)
+    set ρ : ℝ := X ^ (1 / p) with hρdef
+    have hρ0 : 0 < ρ := Real.rpow_pos_of_pos hX0 _
+    have hρeq : (ENNReal.ofReal (|R ^ d|⁻¹) ^ (1 / P.toReal)).toReal = ρ := by
+      rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (inv_nonneg.mpr (abs_nonneg _)),
+        abs_of_pos (pow_pos hR d), hPr]
+    rw [hρeq] at hst
+    set a := (eLpNorm ψ P (volume.restrict (PDE.euclideanBall (0 : Vec d) (R * (1 / 2))))).toReal
+    have hbR : (eLpNorm (lap w) P (volume.restrict (PDE.euclideanBall (0 : Vec d) (R * 1)))).toReal
+        ≤ b := ENNReal.toReal_mono hlap.ne (eLpNorm_mono_measure _ Measure.restrict_le_self)
+    -- the square-integrable term
+    have hI : ∫ x in B1, PDE.vecNormSq (PDE.classicalGradient (scaledD1 w R k) x) ≤
+        R ^ 2 * (X * J) := by
+      have hpt : ∀ x, PDE.vecNormSq (PDE.classicalGradient (scaledD1 w R k) x) =
+          R ^ 2 * PDE.vecNormSq (PDE.classicalGradient (D1 w k) (R • x)) := fun x => by
+        rw [classicalGradient_scaledD1 hw R k x, vecNormSq_smul]
+      simp_rw [hpt]
+      rw [integral_const_mul, Measure.setIntegral_comp_smul_of_pos volume
+        (fun y => PDE.vecNormSq (PDE.classicalGradient (D1 w k) y)) B1 hR,
+        Module.finrank_fin_fun, smul_eq_mul]
+      refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ hX0.le) (sq_nonneg R)
+      exact setIntegral_le_integral (hJ k) (Eventually.of_forall hnn)
+    have hsq : Real.sqrt ((∫ x in B1, PDE.vecNormSq (PDE.classicalGradient (scaledD1 w R k) x)) /
+        V) ≤ R * Real.sqrt X * Real.sqrt (J / V) := by
+      calc Real.sqrt ((∫ x in B1, PDE.vecNormSq (PDE.classicalGradient (scaledD1 w R k) x)) / V)
+          ≤ Real.sqrt (R ^ 2 * (X * (J / V))) := by
+            refine Real.sqrt_le_sqrt ?_
+            rw [show R ^ 2 * (X * (J / V)) = R ^ 2 * (X * J) / V by ring]
+            exact div_le_div_of_nonneg_right hI hV.le
+        _ = R * Real.sqrt X * Real.sqrt (J / V) := by
+            rw [Real.sqrt_mul (sq_nonneg R), Real.sqrt_sq hR.le,
+              Real.sqrt_mul hX0.le, mul_assoc]
+    have hA' : 0 ≤ A * (1 - 1 / 2) ^ (-(d : ℝ) / 2) := by positivity
+    have key : c' * (R * (ρ * a)) ≤ A * (1 - 1 / 2) ^ (-(d : ℝ) / 2) *
+        (R * Real.sqrt X * Real.sqrt (J / V)) + K * p * (c' * (R * (ρ * b))) := by
+      refine hst.trans (add_le_add (mul_le_mul_of_nonneg_left hsq hA') ?_)
+      have hKp : 0 ≤ K * p := by positivity
+      gcongr
+    have hpos : 0 < c' * (R * ρ) := by positivity
+    rw [← mul_le_mul_iff_of_pos_left hpos]
+    calc c' * (R * ρ) * a = c' * (R * (ρ * a)) := by ring
+      _ ≤ _ := key
+      _ = c' * (R * ρ) * (M * (Real.sqrt X / ρ) + K * p * b) := by
+          rw [hMdef]
+          field_simp
+  have hfinR : ∀ n : ℕ, eLpNorm ψ P
+      (volume.restrict (PDE.euclideanBall (0 : Vec d) ((n : ℝ) * (1 / 2)))) ≠ ∞ := fun n =>
+    (eLpNorm_euclideanBall_lt_top hψc P (by positivity)).ne
+  have hlim := tendsto_eLpNorm_euclideanBall hψc.measurable hP0 hPtop
+  have hE := tendsto_scaling_factor (p := p) (by linarith) hd M
+  have hRHS : Tendsto (fun n : ℕ => ENNReal.ofReal (M * (Real.sqrt (((n : ℝ) ^ d)⁻¹) /
+      (((n : ℝ) ^ d)⁻¹) ^ (1 / p)) + K * p * b)) atTop (𝓝 (ENNReal.ofReal (K * p * b))) := by
+    have h1 := (hE.comp tendsto_natCast_atTop_atTop).add_const (K * p * b)
+    rw [zero_add] at h1
+    exact (ENNReal.continuous_ofReal.tendsto _).comp h1
+  have hle : ∀ᶠ n : ℕ in atTop, eLpNorm ψ P
+      (volume.restrict (PDE.euclideanBall (0 : Vec d) ((n : ℝ) * (1 / 2)))) ≤
+        ENNReal.ofReal (M * (Real.sqrt (((n : ℝ) ^ d)⁻¹) / (((n : ℝ) ^ d)⁻¹) ^ (1 / p)) +
+          K * p * b) := by
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [← ENNReal.ofReal_toReal (hfinR n)]
+    exact ENNReal.ofReal_le_ofReal (hbound n hn0)
+  have hψ : eLpNorm ψ P volume ≤ ENNReal.ofReal (K * p * b) :=
+    le_of_tendsto_of_tendsto hlim hRHS hle
+  have hD2 : eLpNorm (D2 w i k) P volume ≤ eLpNorm ψ P volume :=
+    eLpNorm_mono_real ((contDiff_D2 hw i k).continuous.aestronglyMeasurable) fun x => by
+      rw [Real.norm_eq_abs]
+      exact abs_apply_le_vecEuclideanNorm (PDE.classicalGradient (D1 w k) x) i
+  refine hD2.trans (hψ.trans (le_of_eq ?_))
+  rw [ENNReal.ofReal_mul (by positivity), hbdef, ENNReal.ofReal_toReal hlap.ne]
+
 end EinsteinFull.StroockVaradhan
