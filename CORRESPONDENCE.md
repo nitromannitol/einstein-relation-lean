@@ -37,7 +37,7 @@ the deviation of the Gaussian energy average from `e · ā e / 2` exceeds `c R^{
 this probability, while (4.4) with `s = 3/2` bounds it by `2 exp(-(c/C)^{3/2} R^{9/4})`. The same
 law contradicts (4.4) as printed, whose constant `C(s, d, Λ)` also precedes the law.
 
-**The paper.** The paper (`paper/main.tex`, Section of the proof of the coarse estimates, the sentence citing
+**The paper.** The paper (`paper/main.tex`, Step 1, coarse coefficients and the commutator: the sentence citing
 "the energy estimate of [AKM (4.4)]" for fixed-scale moment bounds) still cites (4.4) at that step. The moment
 bounds used there are true, but the Lean proof does not obtain them from (4.4): it uses only the gradient bound (4.2)
 at `s = 1` stated above. The paper text is left as the authors wrote it.
