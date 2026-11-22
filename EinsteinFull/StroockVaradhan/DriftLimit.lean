@@ -777,4 +777,296 @@ theorem solvesMPLaw_of_mapClusterPt_drift {A : Vec d → Mat d} (hA : Continuous
     have hKe : 0 ≤ K * ε k := mul_nonneg hK0 (hε0 k)
     nlinarith
 
+/-- Weak cluster points of solutions of martingale problems whose drifts converge in `Lᵖ` on
+balls solve the limiting martingale problem, under Krylov bounds on each ball uniform along the
+sequence, with a discount rate that may depend on the ball. -/
+theorem solvesMPLaw_of_mapClusterPt_drift_local {A : Vec d → Mat d} (hA : Continuous A)
+    {As : ℕ → Vec d → Mat d} (hAs : ∀ R : ℝ, ∀ᶠ n in atTop, ∀ y, ‖y‖ ≤ R → As n y = A y)
+    {b : Vec d → Vec d} (hb : Measurable b) {bs : ℕ → Vec d → Vec d}
+    (hbs : ∀ n, Measurable (bs n)) {Λ : ℝ} (hbb : ∀ y i, |b y i| ≤ Λ)
+    (hbsb : ∀ n y i, |bs n y i| ≤ Λ) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
+    (hlim : ∀ R : ℝ, ∀ i, Tendsto (fun n => eLpNorm (fun y => bs n y i - b y i) p
+      (volume.restrict (closedBall 0 R))) atTop (𝓝 0))
+    {Pn : ℕ → ProbabilityMeasure (Path d)}
+    (hK : ∀ R : ℝ, ∃ lam : ℝ, 0 < lam ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ n, ∀ F : Vec d → ℝ, Measurable F →
+      (∃ B, ∀ y, |F y| ≤ B) → (∀ y, R < ‖y‖ → F y = 0) →
+        |occ (Pn n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal)
+    {xs : ℕ → Vec d} {x : Vec d} (hx : Tendsto xs atTop (𝓝 x))
+    (hPn : ∀ n, SolvesMPLaw (External.Draft.svGenerator (As n) (bs n))
+      (Measure.dirac (xs n)) (Pn n : Measure (Path d)))
+    {P : ProbabilityMeasure (Path d)} (hP : MapClusterPt P atTop Pn) :
+    SolvesMPLaw (External.Draft.svGenerator A b) (Measure.dirac x) (P : Measure (Path d)) := by
+  refine ⟨inferInstance, ?_, fun f hf hc s t hst B hB => ?_⟩
+  · -- the initial law
+    have hm0 : Measurable (pathPosition (d := d) 0) := measurable_pathPosition 0
+    have : IsProbabilityMeasure ((P : Measure (Path d)).map (pathPosition 0)) :=
+      ⟨by rw [Measure.map_apply hm0 MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun φ => ?_
+    rw [integral_map hm0.aemeasurable φ.continuous.aestronglyMeasurable, integral_dirac]
+    let g0 : C(Path d, Vec d) := ⟨fun η => η 0, continuous_eval_const (0 : ℝ≥0)⟩
+    let Φ : Path d →ᵇ ℝ := φ.compContinuous g0 - BoundedContinuousFunction.const _ (φ x)
+    have hΦ : ∀ η, Φ η = φ (η 0) - φ x := fun η => rfl
+    have hi : ∀ Q : Measure (Path d), IsFiniteMeasure Q →
+        Integrable (fun η : Path d => φ (η 0)) Q := fun Q _ => (φ.compContinuous g0).integrable _
+    have hn : ∀ n, ∫ η, Φ η ∂(Pn n : Measure (Path d)) = φ (xs n) - φ x := by
+      intro n
+      have h0 : ∫ η, φ (η 0) ∂(Pn n : Measure (Path d)) = φ (xs n) := by
+        have h1 := integral_map hm0.aemeasurable φ.continuous.aestronglyMeasurable
+          (μ := (Pn n : Measure (Path d)))
+        rw [(hPn n).2.1, integral_dirac] at h1
+        exact h1.symm
+      simp_rw [hΦ]
+      rw [integral_sub (hi _ inferInstance) (integrable_const _), integral_const,
+        probReal_univ, one_smul, h0]
+    have hlim0 : Tendsto (fun n => ∫ η, Φ η ∂(Pn n : Measure (Path d))) atTop (𝓝 0) := by
+      simp_rw [hn]
+      have := ((φ.continuous.tendsto x).comp hx).sub_const (φ x)
+      simpa using this
+    have h := integral_eq_zero_of_mapClusterPt hP Φ hlim0
+    simp_rw [hΦ] at h
+    rw [integral_sub (hi _ inferInstance) (integrable_const _), integral_const,
+      probReal_univ, one_smul, sub_eq_zero] at h
+    exact h
+  · -- the martingale identity
+    obtain ⟨m, hm⟩ := (allDerivBounded_of_hasCompactSupport hf hc).boundedC2
+    have hm0 : 0 ≤ m := hm.nonneg
+    have hfb : ∀ y, |f y| ≤ m := hm.abs_le
+    obtain ⟨R, hR⟩ : ∃ R : ℝ, tsupport f ⊆ closedBall 0 R :=
+      hc.isCompact.isBounded.subset_closedBall 0
+    obtain ⟨lam, hlam, C, hC0, hKn⟩ := hK (R + 1)
+    have hKR : ∀ n, ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
+        (∀ y, R < ‖y‖ → F y = 0) →
+          |occ (Pn n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal :=
+      fun n F hF hFb hFR => hKn n F hF hFb fun y hy => hFR y (by linarith)
+    have hKP : ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
+        (∀ y, R < ‖y‖ → F y = 0) →
+          |occ (P : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal :=
+      fun F hF ⟨_, hB⟩ hFR => abs_occ_le_of_mapClusterPt_ball hlam hp1 hptop hP hC0 hKn hF hB hFR
+    -- the second-order part
+    set L0 := External.Draft.svGenerator A 0 f with hL0
+    have hL0c : Continuous L0 := continuous_svGenerator_zero hA hm
+    obtain ⟨C0, hC0b⟩ := hL0c.bounded_above_of_compact_support
+      (hasCompactSupport_svGenerator (A := A) (b := 0) hc)
+    have hC0b' : ∀ y, |L0 y| ≤ C0 := fun y => by simpa only [Real.norm_eq_abs] using hC0b y
+    have hLf : ∀ c : Vec d → Vec d,
+        External.Draft.svGenerator A c f = fun y => L0 y + driftPart c f y := fun c => by
+      funext y
+      exact svGenerator_eq_add_driftPart A c f y
+    have hGm : ∀ c : Vec d → Vec d, Measurable c → Measurable fun y => L0 y + driftPart c f y :=
+      fun c hc' => hL0c.measurable.add (measurable_driftPart hc' hm)
+    have hGb : ∀ c : Vec d → Vec d, (∀ y i, |c y i| ≤ Λ) →
+        ∀ y, |L0 y + driftPart c f y| ≤ C0 + d * (Λ * m) :=
+      fun c hcb y => (abs_add_le _ _).trans (add_le_add (hC0b' y) (abs_driftPart_le hcb hm y))
+    -- continuous approximations of the drift
+    have hbi : ∀ i, Measurable fun y => b y i := fun i => (measurable_pi_apply i).comp hb
+    choose gs hgsu hgsb hgsL using fun i =>
+      exists_uniformContinuous_approx (hbi i) (fun y => hbb y i) hptop
+    set g : ℕ → Vec d → Vec d := fun k y i => gs i k y with hgdef
+    have hgc : ∀ k i, Continuous fun y => g k y i := fun k i => (hgsu i k).continuous
+    have hgm : ∀ k, Measurable (g k) := fun k =>
+      measurable_pi_iff.mpr fun i => (hgc k i).measurable
+    have hgb : ∀ k y i, |g k y i| ≤ Λ := fun k y i => hgsb i k y
+    have : IsFiniteMeasure (volume.restrict (closedBall (0 : Vec d) R)) :=
+      ⟨by rw [Measure.restrict_apply_univ]; exact measure_closedBall_lt_top⟩
+    have hfinite : ∀ F : Vec d → ℝ, Measurable F → ∀ B : ℝ, (∀ y, |F y| ≤ B) →
+        eLpNorm F p (volume.restrict (closedBall 0 R)) ≠ ∞ := fun F hF B hB =>
+      (MemLp.of_bound hF.aestronglyMeasurable B
+        (Eventually.of_forall fun y => by rw [Real.norm_eq_abs]; exact hB y)).eLpNorm_ne_top
+    set ε : ℕ → ℝ := fun k => ∑ i,
+      (eLpNorm (fun y => b y i - g k y i) p (volume.restrict (closedBall 0 R))).toReal with hεdef
+    have hε0 : ∀ k, 0 ≤ ε k := fun k => Finset.sum_nonneg fun i _ => ENNReal.toReal_nonneg
+    have hεlim : ∀ δ > 0, ∃ k, ε k ≤ δ := by
+      intro δ hδ
+      obtain ⟨k, hk⟩ := exists_nat_gt (max R (d / δ))
+      refine ⟨k, ?_⟩
+      have hkR : R ≤ k := (le_max_left _ _).trans hk.le
+      have hterm : ∀ i, (eLpNorm (fun y => b y i - g k y i) p
+          (volume.restrict (closedBall 0 R))).toReal ≤ 1 / ((k : ℝ) + 1) := by
+        intro i
+        have h1 : eLpNorm (fun y => b y i - g k y i) p (volume.restrict (closedBall 0 R)) ≤
+            ENNReal.ofReal (1 / ((k : ℝ) + 1)) := by
+          refine (eLpNorm_mono_measure _
+            (Measure.restrict_mono (closedBall_subset_closedBall hkR) le_rfl)).trans ?_
+          refine (eLpNorm_mono ((hbi i).sub (hgc k i).measurable).aestronglyMeasurable
+            fun y => ?_).trans (hgsL i k)
+          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_sub_comm]
+          exact le_rfl
+        have h2 := ENNReal.toReal_mono ENNReal.ofReal_ne_top h1
+        rwa [ENNReal.toReal_ofReal (by positivity)] at h2
+      calc ε k ≤ ∑ _i : Fin d, 1 / ((k : ℝ) + 1) := Finset.sum_le_sum fun i _ => hterm i
+        _ = d / ((k : ℝ) + 1) := by simp [div_eq_mul_inv]
+        _ ≤ δ := by
+          rw [div_le_iff₀ (by positivity)]
+          have h3 : d / δ < k := (le_max_right _ _).trans_lt hk
+          rw [div_lt_iff₀ hδ] at h3
+          nlinarith
+    set δn : ℕ → ℝ := fun n => ∑ i,
+      (eLpNorm (fun y => bs n y i - b y i) p (volume.restrict (closedBall 0 R))).toReal
+      with hδdef
+    have hδlim : Tendsto δn atTop (𝓝 0) := by
+      have h := tendsto_finsetSum (Finset.univ : Finset (Fin d)) fun i _ =>
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hlim R i)
+      simp only [ENNReal.toReal_zero, Finset.sum_const_zero, Function.comp_apply] at h
+      exact h
+    -- the limiting generator
+    have hLm : Measurable (External.Draft.svGenerator A b f) := by rw [hLf b]; exact hGm b hb
+    have hLb : ∀ y, |External.Draft.svGenerator A b f y| ≤ C0 + d * (Λ * m) := by
+      rw [hLf b]; exact hGb b hbb
+    simp_rw [compensatedTest_sub_eq_mpFunctional' hLm hLb]
+    have hΨi : Integrable (mpFunctional f (External.Draft.svGenerator A b f) s t)
+        (P : Measure (Path d)) :=
+      (integrable_const _).mono' (measurable_mpFunctional hf.continuous hLm s t).aestronglyMeasurable
+        (Eventually.of_forall fun η => by
+          rw [Real.norm_eq_abs]; exact abs_mpFunctional_le hfb hLb hst η)
+    refine setIntegral_eq_zero_of_continuous_weights hΨi (fun H hH => ?_) hB
+    set K : ℝ := ‖H‖ * (Real.exp (lam * t) * (C * m)) with hKdef
+    have hK0 : 0 ≤ K := by positivity
+    have key : ∀ k, |∫ η, H η * mpFunctional f (External.Draft.svGenerator A b f) s t η
+        ∂(P : Measure (Path d))| ≤ 2 * (K * ε k) := by
+      intro k
+      have hGkc : Continuous fun y => L0 y + driftPart (g k) f y :=
+        hL0c.add (continuous_driftPart (hgc k) hm)
+      have hGkm := hGm (g k) (hgm k)
+      have hGkb := hGb (g k) (hgb k)
+      let Φ := mpWeighted hf.continuous hGkc hfb hGkb hst H
+      -- along the sequence
+      have h1 : ∀ᶠ n in atTop, |∫ η, Φ η ∂(Pn n : Measure (Path d))| ≤ K * (δn n + ε k) := by
+        filter_upwards [hAs R] with n hn
+        have hAeq : External.Draft.svGenerator (As n) (bs n) f =
+            fun y => L0 y + driftPart (bs n) f y := by
+          rw [svGenerator_congr_tsupport (bs n) (fun y hy => hn y (by
+            have := hR hy
+            rwa [mem_closedBall, dist_zero_right] at this)), hLf]
+        have hLnm := hGm (bs n) (hbs n)
+        have hLnb := hGb (bs n) (hbsb n)
+        have hMP : ∫ η, H η * mpFunctional f (fun y => L0 y + driftPart (bs n) f y) s t η
+            ∂(Pn n : Measure (Path d)) = 0 := by
+          refine integral_mul_eq_zero_of_setIntegral_eq_zero ((pathFiltration d).le s)
+            ((integrable_const _).mono'
+              (measurable_mpFunctional hf.continuous hLnm s t).aestronglyMeasurable
+              (Eventually.of_forall fun η => by
+                rw [Real.norm_eq_abs]; exact abs_mpFunctional_le hfb hLnb hst η))
+            hH (C := ‖H‖) (fun η => by rw [← Real.norm_eq_abs]; exact H.norm_coe_le_norm η)
+            fun B' hB' => ?_
+          have h0 := (hPn n).2.2 f hf hc s t hst B' hB'
+          have hLnm' : Measurable (External.Draft.svGenerator (As n) (bs n) f) := by
+            rw [hAeq]; exact hLnm
+          have hLnb' : ∀ y, |External.Draft.svGenerator (As n) (bs n) f y| ≤
+              C0 + d * (Λ * m) := by
+            rw [hAeq]; exact hLnb
+          simp_rw [compensatedTest_sub_eq_mpFunctional' hLnm' hLnb'] at h0
+          rw [hAeq] at h0
+          exact h0
+        set cn : Vec d → Vec d := fun z i => bs n z i - g k z i with hcn
+        have hcnm : Measurable cn := measurable_pi_iff.mpr fun i =>
+          ((measurable_pi_apply i).comp (hbs n)).sub (hgc k i).measurable
+        have hcnb : ∀ y i, |cn y i| ≤ 2 * Λ := fun y i =>
+          (abs_sub _ _).trans (by linarith [hbsb n y i, hgb k y i])
+        have hpw : ∀ η, Φ η = H η * mpFunctional f (fun y => L0 y + driftPart (bs n) f y) s t η +
+            H η * ∫ u in (s : ℝ)..(t : ℝ), driftPart cn f (η u.toNNReal) := by
+          intro η
+          rw [mpWeighted_apply, ← mul_add]
+          congr 1
+          have e1 := mpFunctional_sub_mpFunctional (f := f) hGkm hLnm hGkb hLnb s t η
+          have e2 : (∫ u in (s : ℝ)..(t : ℝ), ((L0 (η u.toNNReal) +
+              driftPart (bs n) f (η u.toNNReal)) - (L0 (η u.toNNReal) +
+              driftPart (g k) f (η u.toNNReal)))) =
+              ∫ u in (s : ℝ)..(t : ℝ), driftPart cn f (η u.toNNReal) :=
+            intervalIntegral.integral_congr fun u _ => by
+              rw [show ∀ a b c : ℝ, (a + b) - (a + c) = b - c from fun a b c => by ring,
+                driftPart_sub]
+          rw [e2] at e1
+          linarith
+        have hint1 := integrable_mul_mpFunctional (Q := (Pn n : Measure (Path d)))
+          hf.continuous hfb hLnm hLnb hst H
+        have hint2 := integrable_mul_timeIntegral (Q := (Pn n : Measure (Path d)))
+          (measurable_driftPart hcnm hm) (abs_driftPart_le hcnb hm) hst H
+        have heqn : ∫ η, Φ η ∂(Pn n : Measure (Path d)) = ∫ η, H η *
+            (∫ u in (s : ℝ)..(t : ℝ), driftPart cn f (η u.toNNReal)) ∂(Pn n : Measure (Path d)) := by
+          simp_rw [hpw]
+          rw [integral_add hint1 hint2, hMP, zero_add]
+        rw [heqn]
+        refine (abs_integral_mul_timeIntegral_driftPart_le hlam hp1 hC0 (hKR n) hcnm hcnb hm hR
+          H hst).trans ?_
+        have htri : ∑ i, (eLpNorm (fun y => cn y i) p
+            (volume.restrict (closedBall 0 R))).toReal ≤ δn n + ε k := by
+          rw [hδdef, hεdef, ← Finset.sum_add_distrib]
+          refine Finset.sum_le_sum fun i _ => ?_
+          have hm1 : Measurable fun y => bs n y i - b y i :=
+            ((measurable_pi_apply i).comp (hbs n)).sub (hbi i)
+          have hm2 : Measurable fun y => b y i - g k y i := (hbi i).sub (hgc k i).measurable
+          have hfin1 := hfinite _ hm1 (2 * Λ) fun y =>
+            (abs_sub _ _).trans (by linarith [hbsb n y i, hbb y i])
+          have hfin2 := hfinite _ hm2 (2 * Λ) fun y =>
+            (abs_sub _ _).trans (by linarith [hbb y i, hgb k y i])
+          have heq : (fun y => cn y i) =
+              (fun y => bs n y i - b y i) + (fun y => b y i - g k y i) := by
+            funext y
+            simp only [hcn, Pi.add_apply]
+            ring
+          rw [heq]
+          exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hfin1, hfin2⟩)
+            (eLpNorm_add_le hp1)).trans (ENNReal.toReal_add hfin1 hfin2).le
+        calc ‖H‖ * (Real.exp (lam * t) * (C * (m * ∑ i, (eLpNorm (fun y => cn y i) p
+              (volume.restrict (closedBall 0 R))).toReal)))
+            = K * ∑ i, (eLpNorm (fun y => cn y i) p
+              (volume.restrict (closedBall 0 R))).toReal := by rw [hKdef]; ring
+          _ ≤ K * (δn n + ε k) := mul_le_mul_of_nonneg_left htri hK0
+      -- at the cluster point
+      have h2 : |∫ η, Φ η ∂(P : Measure (Path d))| ≤ K * ε k := by
+        refine le_of_forall_pos_le_add fun δ hδ => ?_
+        have hev : ∀ᶠ n in atTop, K * δn n ≤ δ := by
+          have h := hδlim.const_mul K
+          rw [mul_zero] at h
+          exact h.eventually (Iic_mem_nhds hδ)
+        refine abs_integral_le_of_mapClusterPt hP Φ ((h1.and hev).mono fun n hn => ?_)
+        rw [mul_add] at hn
+        linarith [hn.1, hn.2]
+      set c' : Vec d → Vec d := fun z i => b z i - g k z i with hc'
+      have hc'm : Measurable c' := measurable_pi_iff.mpr fun i =>
+        (hbi i).sub (hgc k i).measurable
+      have hc'b : ∀ y i, |c' y i| ≤ 2 * Λ := fun y i =>
+        (abs_sub _ _).trans (by linarith [hbb y i, hgb k y i])
+      have hpw' : ∀ η, H η * mpFunctional f (External.Draft.svGenerator A b f) s t η =
+          Φ η - H η * ∫ u in (s : ℝ)..(t : ℝ), driftPart c' f (η u.toNNReal) := by
+        intro η
+        rw [mpWeighted_apply, ← mul_sub]
+        congr 1
+        have e1 := mpFunctional_sub_mpFunctional (f := f) hGkm hLm hGkb hLb s t η
+        have e2 : (∫ u in (s : ℝ)..(t : ℝ), (External.Draft.svGenerator A b f (η u.toNNReal) -
+            (L0 (η u.toNNReal) + driftPart (g k) f (η u.toNNReal)))) =
+            ∫ u in (s : ℝ)..(t : ℝ), driftPart c' f (η u.toNNReal) :=
+          intervalIntegral.integral_congr fun u _ => by
+            rw [svGenerator_eq_add_driftPart,
+              show ∀ a b c : ℝ, (a + b) - (a + c) = b - c from fun a b c => by ring,
+              driftPart_sub]
+        rw [e2] at e1
+        linarith
+      have hintP2 := integrable_mul_timeIntegral (Q := (P : Measure (Path d)))
+        (measurable_driftPart hc'm hm) (abs_driftPart_le hc'b hm) hst H
+      have heqP : ∫ η, H η * mpFunctional f (External.Draft.svGenerator A b f) s t η
+          ∂(P : Measure (Path d)) = ∫ η, Φ η ∂(P : Measure (Path d)) - ∫ η, H η *
+            (∫ u in (s : ℝ)..(t : ℝ), driftPart c' f (η u.toNNReal)) ∂(P : Measure (Path d)) := by
+        simp_rw [hpw']
+        exact integral_sub (Φ.integrable _) hintP2
+      have h3 := abs_integral_mul_timeIntegral_driftPart_le hlam hp1 hC0 hKP hc'm hc'b hm hR H hst
+      have h3' : ‖H‖ * (Real.exp (lam * t) * (C * (m * ∑ i, (eLpNorm (fun y => c' y i) p
+          (volume.restrict (closedBall 0 R))).toReal))) = K * ε k := by
+        rw [hKdef, hεdef]; ring
+      rw [heqP]
+      calc _ ≤ |∫ η, Φ η ∂(P : Measure (Path d))| + |∫ η, H η *
+            (∫ u in (s : ℝ)..(t : ℝ), driftPart c' f (η u.toNNReal)) ∂(P : Measure (Path d))| :=
+            abs_sub _ _
+        _ ≤ K * ε k + K * ε k := add_le_add h2 (h3.trans_eq h3')
+        _ = 2 * (K * ε k) := by ring
+    by_contra hne
+    set X := |∫ η, H η * mpFunctional f (External.Draft.svGenerator A b f) s t η
+      ∂(P : Measure (Path d))| with hX
+    have hXpos : 0 < X := abs_pos.mpr hne
+    obtain ⟨k, hk⟩ := hεlim (X / (4 * (K + 1))) (by positivity)
+    have hk' : ε k * (4 * (K + 1)) ≤ X := (le_div_iff₀ (by positivity)).mp hk
+    have hkey := key k
+    have hKe : 0 ≤ K * ε k := mul_nonneg hK0 (hε0 k)
+    nlinarith
+
 end EinsteinFull.StroockVaradhan
