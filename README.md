@@ -281,7 +281,7 @@ statement is formed from the exponents of Theorem C, not from those of AKM, Chap
 
 ## Size
 
-The library contains 3,278 Lean files with 793,382 physical lines, on top of mathlib and the
+The library contains 3,278 Lean files with 793,343 physical lines, on top of mathlib and the
 libraries above. The comparator sources are counted separately.
 
 ## Building

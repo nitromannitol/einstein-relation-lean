@@ -6,7 +6,7 @@ D1: the smooth-scope pathwise node.
 
 The statement quantifies over every solution of the literal `fderiv`-flux martingale problem. The paper
 assumes smooth coefficients, and the statement carries the hypothesis `HasSmoothBounds D Q`. It follows from
-the admitted Bass well-posedness axiom through `foundation_textbook_well_posed`.
+the Bass well-posedness theorem (proved in `EinsteinFull/StroockVaradhan/`) through `foundation_textbook_well_posed`.
 -/
 
 namespace EinsteinFull.Blueprint

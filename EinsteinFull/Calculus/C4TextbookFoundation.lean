@@ -3,7 +3,7 @@ import EinsteinFull.External.BassContinuousElliptic
 /-!
 # Textbook martingale-problem well-posedness on the frozen path space
 
-Transport the admitted Bass theorem through completion and the measurable path
+Transport the Bass well-posedness theorem through completion and the measurable path
 equivalence, preserving existence and uniqueness for the same coefficients.
 -/
 

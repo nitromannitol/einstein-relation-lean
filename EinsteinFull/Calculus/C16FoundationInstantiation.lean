@@ -8,7 +8,7 @@ import EinsteinFull.Calculus.C21OccupationUniformIntegrability
 # Instantiating the announced diffusion foundation for the actual reduced coefficient
 
 The coefficient and drift hypotheses are proved in `S4ReducedCoefficientSupport`.
-The admitted textbook foundation now supplies well-posedness directly.
+The textbook foundation (the Bass well-posedness theorem) supplies well-posedness directly.
 This gives the textbook operator; transferring to the divergence-form reduced generator
 still requires occupation control of the exceptional set of spatial derivatives.
 -/
