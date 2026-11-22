@@ -44,7 +44,10 @@ sources:
     relationship: "assumes"
     note: >-
       Grundlehren 352, Springer, 2019. Seven of its results are literature inputs (see README);
-      Proposition 5.14 (existence of scalar white noise) is proved. Lemma 3.17 (the oscillation part
+      of Theorem 4.1 only the bound (4.2) on the Gaussian average of the corrector gradient, with
+      s = 1, is assumed, and the energy bound (4.4), which as printed fails for a planar law of unit
+      range of dependence, is not assumed (see CORRESPONDENCE.md). Proposition 5.14 (existence of
+      scalar white noise) is proved. Lemma 3.17 (the oscillation part
       of (3.85), and (3.86)) for source correctors, with Lemma 6.1 and the bound (6.13) of
       Proposition 6.2 for the flux corrector, is proved:
       EinsteinFull.External.akm_sublinear_correctors is a theorem, proved by

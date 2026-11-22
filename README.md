@@ -129,7 +129,7 @@ Each numbered result is stated, with its paper label and number, in its own file
 
 | Lean name | Statement | Source | Results that use it |
 | --- | --- | --- | --- |
-| `akm_averaged_corrector` | Gaussian averages of the corrector gradient, flux and energy density | AKM, Theorem 4.1 | 5 |
+| `akm_averaged_corrector` | Gaussian average of the corrector gradient, with stochastic exponent `s = 1` | AKM, Theorem 4.1, (4.2) | 5 |
 | `akm_block_boundary` | boundary estimate of the localized block energies | AKM, Lemma 5.29 | 5 |
 | `akm_block_change` | change of the localized block energies | AKM, Lemma 5.29 | 5 |
 | `akm_block_clt` | central limit estimate of the localized block energies | AKM, Lemma 5.29 | 5 |
@@ -150,7 +150,10 @@ white-noise existence (AKM, Proposition 5.14) is proved in
 `EinsteinFull.WhiteNoise.akmWhiteNoiseExistence`.
 
 The precise Lean statement of each input is in `EinsteinFull/External/`, with the pinpoint
-references in its docstring.
+references in its docstring. Of AKM Theorem 4.1, only the bound (4.2) on the Gaussian average of the
+corrector gradient, with `s = 1`, is assumed. The energy bound (4.4) is not assumed: as printed, with
+its constant chosen before the law, it fails for a planar law of unit range of dependence (see
+[`CORRESPONDENCE.md`](CORRESPONDENCE.md)).
 
 The invariance principle of DFGW, Theorem 2.2 with Remarks 1 and 3, on the space of continuous
 trajectories as stated in `EinsteinFull/External/Draft/DFGWInvarianceV2.lean`, is proved:
@@ -343,6 +346,7 @@ vendor/EinsteinRelation/        the blueprint library: environments, diffusions,
 EinsteinFullAudit/              the axiom report and the mathlib-only comparator pairs, with their
                                 vocabulary
 paper/                          the paper: source, bibliography, figure, PDF
+CORRESPONDENCE.md               where a literature input departs from its printed source
 scripts/                        axiom check and comparator runner
 .github/workflows/              build and comparator workflows of both versions
 first-version/                  the first version: a separate Lake project (Lean v4.26.0)

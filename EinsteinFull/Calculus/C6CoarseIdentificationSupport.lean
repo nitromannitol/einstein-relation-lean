@@ -1573,8 +1573,7 @@ theorem coarseActual_L4_estimates (d : ℕ) (hd : 2 ≤ d) (L : ℝ) (hL : 1 ≤
   obtain ⟨C, hC, hs⟩ := coarseSource_L4_estimates d hd (AKMUpperEllipticity L) hK
   refine ⟨C, hC, ?_⟩
   intro r₀ Q z r hr
-  obtain ⟨_, _, hex⟩ := External.akm_averaged_corrector.1 d hd
-    (AKMUpperEllipticity L) 1 hK (by norm_num) (by norm_num)
+  obtain ⟨_, _, hex⟩ := External.akm_averaged_corrector d hd (AKMUpperEllipticity L) hK
   obtain ⟨S, _⟩ := hex (actualCoefficientLaw Q) (lawHypotheses_actualCoefficientLaw Q)
   let : Fact (2 ≤ d) := ⟨hd⟩
   simpa only [coarseSource_homogenized_eq Q S] using
@@ -1816,18 +1815,17 @@ theorem coarseSource_gradientAverage_L4 (d : ℕ) (hd : 2 ≤ d)
         Real.sqrt (Real.sqrt (∫ a, (euclideanNorm
           (∫ y, heatKernel z r y • (S.corrector e).grad a y)) ^ 4 ∂P)) ≤
             C * r ^ (-(d : ℝ) / 2) := by
-  obtain ⟨C₀, hC₀, hs⟩ := External.akm_averaged_corrector.1 d hd K 1 hK
-    (by norm_num) (by norm_num)
+  obtain ⟨C₀, hC₀, hs⟩ := External.akm_averaged_corrector d hd K hK
   let b := Real.sqrt (Real.sqrt (2 * (4 / (1 : ℝ)) ^ (4 / (1 : ℝ))))
   refine ⟨(b + 1) * C₀, mul_pos (by positivity) hC₀, ?_⟩
   intro P hP
   obtain ⟨S, hS⟩ := hs P hP
   refine ⟨S, ?_⟩
   intro e he z r hr
-  obtain ⟨hI, hg, _⟩ := hS e he z r hr
+  obtain ⟨hI, hg⟩ := hS e he z r hr
   obtain ⟨hm, hn⟩ := coarseNonnegative_osBound_L4
     (fun a => Real.sqrt_nonneg _) hg
-  refine ⟨hI.mono fun a ha => ha.1, hm, ?_⟩
+  refine ⟨hI, hm, ?_⟩
   calc
     _ ≤ b * (C₀ * r ^ (-(d : ℝ) / 2)) := hn
     _ ≤ ((b + 1) * C₀) * r ^ (-(d : ℝ) / 2) := by
