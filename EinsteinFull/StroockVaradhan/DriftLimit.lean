@@ -777,6 +777,49 @@ theorem solvesMPLaw_of_mapClusterPt_drift {A : Vec d → Mat d} (hA : Continuous
     have hKe : 0 ≤ K * ε k := mul_nonneg hK0 (hε0 k)
     nlinarith
 
+/-- Occupation bounds holding eventually along a sequence pass to weak cluster points. -/
+theorem abs_occ_le_of_mapClusterPt' {lam : ℝ} (hlam : 0 < lam) {F : Vec d → ℝ}
+    (hF : Continuous F) {C : ℝ} (hC : ∀ y, |F y| ≤ C) {P : ProbabilityMeasure (Path d)}
+    {Pn : ℕ → ProbabilityMeasure (Path d)} (hP : MapClusterPt P atTop Pn) {c : ℝ}
+    (hn : ∀ᶠ n in atTop, |occ (Pn n : Measure (Path d)) lam F| ≤ c) :
+    |occ (P : Measure (Path d)) lam F| ≤ c := by
+  let Φ : Path d →ᵇ ℝ := BoundedContinuousFunction.mkOfBound
+    ⟨occFun lam F, continuous_occFun hlam hF hC⟩ (2 * (C / lam)) (fun γ ζ => by
+      simp only [ContinuousMap.coe_mk, Real.dist_eq]
+      have h1 := abs_occFun_le hlam hC γ
+      have h2 := abs_occFun_le hlam hC ζ
+      exact (abs_sub _ _).trans (by linarith))
+  have hΦ : ∀ γ, Φ γ = occFun lam F γ := fun γ => rfl
+  have h := abs_integral_le_of_mapClusterPt hP Φ (c := c) (hn.mono fun n hn' => by
+    simp_rw [hΦ]
+    rw [← occ_eq_integral_occFun hlam hF hC]
+    exact hn')
+  simp_rw [hΦ] at h
+  rw [occ_eq_integral_occFun hlam hF hC]
+  exact h
+
+/-- Krylov bounds on functions vanishing outside a ball, holding eventually along a sequence,
+pass to weak cluster points. -/
+theorem abs_occ_le_of_mapClusterPt_ball' {lam : ℝ} (hlam : 0 < lam) {p : ℝ≥0∞} (hp1 : 1 ≤ p)
+    (hptop : p ≠ ∞) {Pn : ℕ → ProbabilityMeasure (Path d)} {P : ProbabilityMeasure (Path d)}
+    (hP : MapClusterPt P atTop Pn) {R C : ℝ} (hC : 0 ≤ C)
+    (hK : ∀ᶠ n in atTop, ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
+      (∀ y, R + 1 < ‖y‖ → F y = 0) →
+        |occ (Pn n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal)
+    {F : Vec d → ℝ} (hF : Measurable F) {B : ℝ} (hB : ∀ y, |F y| ≤ B)
+    (hFR : ∀ y, R < ‖y‖ → F y = 0) :
+    |occ (P : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal := by
+  refine abs_occ_le_of_continuous_bound_ball hlam _ hp1 hptop hC (lt_add_one R)
+    (fun G hG hGR => ?_) hF hB hFR
+  have hGc : HasCompactSupport G :=
+    HasCompactSupport.intro (isCompact_closedBall (0 : Vec d) (R + 1)) fun y hy => hGR y (by
+      rw [mem_closedBall, dist_zero_right] at hy
+      exact (not_le.mp hy).le)
+  obtain ⟨BG, hBG⟩ := hG.bounded_above_of_compact_support hGc
+  have hBG' : ∀ y, |G y| ≤ BG := fun y => by simpa only [Real.norm_eq_abs] using hBG y
+  exact abs_occ_le_of_mapClusterPt' hlam hG hBG' hP (hK.mono fun n hn =>
+    hn G hG.measurable ⟨BG, hBG'⟩ fun y hy => hGR y hy.le)
+
 /-- Weak cluster points of solutions of martingale problems whose drifts converge in `Lᵖ` on
 balls solve the limiting martingale problem, under Krylov bounds on each ball uniform along the
 sequence, with a discount rate that may depend on the ball. -/
@@ -784,13 +827,14 @@ theorem solvesMPLaw_of_mapClusterPt_drift_local {A : Vec d → Mat d} (hA : Cont
     {As : ℕ → Vec d → Mat d} (hAs : ∀ R : ℝ, ∀ᶠ n in atTop, ∀ y, ‖y‖ ≤ R → As n y = A y)
     {b : Vec d → Vec d} (hb : Measurable b) {bs : ℕ → Vec d → Vec d}
     (hbs : ∀ n, Measurable (bs n)) {Λ : ℝ} (hbb : ∀ y i, |b y i| ≤ Λ)
-    (hbsb : ∀ n y i, |bs n y i| ≤ Λ) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hptop : p ≠ ∞)
-    (hlim : ∀ R : ℝ, ∀ i, Tendsto (fun n => eLpNorm (fun y => bs n y i - b y i) p
-      (volume.restrict (closedBall 0 R))) atTop (𝓝 0))
+    (hbsb : ∀ n y i, |bs n y i| ≤ Λ)
+    (hlim : ∀ p : ℝ≥0∞, 1 ≤ p → p ≠ ∞ → ∀ R : ℝ, ∀ i, Tendsto (fun n =>
+      eLpNorm (fun y => bs n y i - b y i) p (volume.restrict (closedBall 0 R))) atTop (𝓝 0))
     {Pn : ℕ → ProbabilityMeasure (Path d)}
-    (hK : ∀ R : ℝ, ∃ lam : ℝ, 0 < lam ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ n, ∀ F : Vec d → ℝ, Measurable F →
-      (∃ B, ∀ y, |F y| ≤ B) → (∀ y, R < ‖y‖ → F y = 0) →
-        |occ (Pn n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal)
+    (hK : ∀ R : ℝ, ∃ lam : ℝ, 0 < lam ∧ ∃ p : ℝ≥0∞, 1 ≤ p ∧ p ≠ ∞ ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ᶠ n in atTop, ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
+        (∀ y, R < ‖y‖ → F y = 0) →
+          |occ (Pn n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal)
     {xs : ℕ → Vec d} {x : Vec d} (hx : Tendsto xs atTop (𝓝 x))
     (hPn : ∀ n, SolvesMPLaw (External.Draft.svGenerator (As n) (bs n))
       (Measure.dirac (xs n)) (Pn n : Measure (Path d)))
@@ -833,15 +877,15 @@ theorem solvesMPLaw_of_mapClusterPt_drift_local {A : Vec d → Mat d} (hA : Cont
     have hfb : ∀ y, |f y| ≤ m := hm.abs_le
     obtain ⟨R, hR⟩ : ∃ R : ℝ, tsupport f ⊆ closedBall 0 R :=
       hc.isCompact.isBounded.subset_closedBall 0
-    obtain ⟨lam, hlam, C, hC0, hKn⟩ := hK (R + 1)
-    have hKR : ∀ n, ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
+    obtain ⟨lam, hlam, p, hp1, hptop, C, hC0, hKn⟩ := hK (R + 1)
+    have hKR : ∀ᶠ n in atTop, ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
         (∀ y, R < ‖y‖ → F y = 0) →
           |occ (Pn n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal :=
-      fun n F hF hFb hFR => hKn n F hF hFb fun y hy => hFR y (by linarith)
+      hKn.mono fun n hn F hF hFb hFR => hn F hF hFb fun y hy => hFR y (by linarith)
     have hKP : ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
         (∀ y, R < ‖y‖ → F y = 0) →
           |occ (P : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal :=
-      fun F hF ⟨_, hB⟩ hFR => abs_occ_le_of_mapClusterPt_ball hlam hp1 hptop hP hC0 hKn hF hB hFR
+      fun F hF ⟨_, hB⟩ hFR => abs_occ_le_of_mapClusterPt_ball' hlam hp1 hptop hP hC0 hKn hF hB hFR
     -- the second-order part
     set L0 := External.Draft.svGenerator A 0 f with hL0
     have hL0c : Continuous L0 := continuous_svGenerator_zero hA hm
@@ -905,7 +949,7 @@ theorem solvesMPLaw_of_mapClusterPt_drift_local {A : Vec d → Mat d} (hA : Cont
       with hδdef
     have hδlim : Tendsto δn atTop (𝓝 0) := by
       have h := tendsto_finsetSum (Finset.univ : Finset (Fin d)) fun i _ =>
-        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hlim R i)
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (hlim p hp1 hptop R i)
       simp only [ENNReal.toReal_zero, Finset.sum_const_zero, Function.comp_apply] at h
       exact h
     -- the limiting generator
@@ -931,7 +975,7 @@ theorem solvesMPLaw_of_mapClusterPt_drift_local {A : Vec d → Mat d} (hA : Cont
       let Φ := mpWeighted hf.continuous hGkc hfb hGkb hst H
       -- along the sequence
       have h1 : ∀ᶠ n in atTop, |∫ η, Φ η ∂(Pn n : Measure (Path d))| ≤ K * (δn n + ε k) := by
-        filter_upwards [hAs R] with n hn
+        filter_upwards [hAs R, hKR] with n hn hKRn
         have hAeq : External.Draft.svGenerator (As n) (bs n) f =
             fun y => L0 y + driftPart (bs n) f y := by
           rw [svGenerator_congr_tsupport (bs n) (fun y hy => hn y (by
@@ -986,7 +1030,7 @@ theorem solvesMPLaw_of_mapClusterPt_drift_local {A : Vec d → Mat d} (hA : Cont
           simp_rw [hpw]
           rw [integral_add hint1 hint2, hMP, zero_add]
         rw [heqn]
-        refine (abs_integral_mul_timeIntegral_driftPart_le hlam hp1 hC0 (hKR n) hcnm hcnb hm hR
+        refine (abs_integral_mul_timeIntegral_driftPart_le hlam hp1 hC0 hKRn hcnm hcnb hm hR
           H hst).trans ?_
         have htri : ∑ i, (eLpNorm (fun y => cn y i) p
             (volume.restrict (closedBall 0 R))).toReal ≤ δn n + ε k := by
