@@ -358,4 +358,93 @@ theorem exists_krylov_on_ball {a : Vec d → Mat d} (ha : Continuous a) {Ma Λ :
           (eLpNorm F p volume).toReal := Finset.sum_le_sum hnear
     _ = C * (eLpNorm F p volume).toReal := by rw [hCdef, Finset.sum_mul]
 
+/-! ### Existence -/
+
+/-- **Existence** for continuous elliptic diffusion matrices and bounded measurable drifts. -/
+theorem exists_solvesMPLaw_elliptic (hd : 0 < d) {a : Vec d → Mat d} (ha : Continuous a)
+    (hsym : ∀ y, (a y).transpose = a y)
+    (hpos : ∀ y (ξ : Vec d), ξ ≠ 0 → 0 < dot ξ ((a y).mulVec ξ)) {Ma : ℝ}
+    (haM : ∀ y i j, |a y i j| ≤ Ma) {b : Vec d → Vec d} (hb : Measurable b) {Λ : ℝ}
+    (hbb : ∀ y i, |b y i| ≤ Λ) (x : Vec d) :
+    ∃ P : Measure (Path d),
+      SolvesMPLaw (External.Draft.svGenerator a b) (Measure.dirac x) P := by
+  set Λ' := max Λ 0 with hΛ'def
+  have hΛ' : 0 ≤ Λ' := le_max_right _ _
+  have hbb' : ∀ y i, |b y i| ≤ Λ' := fun y i => (hbb y i).trans (le_max_left _ _)
+  have hpsd : ∀ y, 0 ≤ a y := fun y => nonneg_of_quadratic (hsym y) fun ξ => by
+    by_cases hξ : ξ = 0
+    · subst hξ
+      simp [dot]
+    · exact (hpos y ξ hξ).le
+  obtain ⟨c, r, hr, hcov, hdata⟩ := exists_local_balls hd ha hsym hpos hΛ'
+  choose lamj hlamj pj hpj hptopj Cj hCj Cmj hCmj hwpj using hdata
+  obtain ⟨bs, hbsu, hbsb, hlim⟩ := exists_uniformContinuous_drift_approx_all hb hbb'
+  have hbsm : ∀ n, Measurable (bs n) := fun n =>
+    measurable_pi_iff.mpr fun i => (hbsu n i).continuous.measurable
+  -- the approximating diffusion matrices
+  set an : ℕ → Vec d → Mat d := fun n y => a (clampCube 0 n y) with handef
+  have hanc : ∀ n, Continuous (an n) := fun n => ha.comp (continuous_clampCube 0 n)
+  have hanpsd : ∀ n y, 0 ≤ an n y := fun n y => hpsd _
+  have hanu : ∀ n i j, UniformContinuous fun y => an n y i j := fun n =>
+    uniformContinuous_comp_clampCube ha 0 (Nat.cast_nonneg n)
+  have hagr : ∀ R : ℝ, ∀ᶠ n : ℕ in atTop, ∀ y, ‖y‖ ≤ R → an n y = a y := by
+    intro R
+    filter_upwards [eventually_ge_atTop ⌈R⌉₊] with n hn y hy
+    have hmem : y ∈ closedBall (0 : Vec d) n := by
+      rw [mem_closedBall, dist_zero_right]
+      exact hy.trans ((Nat.le_ceil R).trans (by exact_mod_cast hn))
+    simp only [handef, clampCube_of_mem hmem]
+  set σn : ℕ → Vec d → Mat d := fun n => sqrtCoef (an n) with hσndef
+  have hσA : ∀ n y, σn n y * (σn n y).transpose = an n y := fun n =>
+    sqrtCoef_mul_transpose (hanpsd n)
+  have hσm : ∀ n, Measurable (σn n) := fun n => measurable_sqrtCoef (hanc n) (hanpsd n)
+  have hσb : ∀ n y i j, |σn n y i j| ≤ Real.sqrt Ma := fun n =>
+    abs_sqrtCoef_le (hanpsd n) fun y i => (le_abs_self _).trans (haM _ i i)
+  have hgen : ∀ n (β : Vec d → Vec d),
+      External.Draft.svGenerator (fun y => σn n y * (σn n y).transpose) β =
+        External.Draft.svGenerator (an n) β := fun n β => by
+    simp_rw [hσA]
+  have hσu : ∀ n i j, UniformContinuous fun y => (σn n y * (σn n y).transpose) i j :=
+    fun n i j => by
+      simp_rw [hσA]
+      exact hanu n i j
+  have hex := fun n => exists_solvesMPLaw_dirac_bounds (hσm n) (hbsm n) (Real.sqrt_nonneg _)
+    (hσb n) (hbsb n) (hσu n) (hbsu n) x
+  choose Q hQ hQb using hex
+  have hQ' : ∀ n, SolvesMPLaw (External.Draft.svGenerator (an n) (bs n)) (Measure.dirac x)
+      (Q n) := fun n => by rw [← hgen]; exact hQ n
+  let Qp : ℕ → ProbabilityMeasure (Path d) := fun n => ⟨Q n, (hQ n).1⟩
+  have hstart : ∀ μ ∈ Set.range fun n => ((Qp n : ProbabilityMeasure (Path d)) :
+      Measure (Path d)), μ {η : Path d | η 0 ∉ ({x} : Set (Vec d))} = 0 := by
+    rintro _ ⟨n, rfl⟩
+    refine measure_mono_null (fun η hη => ?_) (measure_start_ne_eq_zero (hQ n))
+    simp only [mem_ofPred_eq, mem_singleton_iff] at hη ⊢
+    exact hη
+  have hT : IsTightMeasureSet (Set.range fun n => ((Qp n : ProbabilityMeasure (Path d)) :
+      Measure (Path d))) :=
+    isTightMeasureSet_of_stopped_bounds x hstart
+      (fun T => stoppedMomentConst d (Real.sqrt Ma) Λ' T)
+      (fun T => stoppedMomentConst_nonneg _ _ _ T) (by
+        rintro _ ⟨n, rfl⟩ T a' c'
+        exact hQb n T a' c')
+  obtain ⟨P, hP⟩ := exists_mapClusterPt_of_isTight hT
+  have hK : ∀ R : ℝ, ∃ lam : ℝ, 0 < lam ∧ ∃ p : ℝ≥0∞, 1 ≤ p ∧ p ≠ ∞ ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ᶠ n in atTop, ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) →
+        (∀ y, R < ‖y‖ → F y = 0) →
+          |occ (Qp n : Measure (Path d)) lam F| ≤ C * (eLpNorm F p volume).toReal := by
+    intro R
+    obtain ⟨lam, hlam, p, hp1, hptop, C, hC0, R', hball⟩ := exists_krylov_on_ball ha haM hr
+      hcov hlamj hpj hptopj hCj hCmj hwpj R
+    refine ⟨lam, hlam, p, hp1, hptop, C, hC0, ?_⟩
+    filter_upwards [hagr R'] with n hn
+    intro F hF hFb hFR
+    have hbdd : BddCoef (an n) (bs n) (max Ma Λ') :=
+      ⟨fun i k => ((continuous_apply k).comp ((continuous_apply i).comp (hanc n))).measurable,
+        fun i => (measurable_pi_apply i).comp (hbsm n),
+        fun y i k => (haM _ i k).trans (le_max_left _ _),
+        fun y i => (hbsb n y i).trans (le_max_right _ _)⟩
+    exact hball hbdd hn (hbsm n) (hbsb n) (hQ' n) F hF hFb hFR
+  exact ⟨P, solvesMPLaw_of_mapClusterPt_drift_local ha hagr hb hbsm hbb' hbsb hlim hK
+    (xs := fun _ => x) tendsto_const_nhds hQ' hP⟩
+
 end EinsteinFull.StroockVaradhan
