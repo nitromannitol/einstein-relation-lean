@@ -12,7 +12,7 @@ Large-Scale Regularity*, Grundlehren 352, Springer, 2019, Theorem 4.1, p. 124.
 **The input.** `EinsteinFull.External.akm_averaged_corrector` has the statement
 `EinsteinFull.External.Draft.akmAveragedCorrectorStmt`, the bound (4.2) of Theorem 4.1 with the
 stochastic exponent `s = 1`: for `d ≥ 2` and `K > 1` there is a constant `C`, chosen before the law,
-such that every law satisfying (0.10)–(0.11) has source correctors `φ_e` and a homogenized matrix
+such that every law satisfying (0.10)–(0.11) (with independence assumed at separations greater than `1`, where AKM's (0.11) has `≥ 1`; the bound still follows from AKM, by the dilation `x ↦ 2x` for `r ≥ 2` and the unit-scale gradient bounds for `1 ≤ r < 2`) has source correctors `φ_e` and a homogenized matrix
 (characterized by the Dirichlet-energy limit of Definition 1.2 and (1.22)) with `Φ_{z,r} ∇φ_e`
 integrable almost surely and `|∫ Φ_{z,r} ∇φ_e| ≤ O_1(C r^{-d/2})` for every `|e| < 1`, `z ∈ ℝ^d` and
 `r ≥ 1`. This is the part of the theorem that the proofs use. Up to the names of the objects, whose
@@ -36,3 +36,8 @@ exterior configurations, the energy of `e · x + φ_e` on the unit disk is at le
 the deviation of the Gaussian energy average from `e · ā e / 2` exceeds `c R^{3/2}` with at least
 this probability, while (4.4) with `s = 3/2` bounds it by `2 exp(-(c/C)^{3/2} R^{9/4})`. The same
 law contradicts (4.4) as printed, whose constant `C(s, d, Λ)` also precedes the law.
+
+**The paper.** The paper (`paper/main.tex`, Section of the proof of the coarse estimates, the sentence citing
+"the energy estimate of [AKM (4.4)]" for fixed-scale moment bounds) still cites (4.4) at that step. The moment
+bounds used there are true, but the Lean proof does not obtain them from (4.4): it uses only the gradient bound (4.2)
+at `s = 1` stated above. The paper text is left as the authors wrote it.
