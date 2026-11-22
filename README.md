@@ -226,7 +226,7 @@ continuous case to a measurable drift by the Cameron–Martin–Girsanov formula
 the drift is approximated by uniformly continuous drifts, and the limit is controlled by Krylov's
 estimate, proved near the identity from the same resolvent bounds and localized to every ball by
 splitting the discounted occupation at the hitting time of a half ball and the exit time of the
-ball.
+ball. The departure is recorded in [`CORRESPONDENCE.md`](CORRESPONDENCE.md).
 
 The sublinearity of the correctors, AKM Lemma 3.17 (the oscillation part of (3.85), and (3.86)) for
 source correctors, with the existence of the flux corrector (Lemma 6.1) and the oscillation bound

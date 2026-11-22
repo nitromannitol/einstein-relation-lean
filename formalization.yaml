@@ -108,7 +108,7 @@ sources:
       EinsteinFull/StroockVaradhan/EllipticWellPosed.lean, following Stroock and Varadhan,
       Multidimensional Diffusion Processes, Chapters 6 and 7 (perturbation near a constant matrix,
       localization, existence from Euler schemes). For the measurable drift the proof uses Krylov's
-      estimate, localized to balls, in place of the Cameron-Martin-Girsanov formula (see README).
+      estimate, localized to balls, in place of the Cameron-Martin-Girsanov formula (see README and CORRESPONDENCE.md).
 
 related_formalizations:
   - id: "https://github.com/nitromannitol/subdiffusive-process"

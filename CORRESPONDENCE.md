@@ -41,3 +41,35 @@ law contradicts (4.4) as printed, whose constant `C(s, d, Λ)` also precedes the
 "the energy estimate of [AKM (4.4)]" for fixed-scale moment bounds) still cites (4.4) at that step. The moment
 bounds used there are true, but the Lean proof does not obtain them from (4.4): it uses only the gradient bound (4.2)
 at `s = 1` stated above. The paper text is left as the authors wrote it.
+
+## Bass Chapter VI, Theorem 4.3: `bass_continuous_elliptic_well_posed`
+
+Source: R. F. Bass, *Diffusions and Elliptic Operators*, Springer, 1997, Chapter VI, Theorem 4.3,
+which rests on D. W. Stroock and S. R. S. Varadhan, *Multidimensional Diffusion Processes*,
+Springer, 1979, Chapters 6 and 7.
+
+**The statement proved.** `EinsteinFull.External.bass_continuous_elliptic_well_posed` is a theorem.
+Its statement is the former axiom, unchanged: for `d ≥ 1`, a continuous symmetric diffusion matrix
+`a` with `Λ₁ |ξ|² ≤ ξ · a(x) ξ ≤ Λ₁⁻¹ |ξ|²` and a measurable drift `b` with `|b_i| ≤ Λ₂`, for every
+starting point `x` there is exactly one law on the completed canonical path space that solves the
+martingale problem for `a` and `b` started at `x`. The proof is
+`EinsteinFull.StroockVaradhan.existsUnique_solvesMartingaleProblem_elliptic` in
+`EinsteinFull/StroockVaradhan/EllipticWellPosed.lean`, transferred to the completed path space by
+the path equivalence of `EinsteinFull/Calculus/C8BassFiltrationCompletion.lean`.
+
+**Route.** No stochastic integral is used. Solutions are determined by their one-dimensional
+marginals (Stroock and Varadhan, Theorem 6.2.3). Uniqueness for a matrix close to a constant positive
+definite matrix is the perturbation argument of Section 7.1, with the Calderón–Zygmund estimate for
+the resolvent of the Laplacian. It is localized as in Theorem 6.6.1, by concatenation (Theorem 6.1.2)
+and restart at stopping times (Theorem 6.1.3) along exit times from a countable cover by small balls.
+Existence is a weak limit of Euler schemes, tight by Kolmogorov's criterion.
+
+**Departure from the source.** For a measurable drift the source passes from the continuous case by
+the Cameron–Martin–Girsanov formula (Bass, Section 6.4), which Mathlib does not have. Here the drift
+is approximated in `L^p` on balls by uniformly continuous drifts, for which the continuous case
+applies, and the limit of the approximating solutions is controlled by Krylov's estimate. The
+estimate is proved near the identity from the resolvent bounds and localized to every ball by
+splitting the discounted occupation integral at the hitting time of the half ball and the exit time
+of the ball, where the expectation of `exp(-λτ)` is bounded away from `1`. The estimate holds
+uniformly over all solutions, which gives uniqueness for the measurable drift and existence as a
+limit point. The theorem proved is the one printed.
