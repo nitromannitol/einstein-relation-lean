@@ -349,6 +349,162 @@ theorem map_stopIter_eq (hglob : BddCoef A b M) (N : ℝ≥0) (k : ℕ) :
     · rw [← univ_prod_univ]
       exact hrect univ univ MeasurableSet.univ MeasurableSet.univ
 
+/-! ### The cutting times tend to infinity -/
+
+/-- The successive cutting times. -/
+noncomputable def horizon (N : ℝ≥0) : ℕ → Path d → ℝ≥0
+  | 0 => fun _ => 0
+  | k + 1 => fun ω => C.σ N ω + horizon N k (restartPath (C.σ N ω) ω)
+
+theorem restartPath_restartPath (s t : ℝ≥0) (ω : Path d) :
+    restartPath s (restartPath t ω) = restartPath (t + s) ω := by
+  refine ContinuousMap.ext fun u => ?_
+  simp only [restartPath_apply, add_assoc]
+
+theorem stopIter_eq_stopAt (N : ℝ≥0) (k : ℕ) (ω : Path d) :
+    C.stopIter N k ω = stopAt (C.horizon N k ω) ω := by
+  induction k generalizing ω with
+  | zero => rfl
+  | succ k ih =>
+    show concatPath (C.σ N ω) (stopAt (C.σ N ω) ω) (C.stopIter N k (restartPath (C.σ N ω) ω)) =
+      stopAt (C.σ N ω + C.horizon N k (restartPath (C.σ N ω) ω)) ω
+    rw [ih]
+    set σ₀ := C.σ N ω
+    set h := C.horizon N k (restartPath σ₀ ω)
+    refine ContinuousMap.ext fun u => ?_
+    rcases le_total u σ₀ with hu | hu
+    · rw [concatPath_apply_of_le hu, stopAt_apply, stopAt_apply, min_eq_left hu,
+        min_eq_left (hu.trans le_self_add)]
+    · rw [concatPath_apply, stopAt_apply, stopAt_apply, stopAt_apply, stopAt_apply,
+        restartPath_apply, restartPath_apply, min_eq_right hu, min_eq_left zero_le, add_zero]
+      have h1 : σ₀ + min (u - σ₀) h = min u (σ₀ + h) := by
+        rw [← min_add_add_left, add_tsub_cancel_of_le hu]
+      rw [h1, min_self]
+      abel
+
+theorem horizon_succ (N : ℝ≥0) (k : ℕ) (ω : Path d) :
+    C.horizon N (k + 1) ω = C.horizon N k ω + C.σ N (restartPath (C.horizon N k ω) ω) := by
+  induction k generalizing ω with
+  | zero =>
+    show C.σ N ω + 0 = 0 + C.σ N (restartPath 0 ω)
+    rw [restartPath_zero, add_zero, zero_add]
+  | succ k ih =>
+    show C.σ N ω + C.horizon N (k + 1) (restartPath (C.σ N ω) ω) =
+      (C.σ N ω + C.horizon N k (restartPath (C.σ N ω) ω)) +
+        C.σ N (restartPath (C.σ N ω + C.horizon N k (restartPath (C.σ N ω) ω)) ω)
+    rw [ih, restartPath_restartPath, add_assoc]
+
+theorem monotone_horizon (N : ℝ≥0) (ω : Path d) : Monotone fun k => C.horizon N k ω :=
+  monotone_nat_of_le_succ fun k => by rw [C.horizon_succ]; exact le_self_add
+
+/-- Along every path, the cutting times exceed every bound. -/
+theorem exists_le_horizon {N : ℝ≥0} (hN : 0 < N) (ω : Path d) (T : ℝ≥0) :
+    ∃ k, T ≤ C.horizon N k ω := by
+  by_contra hcon
+  push Not at hcon
+  have hbdd : BddAbove (Set.range fun k => C.horizon N k ω) :=
+    ⟨T, by rintro _ ⟨k, rfl⟩; exact (hcon k).le⟩
+  set t := ⨆ k, C.horizon N k ω
+  have hlim : Tendsto (fun k => C.horizon N k ω) atTop (𝓝 t) :=
+    tendsto_atTop_ciSup (C.monotone_horizon N ω) hbdd
+  have hlim1 : Tendsto (fun k => C.horizon N (k + 1) ω) atTop (𝓝 t) :=
+    hlim.comp (tendsto_add_atTop_nat 1)
+  have hstep : Tendsto (fun k => C.σ N (restartPath (C.horizon N k ω) ω)) atTop (𝓝 0) := by
+    have h := hlim1.sub hlim
+    rw [tsub_self] at h
+    refine h.congr fun k => ?_
+    rw [C.horizon_succ, add_tsub_cancel_left]
+  have hpos : Tendsto (fun k => ω (C.horizon N k ω)) atTop (𝓝 (ω t)) :=
+    (ω.continuous.tendsto t).comp hlim
+  have hpos1 : Tendsto (fun k => ω (C.horizon N (k + 1) ω)) atTop (𝓝 (ω t)) :=
+    (ω.continuous.tendsto t).comp hlim1
+  set j₀ := C.idx (ω t)
+  have hρ : ∃ ρ > 0, ∀ j ≤ j₀, ρ ≤ C.r j := by
+    refine ⟨(Finset.range (j₀ + 1)).inf' ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩ C.r,
+      (Finset.lt_inf'_iff _).mpr fun j _ => C.r_pos j, fun j hj => ?_⟩
+    exact Finset.inf'_le _ (Finset.mem_range.mpr (Nat.lt_succ_of_le hj))
+  obtain ⟨ρ, hρ0, hρ⟩ := hρ
+  have hball : ∀ᶠ k in atTop, ω (C.horizon N k ω) ∈ ball (C.c j₀) (C.r j₀ / 2) :=
+    hpos.eventually (isOpen_ball.mem_nhds (C.mem_idx (ω t)))
+  have hdist : ∀ᶠ k in atTop,
+      dist (ω (C.horizon N (k + 1) ω)) (ω (C.horizon N k ω)) < ρ / 2 := by
+    have h := hpos1.dist hpos
+    rw [dist_self] at h
+    exact h.eventually (gt_mem_nhds (by positivity))
+  obtain ⟨k, ⟨hk1, hk2⟩, hk3⟩ :=
+    ((hball.and hdist).and (hstep.eventually (gt_mem_nhds hN))).exists
+  set η := restartPath (C.horizon N k ω) ω with hη
+  set j := C.idx (η 0) with hj
+  have hη0 : η 0 = ω (C.horizon N k ω) := by rw [hη, restartPath_apply, add_zero]
+  have hjle : j ≤ j₀ := by rw [hj, hη0]; exact C.idx_le hk1
+  have hσlt : C.σ N η < N := hk3
+  have hσeq := C.σ_eq_of_idx (N := N) (ω := η) hj.symm
+  -- the exit time of `η` from the ball of index `j` is the cutting time, which is finite
+  have hcoe := coe_exitTimeTrunc (ball (C.c j) (C.r j)) N η
+  rw [← hσeq] at hcoe
+  have hexit : exitTimeTop (ball (C.c j) (C.r j)) η = ((C.σ N η : ℝ≥0) : WithTop ℝ≥0) := by
+    rcases min_choice (exitTimeTop (ball (C.c j) (C.r j)) η) (N : WithTop ℝ≥0) with hm | hm
+    · rw [hm] at hcoe; exact hcoe.symm
+    · rw [hm] at hcoe
+      exact absurd (WithTop.coe_injective hcoe) (ne_of_lt hσlt)
+  have hfin : exitTime (ball (C.c j) (C.r j)) η ≠ ⊤ := by
+    intro htop
+    have : ((C.σ N η : ℝ≥0) : WithTop ℝ≥0) = ⊤ := hexit.symm.trans htop
+    exact WithTop.coe_ne_top this
+  have hnot := notMem_at_exitTime isOpen_ball hfin
+  have htoNN : (exitTime (ball (C.c j) (C.r j)) η).toNNReal = C.σ N η := by
+    have : exitTime (ball (C.c j) (C.r j)) η = ((C.σ N η : ℝ≥0) : ℝ≥0∞) := hexit
+    rw [this, ENNReal.toNNReal_coe]
+  rw [htoNN, hη, restartPath_apply, ← C.horizon_succ] at hnot
+  have hin : ω (C.horizon N k ω) ∈ ball (C.c j) (C.r j / 2) := hη0 ▸ C.mem_idx (η 0)
+  rw [mem_ball] at hin hnot
+  push Not at hnot
+  have htri := dist_triangle (ω (C.horizon N (k + 1) ω)) (ω (C.horizon N k ω)) (C.c j)
+  have hρj := hρ j hjle
+  linarith
+
+/-- Stopped paths converge to the path as the stopping time tends to infinity. -/
+theorem tendsto_stopAt_atTop (ω : Path d) :
+    Tendsto (fun t : ℝ≥0 => stopAt t ω) atTop (𝓝 ω) := by
+  rw [ContinuousMap.tendsto_compactOpen_iff_forall]
+  intro K hK
+  obtain ⟨T₀, hT₀⟩ := hK.bddAbove
+  refine tendsto_nhds_of_eventually_eq ?_
+  filter_upwards [eventually_ge_atTop T₀] with t ht
+  refine ContinuousMap.ext fun x => ?_
+  simp only [ContinuousMap.restrict_apply, stopAt_apply]
+  rw [min_eq_left ((hT₀ x.2).trans ht)]
+
+include C in
+/-- **Localization of uniqueness.** All solutions with a common initial law are equal. -/
+theorem eq_of_solvesMPLaw (hglob : BddCoef A b M) {μ : Measure (Vec d)}
+    {P P' : Measure (Path d)} (hP : SolvesMPLaw (External.Draft.svGenerator A b) μ P)
+    (hP' : SolvesMPLaw (External.Draft.svGenerator A b) μ P') : P = P' := by
+  have := hP.1
+  have := hP'.1
+  have hN : (0 : ℝ≥0) < 1 := one_pos
+  have hconv : ∀ ω : Path d, Tendsto (fun k => C.stopIter 1 k ω) atTop (𝓝 ω) := by
+    intro ω
+    have hH : Tendsto (fun k => C.horizon 1 k ω) atTop atTop :=
+      tendsto_atTop_atTop_of_monotone (C.monotone_horizon 1 ω) (C.exists_le_horizon hN ω)
+    simp_rw [C.stopIter_eq_stopAt]
+    exact (tendsto_stopAt_atTop ω).comp hH
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun G => ?_
+  have hlimit : ∀ Q : Measure (Path d), IsProbabilityMeasure Q →
+      Tendsto (fun k => ∫ ω, G (C.stopIter 1 k ω) ∂Q) atTop (𝓝 (∫ ω, G ω ∂Q)) := by
+    intro Q _
+    refine tendsto_integral_of_dominated_convergence (fun _ => ‖G‖)
+      (fun k => (G.continuous.measurable.comp (C.measurable_stopIter 1 k)).aestronglyMeasurable)
+      (integrable_const _) (fun k => Eventually.of_forall fun ω => G.norm_coe_le_norm _)
+      (Eventually.of_forall fun ω => (G.continuous.tendsto ω).comp (hconv ω))
+  have heq : ∀ k, ∫ ω, G (C.stopIter 1 k ω) ∂P = ∫ ω, G (C.stopIter 1 k ω) ∂P' := by
+    intro k
+    rw [← integral_map (C.measurable_stopIter 1 k).aemeasurable
+        G.continuous.aestronglyMeasurable,
+      ← integral_map (C.measurable_stopIter 1 k).aemeasurable G.continuous.aestronglyMeasurable,
+      C.map_stopIter_eq hglob 1 k hP hP']
+  exact tendsto_nhds_unique ((hlimit P inferInstance).congr heq) (hlimit P' inferInstance)
+
 end LocalCover
 
 end EinsteinFull.StroockVaradhan
