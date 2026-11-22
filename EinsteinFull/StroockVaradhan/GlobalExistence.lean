@@ -154,4 +154,208 @@ theorem abs_occ_le_of_krylov {P : Measure (Path d)} [IsProbabilityMeasure P] {la
         · rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_abs]
         · rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_abs]
 
+theorem exists_exp_neg_lt {lam : ℝ} (hlam : 0 < lam) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N : ℝ≥0, 1 ≤ N ∧ Real.exp (-lam * N) < ε := by
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / (lam * ε))
+  refine ⟨(n : ℝ≥0) + 1, le_add_self, ?_⟩
+  have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have h1 : lam * ((n : ℝ) + 1) + 1 ≤ Real.exp (lam * ((n : ℝ) + 1)) := Real.add_one_le_exp _
+  have h2 : 1 / ε < lam * ((n : ℝ) + 1) := by
+    rw [div_lt_iff₀ (by positivity)] at hn
+    rw [div_lt_iff₀ hε]
+    nlinarith
+  have h3 : Real.exp (-lam * ((n : ℝ) + 1)) = 1 / Real.exp (lam * ((n : ℝ) + 1)) := by
+    rw [neg_mul, Real.exp_neg, one_div]
+  push_cast
+  rw [h3, div_lt_iff₀ (Real.exp_pos _)]
+  rw [div_lt_iff₀ hε] at h2
+  nlinarith
+
+/-- **Krylov bound on a ball.** For every ball there are a discount rate, an exponent and a
+constant such that every solution of a problem whose diffusion matrix agrees with `a` on a
+larger ball, with a drift bounded by `Λ`, obeys the Krylov bound for bounded measurable
+functions vanishing outside the ball. -/
+theorem exists_krylov_on_ball {a : Vec d → Mat d} (ha : Continuous a) {Ma Λ : ℝ}
+    (haM : ∀ y i k, |a y i k| ≤ Ma) {c : ℕ → Vec d} {r : ℕ → ℝ} (hr : ∀ j, 0 < r j)
+    (hcov : ∀ y, ∃ j, y ∈ ball (c j) (r j / 2)) {lamj : ℕ → ℝ} (hlamj : ∀ j, 0 < lamj j)
+    {pj : ℕ → ℝ≥0∞} (hpj : ∀ j, 1 < pj j) (hptopj : ∀ j, pj j ≠ ∞) {Cj : ℕ → ℝ}
+    (hCj : ∀ j, 0 ≤ Cj j) {Cmj : ℕ → ℝ≥0 → ℝ} (hCmj : ∀ j T, 0 ≤ Cmj j T)
+    (hwpj : ∀ j, LocalWellPosed (fun y => a (clampCube (c j) (r j) y)) Λ (lamj j) (pj j) (Cj j)
+      (Cmj j)) (R : ℝ) :
+    ∃ lam : ℝ, 0 < lam ∧ ∃ p : ℝ≥0∞, 1 ≤ p ∧ p ≠ ∞ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∃ R' : ℝ,
+      ∀ {A : Vec d → Mat d} {β : Vec d → Vec d} {M : ℝ}, BddCoef A β M →
+        (∀ y, ‖y‖ ≤ R' → A y = a y) → Measurable β → (∀ y i, |β y i| ≤ Λ) →
+        ∀ {μ : Measure (Vec d)} {P : Measure (Path d)},
+          SolvesMPLaw (External.Draft.svGenerator A β) μ P →
+          ∀ F : Vec d → ℝ, Measurable F → (∃ B, ∀ y, |F y| ≤ B) → (∀ y, R < ‖y‖ → F y = 0) →
+            |occ P lam F| ≤ C * (eLpNorm F p volume).toReal := by
+  obtain ⟨J, hJ⟩ := (isCompact_closedBall (0 : Vec d) R).elim_finite_subcover
+    (fun j => ball (c j) (r j / 2)) (fun j => isOpen_ball) (fun y _ => mem_iUnion.mpr (hcov y))
+  set lam : ℝ := 1 + ∑ j ∈ J, lamj j with hlamdef
+  have hlam : 0 < lam := by
+    have := Finset.sum_nonneg fun j (_ : j ∈ J) => (hlamj j).le
+    linarith
+  have hlamj_le : ∀ j ∈ J, lamj j ≤ lam := fun j hj => by
+    have := Finset.single_le_sum (f := lamj) (fun k _ => (hlamj k).le) hj
+    linarith
+  set p : ℝ≥0∞ := J.sup pj ⊔ 2 with hpdef
+  have hp1 : 1 ≤ p := le_sup_of_le_right (by norm_num)
+  have hptop : p ≠ ∞ := by
+    refine (sup_lt_iff.mpr ⟨?_, by norm_num⟩).ne
+    exact (Finset.sup_lt_iff (WithTop.coe_lt_top 0)).mpr fun j _ =>
+      lt_top_iff_ne_top.mpr (hptopj j)
+  have hpj_le : ∀ j ∈ J, pj j ≤ p := fun j hj => le_sup_of_le_left (Finset.le_sup hj)
+  -- exit bounds and horizons
+  have hq := fun j => exists_exit_laplace_le (d := d) (hCmj j) (hr j) hlam
+  choose q hq1 hqb using hq
+  have hN := fun j => exists_exp_neg_lt hlam (ε := (1 - q j) / 2) (by linarith [hq1 j])
+  choose N hN1 hNlt using hN
+  have hK : ∀ j, q j + Real.exp (-lam * N j) < 1 := fun j => by linarith [hNlt j, hq1 j]
+  set V := volume (closedBall (0 : Vec d) R) with hVdef
+  set H : ℝ := (max 1 V).toReal with hHdef
+  have hH0 : 0 ≤ H := ENNReal.toReal_nonneg
+  set C : ℝ := ∑ j ∈ J, Cj j / (1 - (q j + Real.exp (-lam * N j))) * H with hCdef
+  have hC0 : 0 ≤ C := Finset.sum_nonneg fun j _ =>
+    mul_nonneg (div_nonneg (hCj j) (by linarith [hK j])) hH0
+  set R' : ℝ := ∑ j ∈ J, (‖c j‖ + r j) with hR'def
+  refine ⟨lam, hlam, p, hp1, hptop, C, hC0, R', fun {A β M} hAb hAa hβ hββ μ P hP F hF hFb hFR =>
+    ?_⟩
+  have := hP.1
+  obtain ⟨B, hB⟩ := hFb
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  set M' := max M (max Ma Λ) with hM'
+  have hglob : BddCoef A β M' := ⟨hAb.Am, hAb.bm, fun y i k => (hAb.Ab y i k).trans
+    (le_max_left _ _), fun y k => (hAb.bb y k).trans (le_max_left _ _)⟩
+  -- the pieces near each ball
+  set Fj : ℕ → Vec d → ℝ := fun j => (closedBall (c j) (r j / 2)).indicator fun y => |F y|
+    with hFjdef
+  have hFjm : ∀ j, Measurable (Fj j) := fun j =>
+    (continuous_abs.measurable.comp hF).indicator measurableSet_closedBall
+  have hFjv : ∀ j y, Fj j y = (closedBall (c j) (r j / 2)).indicator (fun y => |F y|) y :=
+    fun j y => rfl
+  have hFj0 : ∀ j y, 0 ≤ Fj j y := fun j y => by
+    rw [hFjv]
+    by_cases hy : y ∈ closedBall (c j) (r j / 2)
+    · rw [indicator_of_mem hy]; exact abs_nonneg _
+    · rw [indicator_of_notMem hy]
+  have hFjB : ∀ j y, Fj j y ≤ B := fun j y => by
+    rw [hFjv]
+    by_cases hy : y ∈ closedBall (c j) (r j / 2)
+    · rw [indicator_of_mem hy]; exact hB y
+    · rw [indicator_of_notMem hy]; exact hB0
+  have hFjle : ∀ j y, |Fj j y| ≤ |F y| := fun j y => by
+    rw [hFjv]
+    by_cases hy : y ∈ closedBall (c j) (r j / 2)
+    · rw [indicator_of_mem hy, abs_abs]
+    · rw [indicator_of_notMem hy, abs_zero]; exact abs_nonneg _
+  -- the Lᵖ norms
+  have hFsupp : Function.support F ⊆ closedBall 0 R := fun y hy => by
+    by_contra h
+    rw [mem_closedBall, dist_zero_right, not_le] at h
+    exact hy (hFR y h)
+  have hFmem : ∀ p' : ℝ≥0∞, eLpNorm F p' volume ≠ ∞ := by
+    intro p'
+    rw [← eLpNorm_restrict_eq_of_support_subset hF.aestronglyMeasurable hFsupp]
+    have : IsFiniteMeasure (volume.restrict (closedBall (0 : Vec d) R)) :=
+      ⟨by rw [Measure.restrict_apply_univ]; exact measure_closedBall_lt_top⟩
+    exact (MemLp.of_bound hF.aestronglyMeasurable B (Eventually.of_forall fun y => by
+      rw [Real.norm_eq_abs]; exact hB y)).eLpNorm_ne_top
+  have hnorm : ∀ j ∈ J, (eLpNorm (Fj j) (pj j) volume).toReal ≤
+      (eLpNorm F p volume).toReal * H := by
+    intro j hj
+    have h1 : eLpNorm (Fj j) (pj j) volume ≤ eLpNorm F (pj j) volume :=
+      eLpNorm_mono (hFjm j).aestronglyMeasurable fun y => by
+        rw [Real.norm_eq_abs, Real.norm_eq_abs]; exact hFjle j y
+    have h2 : eLpNorm F (pj j) volume ≤ eLpNorm F p volume * max 1 V := by
+      rw [← eLpNorm_restrict_eq_of_support_subset hF.aestronglyMeasurable hFsupp,
+        ← eLpNorm_restrict_eq_of_support_subset (p := p) hF.aestronglyMeasurable hFsupp]
+      exact eLpNorm_le_of_le_exponent_ball hF (hpj j).le (hpj_le j hj)
+    have hVfin : max 1 V ≠ ∞ := max_ne_top ENNReal.one_ne_top measure_closedBall_lt_top.ne
+    have h3 := ENNReal.toReal_mono (ENNReal.mul_ne_top (hFmem p) hVfin) (h1.trans h2)
+    rwa [ENNReal.toReal_mul] at h3
+  -- the bound near each ball
+  have hnear : ∀ j ∈ J, occ P lam (Fj j) ≤
+      Cj j / (1 - (q j + Real.exp (-lam * N j))) * H * (eLpNorm F p volume).toReal := by
+    intro j hj
+    set Aj : Vec d → Mat d := fun y => a (clampCube (c j) (r j) y) with hAjdef
+    have hAjc : Continuous Aj := ha.comp (continuous_clampCube (c j) (r j))
+    have hloc : BddCoef Aj β M' := ⟨fun i k => ((continuous_apply k).comp
+        ((continuous_apply i).comp hAjc)).measurable, hAb.bm,
+      fun y i k => (haM _ i k).trans ((le_max_left _ _).trans (le_max_right _ _)),
+      fun y k => (hββ y k).trans ((le_max_right _ _).trans (le_max_right _ _))⟩
+    have hagree : ∀ y ∈ closure (ball (c j) (r j)), Aj y = A y := by
+      intro y hy
+      have hy' : y ∈ closedBall (c j) (r j) := closure_ball_subset_closedBall hy
+      have hyR : ‖y‖ ≤ R' := by
+        have h1 : ‖y‖ ≤ ‖c j‖ + r j := by
+          have := mem_closedBall.mp hy'
+          rw [dist_eq_norm] at this
+          calc ‖y‖ = ‖(y - c j) + c j‖ := by rw [sub_add_cancel]
+            _ ≤ ‖y - c j‖ + ‖c j‖ := norm_add_le _ _
+            _ ≤ r j + ‖c j‖ := by linarith
+            _ = ‖c j‖ + r j := by ring
+        exact h1.trans (Finset.single_le_sum (f := fun k => ‖c k‖ + r k)
+          (fun k _ => add_nonneg (norm_nonneg _) (hr k).le) hj)
+      rw [hAjdef]
+      simp only [clampCube_of_mem hy', hAa y hyR]
+    obtain ⟨huniq, hkry, -⟩ := hwpj j hβ hββ
+    obtain ⟨κ, hκM, hκ, hκm⟩ := exists_kernel_of_localWellPosed hAjc (hlamj j) (hpj j)
+      (hptopj j) (hCj j) (hCmj j) (hwpj j) hβ hββ
+    have hexit : ∀ y ∈ closedBall (c j) (r j / 2),
+        ∫ η, Real.exp (-lam * exitTimeTrunc (ball (c j) (r j)) (N j) η) ∂(κ y) ≤ q j := by
+      intro y hy
+      refine hqb j (c j) (N j) (hN1 j) (κ y) inferInstance (hκm y) ?_
+      refine measure_mono_null (fun η hη => ?_) (measure_start_ne_eq_zero (hκ y))
+      simp only [mem_ofPred_eq] at hη ⊢
+      intro h
+      exact hη (h ▸ hy)
+    have hb := occ_le_near_ball hglob hloc (hr j) hagree hκ huniq hlam
+      (fun {μ'} {P'} hP' {G} hG hGb hGc => by
+        have := hP'.1
+        obtain ⟨BG, hBG⟩ := hGb
+        exact abs_occ_le_of_krylov (hlamj j) (hlamj_le j hj)
+          (fun {G'} hG' hG'b hG'c => hkry hP' hG' hG'b hG'c) hG hBG hGc)
+      (hK j) hexit hP (hFjm j) (hFj0 j) (hFjB j) (fun y hy => by
+        rw [hFjv, indicator_of_notMem hy])
+    refine hb.trans ?_
+    have hden : 0 < 1 - (q j + Real.exp (-lam * N j)) := by linarith [hK j]
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    calc Cj j * (eLpNorm (Fj j) (pj j) volume).toReal * (1 - (q j + Real.exp (-lam * N j)))⁻¹
+        ≤ Cj j * ((eLpNorm F p volume).toReal * H) *
+            (1 - (q j + Real.exp (-lam * N j)))⁻¹ := by
+          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hnorm j hj) (hCj j))
+            (inv_nonneg.mpr hden.le)
+      _ = Cj j * (1 - (q j + Real.exp (-lam * N j)))⁻¹ * H * (eLpNorm F p volume).toReal := by
+          ring
+  -- summing over the balls
+  have hFa : Measurable fun y => |F y| := continuous_abs.measurable.comp hF
+  have hsumm : Measurable fun y => ∑ j ∈ J, Fj j y := Finset.measurable_sum _ fun j _ => hFjm j
+  have hcover : ∀ y, |F y| ≤ ∑ j ∈ J, Fj j y := by
+    intro y
+    by_cases hy : F y = 0
+    · rw [hy, abs_zero]
+      exact Finset.sum_nonneg fun j _ => hFj0 j y
+    · have hyR : y ∈ closedBall (0 : Vec d) R := hFsupp hy
+      obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.mp (hJ hyR)
+      have hyj' : y ∈ closedBall (c j) (r j / 2) := ball_subset_closedBall hyj
+      have h1 : Fj j y = |F y| := by rw [hFjv, indicator_of_mem hyj']
+      rw [← h1]
+      exact Finset.single_le_sum (f := fun k => Fj k y) (fun k _ => hFj0 k y) hj
+  have hsumB : ∀ y, |∑ j ∈ J, Fj j y| ≤ J.card * B := fun y => by
+    rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => hFj0 j y)]
+    calc ∑ j ∈ J, Fj j y ≤ ∑ _j ∈ J, B := Finset.sum_le_sum fun j _ => hFjB j y
+      _ = J.card * B := by simp
+  have hBmax : ∀ y, |F y| ≤ max B (J.card * B) := fun y => (hB y).trans (le_max_left _ _)
+  have hsummax : ∀ y, |∑ j ∈ J, Fj j y| ≤ max B (J.card * B) := fun y =>
+    (hsumB y).trans (le_max_right _ _)
+  calc |occ P lam F| ≤ occ P lam (fun y => |F y|) := abs_occ_le_occ_abs hF hB hlam
+    _ ≤ occ P lam (fun y => ∑ j ∈ J, Fj j y) :=
+        occ_mono hFa hsumm (fun y => by rw [abs_abs]; exact hBmax y) hsummax hcover hlam
+    _ = ∑ j ∈ J, occ P lam (Fj j) :=
+        occ_finset_sum J hFjm (fun j y => by
+          rw [abs_of_nonneg (hFj0 j y)]; exact hFjB j y) hlam
+    _ ≤ ∑ j ∈ J, Cj j / (1 - (q j + Real.exp (-lam * N j))) * H *
+          (eLpNorm F p volume).toReal := Finset.sum_le_sum hnear
+    _ = C * (eLpNorm F p volume).toReal := by rw [hCdef, Finset.sum_mul]
+
 end EinsteinFull.StroockVaradhan
