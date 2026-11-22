@@ -453,4 +453,387 @@ theorem exists_exit_laplace_le {C : ℝ≥0 → ℝ} (hC0 : ∀ T, 0 ≤ C T) {r
         rw [hQG]
         nlinarith [measureReal_nonneg (μ := Q) (s := Gᶜ)]
 
+/-! ### The Krylov bound near a ball -/
+
+theorem measurable_stoppingTime_past {σ : Path d → ℝ≥0}
+    (hσ : IsStoppingTime (pathFiltration d) fun ω => (σ ω : WithTop ℝ≥0)) :
+    Measurable[hσ.measurableSpace] σ := by
+  let _ : MeasurableSpace (Path d) := hσ.measurableSpace
+  refine measurable_of_Iic fun s => ?_
+  have h := hσ.measurableSet_le' s
+  have heq : σ ⁻¹' Iic s = {ω | ((σ ω : ℝ≥0) : WithTop ℝ≥0) ≤ (s : WithTop ℝ≥0)} := by
+    ext ω
+    simp only [mem_preimage, mem_Iic, mem_ofPred_eq, WithTop.coe_le_coe]
+  rw [heq]
+  exact h
+
+theorem occ_nonneg' {P : Measure (Path d)} {lam : ℝ} {F : Vec d → ℝ} (hF0 : ∀ y, 0 ≤ F y) :
+    0 ≤ occ P lam F :=
+  setIntegral_nonneg measurableSet_Ioi fun _ _ =>
+    mul_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => hF0 _)
+
+/-- Solutions of the global problem obey a Krylov bound for nonnegative functions vanishing
+outside the half ball. -/
+theorem occ_le_near_ball {A A' : Vec d → Mat d} {β : Vec d → Vec d} {M : ℝ}
+    (hglob : BddCoef A β M) (hloc : BddCoef A' β M) {c : Vec d} {r : ℝ} (hr : 0 < r)
+    (hagree : ∀ y ∈ closure (ball c r), A' y = A y) {κ : Kernel (Vec d) (Path d)}
+    [IsMarkovKernel κ]
+    (hκ : ∀ y, SolvesMPLaw (External.Draft.svGenerator A' β) (Measure.dirac y) (κ y))
+    (huniq : ∀ {μ : Measure (Vec d)} {P Q : Measure (Path d)},
+      SolvesMPLaw (External.Draft.svGenerator A' β) μ P →
+      SolvesMPLaw (External.Draft.svGenerator A' β) μ Q → P = Q)
+    {lam : ℝ} (hlam : 0 < lam) {p : ℝ≥0∞} {C : ℝ}
+    (hkry : ∀ {μ : Measure (Vec d)} {P : Measure (Path d)},
+      SolvesMPLaw (External.Draft.svGenerator A' β) μ P →
+      ∀ {F : Vec d → ℝ}, Measurable F → (∃ B, ∀ y, |F y| ≤ B) → HasCompactSupport F →
+        |occ P lam F| ≤ C * (eLpNorm F p volume).toReal)
+    {N : ℝ≥0} {q : ℝ} (hqN : q + Real.exp (-lam * N) < 1)
+    (hexit : ∀ y ∈ closedBall c (r / 2),
+      ∫ η, Real.exp (-lam * exitTimeTrunc (ball c r) N η) ∂(κ y) ≤ q)
+    {μ : Measure (Vec d)} {P : Measure (Path d)}
+    (hP : SolvesMPLaw (External.Draft.svGenerator A β) μ P)
+    {F : Vec d → ℝ} (hF : Measurable F) (hF0 : ∀ y, 0 ≤ F y) {B : ℝ} (hFB : ∀ y, F y ≤ B)
+    (hFc : ∀ y ∉ closedBall c (r / 2), F y = 0) :
+    occ P lam F ≤ C * (eLpNorm F p volume).toReal / (1 - (q + Real.exp (-lam * N))) := by
+  set L := External.Draft.svGenerator A β with hLdef
+  set W := closedBall c (r / 2) with hWdef
+  set K := q + Real.exp (-lam * N) with hKdef
+  set Fp := (eLpNorm F p volume).toReal with hFpdef
+  have hFabs : ∀ y, |F y| ≤ B := fun y => by rw [abs_of_nonneg (hF0 y)]; exact hFB y
+  have hFcs : HasCompactSupport F := HasCompactSupport.intro (isCompact_closedBall c (r / 2)) hFc
+  have hB0 : 0 ≤ B := (hF0 0).trans (hFB 0)
+  have hL := boundedOnTests_of_bddCoef hglob
+  set Sv : Set ℝ := {x | ∃ (μ' : Measure (Vec d)) (P' : Measure (Path d)),
+    SolvesMPLaw L μ' P' ∧ x = occ P' lam F} with hSv
+  have hSvbdd : BddAbove Sv := ⟨B / lam, by
+    rintro _ ⟨μ', P', hP', rfl⟩
+    have := hP'.1
+    exact (le_abs_self _).trans (abs_occ_le hFabs hlam)⟩
+  set Θ := sSup Sv with hΘdef
+  have hmem : ∀ {μ' : Measure (Vec d)} {P' : Measure (Path d)}, SolvesMPLaw L μ' P' →
+      occ P' lam F ≤ Θ := fun hP' => le_csSup hSvbdd ⟨_, _, hP', rfl⟩
+  have hΘ0 : 0 ≤ Θ := (occ_nonneg' hF0).trans (hmem hP)
+  have hoccb : ∀ γ : Path d, occFun lam F γ ≤ B / lam := fun γ =>
+    (le_abs_self _).trans (abs_occFun_le hlam hFabs γ)
+  have hKFp : 0 ≤ C * Fp := by
+    have := hkry (μ := Measure.dirac 0) (P := κ 0) (hκ 0) hF ⟨B, hFabs⟩ hFcs
+    have := abs_nonneg (occ (κ 0) lam F)
+    linarith
+  -- Step 1: laws started in the half ball
+  have hstep1 : ∀ {ν : Measure (Vec d)} {Q : Measure (Path d)}, SolvesMPLaw L ν Q →
+      Q {η | η 0 ∉ W} = 0 → occ Q lam F ≤ C * Fp + q * Θ := by
+    intro ν Q hQ hW
+    have := hQ.1
+    set τ := exitTimeTrunc (ball c r) N with hτdef
+    have hτst := isStoppingTime_exitTimeTrunc_path (V := ball c r) isOpen_ball N
+    have hτm := measurable_exitTimeTrunc (d := d) isOpen_ball (V := ball c r) N
+    have hθ := measurable_restartPath_random hτm
+    have hstopm := measurable_stopAt_exitTimeTrunc (d := d) isOpen_ball (V := ball c r) N
+    set R := concatLaw (V := ball c r) isOpen_ball N Q κ with hRdef
+    have hR := solvesMPLaw_concatLaw hglob hloc isOpen_ball hagree N hκ hQ
+    have := isProbabilityMeasure_concatLaw (V := ball c r) isOpen_ball N (P := Q) (κ := κ)
+    have hstoplaw := map_stopAt_concatLaw (V := ball c r) isOpen_ball N (P := Q) (κ := κ)
+    have hτstop : ∀ ω, τ (stopAt (τ ω) ω) = τ ω := fun ω =>
+      exitTimeTrunc_eq_of_eqOn isOpen_ball fun u hu => by
+        rw [stopAt_apply, min_eq_left hu]
+    -- the occupation before the exit
+    set I : Path d → ℝ := fun ω =>
+      ∫ t in Ioi (0 : ℝ), (Iic ((τ ω : ℝ≥0) : ℝ)).indicator
+        (fun t => Real.exp (-lam * t) * F (ω t.toNNReal)) t with hIdef
+    have hIeq : ∀ ω, I ω = ∫ t in Ioc (0 : ℝ) (τ ω), Real.exp (-lam * t) * F (ω t.toNNReal) := by
+      intro ω
+      show ∫ t in Ioi (0 : ℝ), (Iic ((τ ω : ℝ≥0) : ℝ)).indicator
+        (fun t => Real.exp (-lam * t) * F (ω t.toNNReal)) t = _
+      rw [setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic]
+    have hIstop : ∀ ω, I (stopAt (τ ω) ω) = I ω := by
+      intro ω
+      rw [hIeq, hIeq, hτstop]
+      refine setIntegral_congr_fun measurableSet_Ioc fun t ht => ?_
+      simp only [stopAt_apply]
+      rw [min_eq_left (Real.toNNReal_le_iff_le_coe.mpr ht.2)]
+    have hIm : Measurable I := by
+      have hm : Measurable fun q : Path d × ℝ => (Iic ((τ q.1 : ℝ≥0) : ℝ)).indicator
+          (fun t => Real.exp (-lam * t) * F (q.1 t.toNNReal)) q.2 := by
+        have hset : MeasurableSet {q : Path d × ℝ | q.2 ∈ Iic ((τ q.1 : ℝ≥0) : ℝ)} :=
+          measurableSet_le measurable_snd (NNReal.continuous_coe.measurable.comp
+            (hτm.comp measurable_fst))
+        have hfun : Measurable fun q : Path d × ℝ => Real.exp (-lam * q.2) * F (q.1 q.2.toNNReal) :=
+          ((Real.continuous_exp.comp (continuous_const.mul continuous_snd)).measurable).mul
+            (hF.comp ((ContinuousEval.continuous_eval (F := Path d)).comp (continuous_fst.prodMk
+              (continuous_real_toNNReal.comp continuous_snd))).measurable)
+        have := hfun.indicator hset
+        convert this using 1
+        funext q
+        by_cases hq : q.2 ∈ Iic ((τ q.1 : ℝ≥0) : ℝ)
+        · rw [indicator_of_mem hq, indicator_of_mem (show q ∈ {q : Path d × ℝ |
+            q.2 ∈ Iic ((τ q.1 : ℝ≥0) : ℝ)} from hq)]
+        · rw [indicator_of_notMem hq, indicator_of_notMem (show q ∉ {q : Path d × ℝ |
+            q.2 ∈ Iic ((τ q.1 : ℝ≥0) : ℝ)} from hq)]
+      exact (hm.stronglyMeasurable.integral_prod_right' (ν := volume.restrict (Ioi 0))).measurable
+    have hIle : ∀ ω, I ω ≤ occFun lam F ω := by
+      intro ω
+      rw [hIeq]
+      unfold occFun
+      refine setIntegral_mono_set ?_ ?_ ?_
+      · refine ((exp_neg_integrableOn_Ioi 0 hlam).const_mul B).mono'
+          (((Real.continuous_exp.comp (continuous_const.mul continuous_id)).measurable).mul
+            (hF.comp (ω.continuous.comp continuous_real_toNNReal).measurable)).aestronglyMeasurable
+          (Eventually.of_forall fun t => ?_)
+        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), mul_comm]
+        exact mul_le_mul_of_nonneg_right (hFabs _) (Real.exp_pos _).le
+      · exact ae_restrict_of_forall_mem measurableSet_Ioi fun t _ =>
+          mul_nonneg (Real.exp_pos _).le (hF0 _)
+      · exact Ioc_subset_Ioi_self.eventuallyLE
+    have hI0 : ∀ ω, 0 ≤ I ω := fun ω => by
+      rw [hIeq]
+      exact setIntegral_nonneg measurableSet_Ioc fun t _ => mul_nonneg (Real.exp_pos _).le (hF0 _)
+    have hIint : ∀ Q' : Measure (Path d), IsProbabilityMeasure Q' → Integrable I Q' :=
+      fun Q' _ => Integrable.of_bound hIm.aestronglyMeasurable (B / lam)
+        (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs, abs_of_nonneg (hI0 ω)]; exact (hIle ω).trans (hoccb ω))
+    have hoccint : ∀ Q' : Measure (Path d), IsProbabilityMeasure Q' →
+        Integrable (occFun lam F) Q' := fun Q' _ =>
+      Integrable.of_bound (measurable_occFun hF).aestronglyMeasurable (B / lam)
+        (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs]; exact abs_occFun_le hlam hFabs ω)
+    have htransfer : ∀ G : Path d → ℝ, Measurable G → (∀ ω, G (stopAt (τ ω) ω) = G ω) →
+        ∫ ω, G ω ∂Q = ∫ ω, G ω ∂R := by
+      intro G hG hGs
+      have h1 : ∫ ω, G ω ∂Q = ∫ γ, G γ ∂(Q.map fun ω => stopAt (τ ω) ω) := by
+        rw [integral_map hstopm.aemeasurable hG.aestronglyMeasurable]
+        exact integral_congr_ae (Eventually.of_forall fun ω => (hGs ω).symm)
+      have h2 : ∫ ω, G ω ∂R = ∫ γ, G γ ∂(R.map fun ω => stopAt (τ ω) ω) := by
+        rw [integral_map hstopm.aemeasurable hG.aestronglyMeasurable]
+        exact integral_congr_ae (Eventually.of_forall fun ω => (hGs ω).symm)
+      rw [h1, h2, hstoplaw]
+    -- (i) the part before the exit
+    have hi : ∫ ω, I ω ∂Q ≤ C * Fp := by
+      rw [htransfer I hIm hIstop]
+      calc ∫ ω, I ω ∂R ≤ ∫ ω, occFun lam F ω ∂R :=
+            integral_mono (hIint R inferInstance) (hoccint R inferInstance) hIle
+        _ = occ R lam F := (occ_eq_integral_occFun' hlam hF hFabs R).symm
+        _ ≤ |occ R lam F| := le_abs_self _
+        _ ≤ C * Fp := hkry hR hF ⟨B, hFabs⟩ hFcs
+    -- (ii) the restart at the exit
+    have hτF := measurable_stoppingTime_past hτst
+    have hwF : Measurable[hτst.measurableSpace] fun ω => Real.exp (-lam * τ ω) :=
+      Real.continuous_exp.measurable.comp (measurable_const.mul
+        (NNReal.continuous_coe.measurable.comp hτF))
+    have hii : ∫ ω, Real.exp (-lam * τ ω) * occFun lam F (restartPath (τ ω) ω) ∂Q ≤
+        (∫ ω, Real.exp (-lam * τ ω) ∂Q) * Θ := by
+      refine integral_weight_mul_restart_le hτst hwF (fun ω => (Real.exp_pos _).le)
+        (fun ω => Real.exp_le_one_iff.mpr (by
+          have : (0 : ℝ) ≤ τ ω := NNReal.coe_nonneg _
+          nlinarith)) (measurable_occFun hF) (occFun_nonneg hF0) hoccb
+        (S := univ) (fun ω h => absurd (mem_univ ω) h) hΘ0 fun B' hB' _ hB'0 => ?_
+      have hsol := solvesMPLaw_stopRestart hL hQ hτst (fun ω => exitTimeTrunc_le_horizon ω) hB' hB'0
+      have := hsol.1
+      rw [← occ_eq_integral_occFun' hlam hF hFabs]
+      exact hmem hsol
+    -- (iii) the Laplace transform of the exit
+    have hiii : ∫ ω, Real.exp (-lam * τ ω) ∂Q ≤ q := by
+      have hexpm : Measurable fun ω => Real.exp (-lam * τ ω) :=
+        Real.continuous_exp.measurable.comp (measurable_const.mul
+          (NNReal.continuous_coe.measurable.comp hτm))
+      rw [htransfer _ hexpm fun ω => by rw [hτstop]]
+      have hν : ν = Q.map (pathPosition 0) := hQ.2.1.symm
+      have : IsProbabilityMeasure ν := by
+        rw [hν]
+        exact ⟨by rw [Measure.map_apply (measurable_pathPosition 0) MeasurableSet.univ,
+          preimage_univ, measure_univ]⟩
+      have hmix := solvesMPLaw_mixLaw (boundedOnTests_of_bddCoef hloc) hκ ν
+      have hRmix : R = mixLaw ν κ := huniq hR hmix
+      have hexpb : ∀ η : Path d, |Real.exp (-lam * τ η)| ≤ 1 := fun η => by
+        rw [abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff]
+        have : (0 : ℝ) ≤ τ η := NNReal.coe_nonneg _
+        nlinarith
+      rw [hRmix, integral_mixLaw hexpm hexpb]
+      have hνW : ∀ᵐ y ∂ν, y ∈ W := by
+        rw [ae_iff, hν]
+        show (Q.map (pathPosition 0)) Wᶜ = 0
+        rw [Measure.map_apply (measurable_pathPosition 0) measurableSet_closedBall.compl]
+        exact hW
+      calc ∫ y, ∫ η, Real.exp (-lam * τ η) ∂(κ y) ∂ν ≤ ∫ _y, q ∂ν := by
+            refine integral_mono_ae ?_ (integrable_const q) ?_
+            · refine Integrable.of_bound ?_ 1 (Eventually.of_forall fun y => ?_)
+              · have hsm : StronglyMeasurable fun y => ∫ η, Real.exp (-lam * τ η) ∂(κ y) :=
+                  StronglyMeasurable.integral_kernel_prod_right'
+                    (f := fun q : Vec d × Path d => Real.exp (-lam * τ q.2))
+                    (hexpm.comp measurable_snd).stronglyMeasurable
+                exact hsm.aestronglyMeasurable
+              · rw [Real.norm_eq_abs]
+                refine (abs_integral_le_integral_abs).trans ?_
+                calc ∫ η, |Real.exp (-lam * τ η)| ∂(κ y) ≤ ∫ _η, (1 : ℝ) ∂(κ y) :=
+                      integral_mono (Integrable.of_bound (continuous_abs.measurable.comp hexpm).aestronglyMeasurable 1
+                        (Eventually.of_forall fun η => by
+                          rw [Real.norm_eq_abs, abs_abs]; exact hexpb η))
+                        (integrable_const 1) fun η => hexpb η
+                  _ = 1 := by simp
+            · filter_upwards [hνW] with y hy
+              exact hexit y hy
+        _ = q := by simp
+    calc occ Q lam F = ∫ ω, occFun lam F ω ∂Q := occ_eq_integral_occFun' hlam hF hFabs Q
+      _ = ∫ ω, (I ω + Real.exp (-lam * τ ω) * occFun lam F (restartPath (τ ω) ω)) ∂Q := by
+          refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
+          simp only
+          rw [occFun_split hlam hF hFabs (τ ω) ω, hIeq]
+      _ = ∫ ω, I ω ∂Q + ∫ ω, Real.exp (-lam * τ ω) *
+            occFun lam F (restartPath (τ ω) ω) ∂Q := by
+          refine integral_add (hIint Q inferInstance) ?_
+          refine Integrable.of_bound ((Real.continuous_exp.measurable.comp (measurable_const.mul
+            (NNReal.continuous_coe.measurable.comp hτm))).mul
+            ((measurable_occFun hF).comp hθ)).aestronglyMeasurable (B / lam)
+            (Eventually.of_forall fun ω => ?_)
+          rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
+          refine (mul_le_of_le_one_left (abs_nonneg _) (Real.exp_le_one_iff.mpr ?_)).trans
+            (abs_occFun_le hlam hFabs _)
+          have : (0 : ℝ) ≤ τ ω := NNReal.coe_nonneg _
+          nlinarith
+      _ ≤ C * Fp + q * Θ := add_le_add hi (hii.trans (by
+          rw [mul_comm q Θ, mul_comm _ Θ]
+          exact mul_le_mul_of_nonneg_left hiii hΘ0))
+  -- Step 2: general laws, through the hitting time of the half ball
+  have hq0 : 0 ≤ q := (integral_nonneg fun _ => (Real.exp_pos _).le).trans
+    (hexit c (mem_closedBall_self (by linarith)))
+  have hΘ1 : 0 ≤ C * Fp + q * Θ := add_nonneg hKFp (mul_nonneg hq0 hΘ0)
+  have hWo : IsOpen Wᶜ := isClosed_closedBall.isOpen_compl
+  have hMI : ∀ {μ' : Measure (Vec d)} {P' : Measure (Path d)}, SolvesMPLaw L μ' P' →
+      occ P' lam F ≤ C * Fp + K * Θ := by
+    intro μ' P' hP'
+    have := hP'.1
+    set h := exitTimeTrunc Wᶜ N with hhdef
+    have hhst := isStoppingTime_exitTimeTrunc_path (V := Wᶜ) hWo N
+    have hhm := measurable_exitTimeTrunc (d := d) hWo (V := Wᶜ) N
+    have hθ := measurable_restartPath_random hhm
+    have hhF := measurable_stoppingTime_past hhst
+    have hzero : ∀ ω : Path d,
+        ∫ t in Ioc (0 : ℝ) (h ω), Real.exp (-lam * t) * F (ω t.toNNReal) = 0 := by
+      intro ω
+      rw [integral_Ioc_eq_integral_Ioo]
+      refine setIntegral_eq_zero_of_forall_eq_zero fun t ht => ?_
+      have ht0 : (0 : ℝ) ≤ t := ht.1.le
+      have htlt : t.toNNReal < h ω := by
+        rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ ht0]
+        exact ht.2
+      rw [hFc _ (mem_of_lt_exitTimeTrunc htlt), mul_zero]
+    have hsplit : ∀ ω, occFun lam F ω =
+        Real.exp (-lam * h ω) * occFun lam F (restartPath (h ω) ω) := fun ω => by
+      rw [occFun_split hlam hF hFabs (h ω) ω, hzero, zero_add]
+    set S := {ω : Path d | h ω < N} with hSdef
+    have hSF : MeasurableSet[hhst.measurableSpace] S := measurableSet_lt hhF measurable_const
+    set w1 : Path d → ℝ := S.indicator fun ω => Real.exp (-lam * h ω) with hw1def
+    set w2 : Path d → ℝ := Sᶜ.indicator fun _ => Real.exp (-lam * N) with hw2def
+    have hexpF : Measurable[hhst.measurableSpace] fun ω => Real.exp (-lam * h ω) :=
+      Real.continuous_exp.measurable.comp (measurable_const.mul
+        (NNReal.continuous_coe.measurable.comp hhF))
+    have hw1F : Measurable[hhst.measurableSpace] w1 := hexpF.indicator hSF
+    have hw2F : Measurable[hhst.measurableSpace] w2 := measurable_const.indicator hSF.compl
+    have hexp_le : ∀ x : ℝ≥0, Real.exp (-lam * x) ≤ 1 := fun x =>
+      Real.exp_le_one_iff.mpr (by
+        have : (0 : ℝ) ≤ x := x.2
+        nlinarith)
+    have hw1b : ∀ ω, 0 ≤ w1 ω ∧ w1 ω ≤ 1 := fun ω => by
+      by_cases hω : ω ∈ S
+      · rw [hw1def, indicator_of_mem hω]
+        exact ⟨(Real.exp_pos _).le, hexp_le _⟩
+      · rw [hw1def, indicator_of_notMem hω]
+        exact ⟨le_rfl, zero_le_one⟩
+    have hw2b : ∀ ω, 0 ≤ w2 ω ∧ w2 ω ≤ Real.exp (-lam * N) := fun ω => by
+      by_cases hω : ω ∈ Sᶜ
+      · rw [hw2def, indicator_of_mem hω]
+        exact ⟨(Real.exp_pos _).le, le_rfl⟩
+      · rw [hw2def, indicator_of_notMem hω]
+        exact ⟨le_rfl, (Real.exp_pos _).le⟩
+    have hw : ∀ ω, Real.exp (-lam * h ω) = w1 ω + w2 ω := by
+      intro ω
+      by_cases hω : ω ∈ S
+      · rw [hw1def, hw2def, indicator_of_mem hω,
+          indicator_of_notMem (show ω ∉ Sᶜ from fun h' => h' hω), add_zero]
+      · have hhN : h ω = N := le_antisymm (exitTimeTrunc_le_horizon ω) (not_lt.mp hω)
+        rw [hw1def, hw2def, indicator_of_notMem hω, indicator_of_mem (show ω ∈ Sᶜ from hω),
+          zero_add, hhN]
+    have hbound1 : ∀ B' : Set (Path d), MeasurableSet[hhst.measurableSpace] B' → B' ⊆ S →
+        P' B' ≠ 0 → ∫ η, occFun lam F η ∂(stopRestart P' B' h) ≤ C * Fp + q * Θ := by
+      intro B' hB' hB'S hB'0
+      have hsol := solvesMPLaw_stopRestart hL hP' hhst (fun ω => exitTimeTrunc_le_horizon ω)
+        hB' hB'0
+      have := hsol.1
+      rw [← occ_eq_integral_occFun' hlam hF hFabs]
+      refine hstep1 hsol ?_
+      have hstart_m : MeasurableSet {η : Path d | η 0 ∉ W} :=
+        ((continuous_eval_const (0 : ℝ≥0)).measurable measurableSet_closedBall).compl
+      rw [stopRestart, Measure.smul_apply, Measure.map_apply hθ hstart_m,
+        Measure.restrict_apply (hθ hstart_m)]
+      have hempty : (fun ω => restartPath (h ω) ω) ⁻¹' {η | η 0 ∉ W} ∩ B' = ∅ := by
+        refine eq_empty_of_forall_notMem fun ω hω => ?_
+        have hnot := notMem_at_exitTimeTrunc hWo (hB'S hω.2)
+        have hin : ω (h ω) ∈ W := by
+          by_contra hc
+          exact hnot hc
+        exact hω.1 (by rw [restartPath_apply, add_zero]; exact hin)
+      rw [hempty, measure_empty, smul_zero]
+    have hbound2 : ∀ B' : Set (Path d), MeasurableSet[hhst.measurableSpace] B' → B' ⊆ univ →
+        P' B' ≠ 0 → ∫ η, occFun lam F η ∂(stopRestart P' B' h) ≤ Θ := by
+      intro B' hB' _ hB'0
+      have hsol := solvesMPLaw_stopRestart hL hP' hhst (fun ω => exitTimeTrunc_le_horizon ω)
+        hB' hB'0
+      have := hsol.1
+      rw [← occ_eq_integral_occFun' hlam hF hFabs]
+      exact hmem hsol
+    have hI1 := integral_weight_mul_restart_le hhst hw1F (fun ω => (hw1b ω).1)
+      (fun ω => (hw1b ω).2) (measurable_occFun hF) (occFun_nonneg hF0) hoccb (S := S)
+      (fun ω hω => by rw [hw1def, indicator_of_notMem hω]) hΘ1 hbound1
+    have hI2 := integral_weight_mul_restart_le hhst hw2F (fun ω => (hw2b ω).1)
+      (fun ω => (hw2b ω).2.trans (hexp_le N)) (measurable_occFun hF) (occFun_nonneg hF0) hoccb
+      (S := univ) (fun ω h' => absurd (mem_univ ω) h') hΘ0 hbound2
+    have hw1m : Measurable w1 := hw1F.mono hhst.measurableSpace_le le_rfl
+    have hw2m : Measurable w2 := hw2F.mono hhst.measurableSpace_le le_rfl
+    have hw1int : ∫ ω, w1 ω ∂P' ≤ 1 := by
+      refine (integral_mono (Integrable.of_bound hw1m.aestronglyMeasurable 1
+        (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs, abs_of_nonneg (hw1b ω).1]; exact (hw1b ω).2))
+        (integrable_const 1) fun ω => (hw1b ω).2).trans ?_
+      simp
+    have hw2int : ∫ ω, w2 ω ∂P' ≤ Real.exp (-lam * N) := by
+      refine (integral_mono (Integrable.of_bound hw2m.aestronglyMeasurable (Real.exp (-lam * N))
+        (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs, abs_of_nonneg (hw2b ω).1]; exact (hw2b ω).2))
+        (integrable_const _) fun ω => (hw2b ω).2).trans ?_
+      simp
+    have hΦθ : Measurable fun ω => occFun lam F (restartPath (h ω) ω) :=
+      (measurable_occFun hF).comp hθ
+    have hΦθb : ∀ ω, |occFun lam F (restartPath (h ω) ω)| ≤ B / lam := fun ω =>
+      abs_occFun_le hlam hFabs _
+    have hint1 : Integrable (fun ω => w1 ω * occFun lam F (restartPath (h ω) ω)) P' :=
+      Integrable.of_bound (hw1m.mul hΦθ).aestronglyMeasurable (B / lam)
+        (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hw1b ω).1]
+          exact (mul_le_of_le_one_left (abs_nonneg _) (hw1b ω).2).trans (hΦθb ω))
+    have hint2 : Integrable (fun ω => w2 ω * occFun lam F (restartPath (h ω) ω)) P' :=
+      Integrable.of_bound (hw2m.mul hΦθ).aestronglyMeasurable (B / lam)
+        (Eventually.of_forall fun ω => by
+          rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hw2b ω).1]
+          exact (mul_le_of_le_one_left (abs_nonneg _) ((hw2b ω).2.trans (hexp_le N))).trans
+            (hΦθb ω))
+    calc occ P' lam F = ∫ ω, occFun lam F ω ∂P' := occ_eq_integral_occFun' hlam hF hFabs P'
+      _ = ∫ ω, (w1 ω * occFun lam F (restartPath (h ω) ω) +
+            w2 ω * occFun lam F (restartPath (h ω) ω)) ∂P' := by
+          refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
+          simp only
+          rw [hsplit ω, hw ω, add_mul]
+      _ = ∫ ω, w1 ω * occFun lam F (restartPath (h ω) ω) ∂P' +
+            ∫ ω, w2 ω * occFun lam F (restartPath (h ω) ω) ∂P' := integral_add hint1 hint2
+      _ ≤ (∫ ω, w1 ω ∂P') * (C * Fp + q * Θ) + (∫ ω, w2 ω ∂P') * Θ := add_le_add hI1 hI2
+      _ ≤ 1 * (C * Fp + q * Θ) + Real.exp (-lam * N) * Θ :=
+          add_le_add (mul_le_mul_of_nonneg_right hw1int hΘ1)
+            (mul_le_mul_of_nonneg_right hw2int hΘ0)
+      _ = C * Fp + K * Θ := by rw [hKdef]; ring
+  have hΘle : Θ ≤ C * Fp + K * Θ :=
+    csSup_le ⟨_, _, _, hP, rfl⟩ (by rintro _ ⟨μ', P', hP', rfl⟩; exact hMI hP')
+  have h1K : 0 < 1 - K := by linarith
+  calc occ P lam F ≤ Θ := hmem hP
+    _ ≤ C * Fp / (1 - K) := by
+        rw [le_div_iff₀ h1K]
+        nlinarith
+
 end EinsteinFull.StroockVaradhan
