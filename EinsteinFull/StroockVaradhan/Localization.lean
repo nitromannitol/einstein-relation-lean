@@ -211,6 +211,144 @@ theorem map_stopAt_σ_eq (hglob : BddCoef A b M) (N : ℝ≥0) {μ : Measure (Ve
     exact (ENNReal.mul_right_inj (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))
       (ENNReal.inv_ne_top.mpr h0')).mp hval
 
+/-! ### Successive cutting times -/
+
+theorem isStoppingTime_min_const_path {σ : Path d → ℝ≥0}
+    (hσ : IsStoppingTime (pathFiltration d) fun ω => (σ ω : WithTop ℝ≥0)) (u : ℝ≥0) :
+    IsStoppingTime (pathFiltration d) fun ω => ((min u (σ ω) : ℝ≥0) : WithTop ℝ≥0) := by
+  have h := hσ.min_const u
+  have heq : (fun ω => ((min u (σ ω) : ℝ≥0) : WithTop ℝ≥0)) =
+      fun ω => min ((σ ω : ℝ≥0) : WithTop ℝ≥0) (u : WithTop ℝ≥0) := by
+    funext ω
+    rw [min_comm, WithTop.coe_min]
+  rw [heq]
+  exact h
+
+/-- The path stopped at a stopping time is measurable for the σ-algebra at that time. -/
+theorem measurable_stopAt_past {σ : Path d → ℝ≥0}
+    (hσ : IsStoppingTime (pathFiltration d) fun ω => (σ ω : WithTop ℝ≥0)) :
+    Measurable[hσ.measurableSpace] fun ω => stopAt (σ ω) ω := by
+  refine @measurable_path_of_eval d (Path d) hσ.measurableSpace _ fun t => ?_
+  have hmin := isStoppingTime_min_const_path hσ t
+  exact (measurable_eval_isStoppingTime_path hmin).mono
+    (hmin.measurableSpace_mono hσ fun ω => by
+      simp only [WithTop.coe_le_coe]; exact min_le_right _ _) le_rfl
+
+/-- The path cut at the first `k` successive cutting times. -/
+noncomputable def stopIter (N : ℝ≥0) : ℕ → Path d → Path d
+  | 0 => fun ω => stopAt 0 ω
+  | k + 1 => fun ω => concatPath (C.σ N ω) (stopAt (C.σ N ω) ω)
+      (stopIter N k (restartPath (C.σ N ω) ω))
+
+theorem measurable_stopIter (N : ℝ≥0) (k : ℕ) : Measurable (C.stopIter N k) := by
+  induction k with
+  | zero => exact measurable_stopAt_random measurable_const
+  | succ k ih =>
+    show Measurable fun ω => concatPath (C.σ N ω) (stopAt (C.σ N ω) ω)
+      (C.stopIter N k (restartPath (C.σ N ω) ω))
+    exact continuous_concatPath_uncurry.measurable.comp ((C.measurable_σ N).prodMk
+      ((measurable_stopAt_random (C.measurable_σ N)).prodMk
+        (ih.comp (measurable_restartPath_random (C.measurable_σ N)))))
+
+/-- The constant path. -/
+def constPath (y : Vec d) : Path d := ContinuousMap.const ℝ≥0 y
+
+theorem measurable_constPath : Measurable (constPath (d := d)) :=
+  measurable_path_of_eval fun _ => measurable_id
+
+/-- The laws of the cut paths are the same for all solutions with a common initial law. -/
+theorem map_stopIter_eq (hglob : BddCoef A b M) (N : ℝ≥0) (k : ℕ) :
+    ∀ {μ : Measure (Vec d)} {P P' : Measure (Path d)},
+      SolvesMPLaw (External.Draft.svGenerator A b) μ P →
+      SolvesMPLaw (External.Draft.svGenerator A b) μ P' →
+      P.map (C.stopIter N k) = P'.map (C.stopIter N k) := by
+  induction k with
+  | zero =>
+    intro μ P P' hP hP'
+    have hfac : C.stopIter N 0 = constPath ∘ pathPosition 0 := by
+      funext ω
+      refine ContinuousMap.ext fun u => ?_
+      show ω (min u 0) = ω 0
+      rw [min_eq_right zero_le]
+    rw [hfac, ← Measure.map_map measurable_constPath (measurable_pathPosition 0),
+      ← Measure.map_map measurable_constPath (measurable_pathPosition 0), hP.2.1, hP'.2.1]
+  | succ k ih =>
+    intro μ P P' hP hP'
+    have := hP.1
+    have := hP'.1
+    have hσm := C.measurable_σ N
+    have hσst := C.isStoppingTime_σ N
+    have hstop := measurable_stopAt_random hσm
+    have hθ := measurable_restartPath_random hσm
+    have hk := C.measurable_stopIter N k
+    set J : Path d → Path d × Path d := fun ω =>
+      (stopAt (C.σ N ω) ω, C.stopIter N k (restartPath (C.σ N ω) ω)) with hJdef
+    have hJ : Measurable J := hstop.prodMk (hk.comp hθ)
+    set Ψ : Path d × Path d → Path d := fun q => concatPath (C.σ N q.1) q.1 q.2 with hΨdef
+    have hΨ : Measurable Ψ := continuous_concatPath_uncurry.measurable.comp
+      ((hσm.comp measurable_fst).prodMk (measurable_fst.prodMk measurable_snd))
+    have hfac : C.stopIter N (k + 1) = Ψ ∘ J := by
+      funext ω
+      simp only [stopIter, Function.comp_apply, hΨdef, hJdef]
+      rw [C.σ_eq_of_eqOn (ω := ω) (ω' := stopAt (C.σ N ω) ω) fun u hu => by
+        simp only [stopAt_apply, min_eq_left hu]]
+    rw [hfac, ← Measure.map_map hΨ hJ, ← Measure.map_map hΨ hJ]
+    congr 1
+    have hlaw := C.map_stopAt_σ_eq hglob N hP hP'
+    have hrect : ∀ E F : Set (Path d), MeasurableSet E → MeasurableSet F →
+        P.map J (E ×ˢ F) = P'.map J (E ×ˢ F) := by
+      intro E F hE hF
+      rw [Measure.map_apply hJ (hE.prod hF), Measure.map_apply hJ (hE.prod hF)]
+      set B := {ω : Path d | stopAt (C.σ N ω) ω ∈ E} with hBdef
+      have hpre : J ⁻¹' (E ×ˢ F) =
+          (fun ω => restartPath (C.σ N ω) ω) ⁻¹' (C.stopIter N k ⁻¹' F) ∩ B := by
+        ext ω
+        simp only [mem_preimage, mem_prod, mem_inter_iff, hJdef, hBdef, mem_ofPred_eq]
+        exact and_comm
+      rw [hpre]
+      have hBσ : MeasurableSet[hσst.measurableSpace] B := measurable_stopAt_past hσst hE
+      have hBm : MeasurableSet B := hstop hE
+      have hPB : P B = P' B := by
+        show P ((fun ω => stopAt (C.σ N ω) ω) ⁻¹' E) = P' ((fun ω => stopAt (C.σ N ω) ω) ⁻¹' E)
+        rw [← Measure.map_apply hstop hE, ← Measure.map_apply hstop hE, hlaw]
+      by_cases h0 : P B = 0
+      · rw [measure_mono_null inter_subset_right h0,
+          measure_mono_null inter_subset_right (hPB ▸ h0)]
+      · have h0' : P' B ≠ 0 := hPB ▸ h0
+        have hR := solvesMPLaw_stopRestart (boundedOnTests_of_bddCoef hglob) hP hσst
+          (C.σ_le N) hBσ h0
+        have hR' := solvesMPLaw_stopRestart (boundedOnTests_of_bddCoef hglob) hP' hσst
+          (C.σ_le N) hBσ h0'
+        have hXσ : (fun ω : Path d => ω (C.σ N ω)) =
+            (fun γ : Path d => γ N) ∘ fun ω => stopAt (C.σ N ω) ω := by
+          funext ω
+          simp only [Function.comp_apply, stopAt_apply, min_eq_right (C.σ_le N ω)]
+        have hevN : Measurable fun γ : Path d => γ N := (continuous_eval_const N).measurable
+        have hinit : (P B)⁻¹ • (P.restrict B).map (fun ω => ω (C.σ N ω)) =
+            (P' B)⁻¹ • (P'.restrict B).map (fun ω => ω (C.σ N ω)) := by
+          rw [hPB, hXσ, ← Measure.map_map hevN hstop, ← Measure.map_map hevN hstop, hBdef,
+            show {ω : Path d | stopAt (C.σ N ω) ω ∈ E} =
+              (fun ω => stopAt (C.σ N ω) ω) ⁻¹' E from rfl,
+            ← Measure.restrict_map hstop hE, ← Measure.restrict_map hstop hE, hlaw]
+        rw [hinit] at hR
+        have hIH := ih hR hR'
+        have hval : ((stopRestart P B (C.σ N)).map (C.stopIter N k)) F =
+            ((stopRestart P' B (C.σ N)).map (C.stopIter N k)) F := by rw [hIH]
+        have key : ∀ Q : Measure (Path d), ((stopRestart Q B (C.σ N)).map (C.stopIter N k)) F =
+            (Q B)⁻¹ * Q ((fun ω => restartPath (C.σ N ω) ω) ⁻¹' (C.stopIter N k ⁻¹' F) ∩ B) := by
+          intro Q
+          rw [Measure.map_apply hk hF, stopRestart, Measure.smul_apply, Measure.map_apply hθ (hk hF),
+            Measure.restrict_apply (hθ (hk hF)), smul_eq_mul]
+        rw [key, key, hPB] at hval
+        exact (ENNReal.mul_right_inj (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))
+          (ENNReal.inv_ne_top.mpr h0')).mp hval
+    have : IsFiniteMeasure (P.map J) := Measure.isFiniteMeasure_map _ _
+    refine ext_of_generate_finite _ generateFrom_prod.symm isPiSystem_prod ?_ ?_
+    · rintro _ ⟨E, hE, F, hF, rfl⟩
+      exact hrect E F hE hF
+    · rw [← univ_prod_univ]
+      exact hrect univ univ MeasurableSet.univ MeasurableSet.univ
+
 end LocalCover
 
 end EinsteinFull.StroockVaradhan
