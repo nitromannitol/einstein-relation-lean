@@ -14,8 +14,7 @@
     "EinsteinFull.External.akm_block_clt",
     "EinsteinFull.External.akm_coarsened_coefficient_estimates",
     "EinsteinFull.External.akm_localized_energy",
-    "EinsteinFull.External.akm_negative_sobolev",
-    "EinsteinFull.External.bass_continuous_elliptic_well_posed"
+    "EinsteinFull.External.akm_negative_sobolev"
   ],
   "enable_nanoda": true
 }

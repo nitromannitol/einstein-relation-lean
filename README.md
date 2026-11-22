@@ -8,7 +8,7 @@ A machine-checked **Lean 4** formalization of the paper
 
 The paper's source, bibliography, figure and compiled PDF are included under
 [`paper/`](paper/). Every numbered result of the paper, twenty-one in all, is proved **for every
-random environment that satisfies the paper's Assumptions 1.1 and 1.2**, from eight results of the
+random environment that satisfies the paper's Assumptions 1.1 and 1.2**, from seven results of the
 literature. These literature inputs are stated in Lean as named axioms, each with its source; they
 are listed in [Assumed literature inputs](#assumed-literature-inputs). The axiom report of every numbered
 result lists `propext`, `Classical.choice`, `Quot.sound` and inputs from that list, and nothing else; the
@@ -106,7 +106,7 @@ Each numbered result is stated, with its paper label and number, in its own file
    the paper, under both assumptions.
 2. **Axioms and incomplete proofs.** The library contains no `sorry`, no `admit` and no
    `native_decide`. Beyond `propext`, `Classical.choice` and `Quot.sound`, the axiom reports of the
-   numbered results contain only the eight literature inputs below. Each one states a result of the
+   numbered results contain only the seven literature inputs below. Each one states a result of the
    cited literature in Lean and was checked against its source in an independent model review; the
    axiom report of each numbered result lists exactly the inputs that its proof uses.
 3. **The formal diffusion.** The diffusion is specified by its martingale problem: a family of
@@ -136,7 +136,6 @@ Each numbered result is stated, with its paper label and number, in its own file
 | `akm_coarsened_coefficient_estimates` | coarsened coefficient estimates | AKM, Definition 5.23 and Lemma 5.24 | 7 |
 | `akm_localized_energy` | localized energy minimizers and their measurability | AKM, Section 4.4 and Theorem 4.6(iv) | 5 |
 | `akm_negative_sobolev` | negative Sobolev bound for the corrector gradient and flux | AKM, Theorem 4.24 | 7 |
-| `bass_continuous_elliptic_well_posed` | well-posedness of the martingale problem with continuous elliptic diffusion and bounded drift | Bass, Chapter VI, Theorem 4.3 | 18 |
 
 AKM: S. Armstrong, T. Kuusi and J.-C. Mourrat, *Quantitative Stochastic Homogenization and Large-Scale
 Regularity*, Grundlehren 352, Springer, 2019. GMP: N. Gantert, P. Mathieu and A. Piatnitski, *Einstein
@@ -203,6 +202,28 @@ strong law, and the remainder of an incomplete cycle is controlled by Borel–Ca
 identical laws of the cycle maxima. The physical diffusion is constructed from every starting point
 from the well-posedness of its martingale problem, `bass_continuous_elliptic_well_posed`, which the
 four numbered results that used `gmp_velocity` already use.
+
+The well-posedness of the martingale problem with a continuous symmetric uniformly elliptic
+diffusion matrix and a bounded measurable drift, Bass, Chapter VI, Theorem 4.3, is proved:
+`EinsteinFull.External.bass_continuous_elliptic_well_posed` is a theorem, proved from
+`EinsteinFull.StroockVaradhan.existsUnique_solvesMartingaleProblem_elliptic` in
+`EinsteinFull/StroockVaradhan/EllipticWellPosed.lean` through the completion of the path space and
+the measurable path equivalence of `EinsteinFull/Calculus/C8BassFiltrationCompletion.lean`. The
+proof follows D. W. Stroock and S. R. S. Varadhan, *Multidimensional Diffusion Processes*,
+Chapters 6 and 7, without stochastic integrals. Solutions are determined by their one-dimensional
+marginals (Theorem 6.2.3). For a diffusion matrix uniformly close to the identity, uniqueness is the
+perturbation argument of Section 7.1, with the Calderón–Zygmund estimate for the resolvent of the
+Laplacian taken from `EllipticRegularityLean`; a linear change of variables carries it to matrices
+close to a constant positive definite matrix. It is localized as in Theorem 6.6.1: the path is cut
+at successive exit times from a countable cover of small balls, using the concatenation of
+Theorem 6.1.2 and the restart at stopping times of Theorem 6.1.3, and the cutting times tend to
+infinity along every path. Existence is a weak limit of Euler schemes, tight by Kolmogorov's
+criterion. The proof departs from the source for the measurable drift: the source passes from the
+continuous case to a measurable drift by the Cameron–Martin–Girsanov formula (Section 6.4); here
+the drift is approximated by uniformly continuous drifts, and the limit is controlled by Krylov's
+estimate, proved near the identity from the same resolvent bounds and localized to every ball by
+splitting the discounted occupation at the hitting time of a half ball and the exit time of the
+ball.
 
 The sublinearity of the correctors, AKM Lemma 3.17 (the oscillation part of (3.85), and (3.86)) for
 source correctors, with the existence of the flux corrector (Lemma 6.1) and the oscillation bound
@@ -314,6 +335,8 @@ EinsteinFull/
   PhysicalRegeneration/         the regeneration construction for the physical diffusion
   External/                     the literature inputs, and in DFGW/ the proof of the DFGW
                                 invariance principle
+  StroockVaradhan/              the proof of Bass, Chapter VI, Theorem 4.3, after Stroock and
+                                Varadhan
   Homogenization/               the proof of AKM Lemma 3.17, Lemma 6.1 and Proposition 6.2, and
                                 further lemmas on the laws of AKM that this proof does not use
 vendor/EinsteinRelation/        the blueprint library: environments, diffusions, generators
