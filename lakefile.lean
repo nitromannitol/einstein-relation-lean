@@ -35,6 +35,11 @@ require «superdiffusion_clt» from git
 require SubdiffusiveProcess from git
   "https://github.com/nitromannitol/subdiffusive-process" @ "4c6b8fa60357a07fd5713e5104a6cc70f8e432dc"
 
+-- Armstrong, Kuusi and Mourrat, Quantitative Stochastic Homogenization and Large-Scale Regularity:
+-- the statements of the book used here, proved.
+require QuantitativeStochasticHomogenization from git
+  "https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization" @ "8ffd2793799b2ce352ff91cbe1eaaa1343197822"
+
 -- The blueprint library of the paper (environments, diffusions, generators), vendored.
 lean_lib EinsteinRelation where
   srcDir := "vendor/EinsteinRelation"
