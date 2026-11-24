@@ -59,11 +59,7 @@ import EinsteinFullAudit.Vocabulary.EinsteinRelation.Environment.Reduction
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensity
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensitySources
 
-/-! Vocabulary for `EinsteinFull.External.AKMCoarsenedCoefficientEstimates`: the declarations of that library module which the challenge statements use, copied verbatim in their context. -/
-
-namespace EinsteinFull.External
-
-/-- Source-reviewed literature input for external:AKM#5.63-5.64. Its type is literally the reviewed source-only Prop. Complex-force, stationary and horizontal transfers remain internal. -/
-axiom akm_coarsened_coefficient_estimates : EinsteinFull.External.Draft.akmCoarsenedCoefficientEstimatesStmt
-
-end EinsteinFull.External
+/-! Vocabulary for `EinsteinFull.External.AKMCoarsenedCoefficientEstimates`. That library module proves
+`EinsteinFull.External.akm_coarsened_coefficient_estimates` as a theorem, so the challenge statements and the
+permitted axioms use none of its declarations; the file keeps the import structure of the
+challenges. -/

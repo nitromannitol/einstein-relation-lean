@@ -65,14 +65,9 @@ every `0 < |λ| ≤ λ_*`,
 where `S_d(λ) = λ T_d(λ)`, `T_d(λ) = λᵈ log(1/|λ|)` for even `d` and `|λ|ᵈ` for odd `d`
 (`criticalVelocityTerm`), and `ω(s) = exp(−√(log(1/s)))` (`expansionModulus`).
 
-**Axioms.** The library proves this theorem from `propext`, `Classical.choice`, `Quot.sound` and the
-literature inputs below, each a named axiom with its source (see the README). The vocabulary declares
-them with their restated statements, `comparator.json` permits exactly these, and the comparator
-checks that their statements agree with the library's.
-
-- `EinsteinFull.External.akm_coarsened_coefficient_estimates`
-- `EinsteinFull.External.akm_localized_energy`
-- `EinsteinFull.External.akm_negative_sobolev`
+**Axioms.** The library proves this theorem from `propext`, `Classical.choice` and `Quot.sound`
+alone: the results of the literature that its proof uses are proved (see the README), so the
+vocabulary declares no literature input and `comparator.json` permits exactly these three axioms.
 -/
 
 open MeasureTheory

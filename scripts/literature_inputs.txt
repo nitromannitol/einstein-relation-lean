@@ -1,3 +1,0 @@
-akm_coarsened_coefficient_estimates
-akm_localized_energy
-akm_negative_sobolev

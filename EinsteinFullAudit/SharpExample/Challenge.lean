@@ -54,14 +54,9 @@ every choice of quenched velocities `ℓ_X(λ)`, `λ > 0` (`HasQuenchedVelocity`
 
   `((λ⁻¹ ℓ_X(λ) − Σ_X e₁) · e₁) / λ → c₀` as `λ ↓ 0`.
 
-**Axioms.** The library proves this theorem from `propext`, `Classical.choice`, `Quot.sound` and the
-literature inputs below, each a named axiom with its source (see the README). The vocabulary declares
-them with their restated statements, `comparator.json` permits exactly these, and the comparator
-checks that their statements agree with the library's.
-
-- `EinsteinFull.External.akm_coarsened_coefficient_estimates`
-- `EinsteinFull.External.akm_localized_energy`
-- `EinsteinFull.External.akm_negative_sobolev`
+**Axioms.** The library proves this theorem from `propext`, `Classical.choice` and `Quot.sound`
+alone: the results of the literature that its proof uses are proved (see the README), so the
+vocabulary declares no literature input and `comparator.json` permits exactly these three axioms.
 -/
 
 open MeasureTheory Filter

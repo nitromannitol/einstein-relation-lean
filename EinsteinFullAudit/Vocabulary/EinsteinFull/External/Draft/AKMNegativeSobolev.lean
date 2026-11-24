@@ -74,7 +74,8 @@ open EinsteinRelation.Environment.AKMTestIntegralSupport
 estimate following Theorem 4.24, printed pp.172–173, specialized to integer
 orders `m > d/2`. Only the gradient and homogenized-centered flux occur;
 the energy-density estimate requires mollification and is not asserted.
-The constant depends on `d,K,m,s` and precedes the law, direction and scale.
+The stochastic exponent is `s = 1`, the case that the proofs use. The constant
+depends on `d,K,m` and precedes the law, direction and scale.
 The direction lies in the open Euclidean unit ball and `0 < ε < 1/2`.
 Source spatial correctors and the variationally characterized homogenized
 matrix are selected on the source law. A measurable real majorant expresses
@@ -82,13 +83,13 @@ the stochastic estimate for the extended negative norms. No Schwartz-test,
 horizontal, physical, clock, or complex-force application is admitted. -/
 def akmNegativeSobolevStmt : Prop :=
   ∀ (d : ℕ), 2 ≤ d → ∀ (K : ℝ), 1 < K →
-    ∀ (m : ℕ), (d : ℝ) / 2 < m → ∀ s : ℝ, 0 < s → s < 2 →
+    ∀ (m : ℕ), (d : ℝ) / 2 < m →
       ∃ C : ℝ, 0 < C ∧
       ∀ (P : Measure (Coefficient d K)), LawHypotheses P →
         ∃ S : SourceObjects P, ∀ e : Vec d, euclideanNorm e < 1 →
         ∀ ε : ℝ, 0 < ε → ε < 1 / 2 →
           ∃ Z : Coefficient d K → ℝ, Measurable Z ∧
-            OsBound P Z s (C * ε ^ ((d : ℝ) / 2)) ∧
+            OsBound P Z 1 (C * ε ^ ((d : ℝ) / 2)) ∧
             ∀ᵐ a ∂P,
               Source.AKM.vectorNegativeIntegerSobolevNorm m (originBall d 1)
                 (fun x => (S.corrector e).grad a (ε⁻¹ • x)) +

@@ -8,11 +8,10 @@ A machine-checked **Lean 4** formalization of the paper
 
 The paper's source, bibliography, figure and compiled PDF are included under
 [`paper/`](paper/). Every numbered result of the paper, twenty-one in all, is proved **for every
-random environment that satisfies the paper's Assumptions 1.1 and 1.2**, from three results of the
-literature. These literature inputs are stated in Lean as named axioms, each with its source; they
-are listed in [Assumed literature inputs](#assumed-literature-inputs). The axiom report of every numbered
-result lists `propext`, `Classical.choice`, `Quot.sound` and inputs from that list, and nothing else; the
-library contains no `sorry`.
+random environment that satisfies the paper's Assumptions 1.1 and 1.2**. The results of the
+literature that the proofs use are proved as well (see [Literature inputs](#literature-inputs)): the
+axiom report of every numbered result lists `propext`, `Classical.choice` and `Quot.sound`, and
+nothing else, and the library contains no `sorry`.
 
 The development is built on [mathlib](https://github.com/leanprover-community/mathlib4) and on the
 public libraries [MarkovProcess](https://github.com/scottnarmstrong/MarkovProcess),
@@ -107,10 +106,10 @@ Each numbered result is stated, with its paper label and number, in its own file
    the paper are `EinsteinFull.StructuralData d`. The results of Sections 3–6 are stated, as in
    the paper, under both assumptions.
 2. **Axioms and incomplete proofs.** The library contains no `sorry`, no `admit` and no
-   `native_decide`. Beyond `propext`, `Classical.choice` and `Quot.sound`, the axiom reports of the
-   numbered results contain only the three literature inputs below. Each one states a result of the
-   cited literature in Lean and was checked against its source in an independent model review; the
-   axiom report of each numbered result lists exactly the inputs that its proof uses.
+   `native_decide`. The axiom reports of the numbered results contain only `propext`,
+   `Classical.choice` and `Quot.sound`. Each result of the literature that the proofs use is stated
+   in `EinsteinFull/External/`, was checked against its source in an independent model review, and
+   is proved (see [Literature inputs](#literature-inputs)).
 3. **The formal diffusion.** The diffusion is specified by its martingale problem: a family of
    quenched path laws `P` is admissible (`IsSignedPhysicalFamily`) when, for every force `λ` and
    almost every environment, the law started at the origin solves the martingale problem of
@@ -127,13 +126,13 @@ Each numbered result is stated, with its paper label and number, in its own file
    `Real.log 0` and non-integrable integrals have conventional values), so analytic statements
    carry their positivity, integrability and measurability hypotheses explicitly.
 
-## Assumed literature inputs
+## Literature inputs
 
-| Lean name | Statement | Source | Results that use it |
-| --- | --- | --- | --- |
-| `akm_coarsened_coefficient_estimates` | coarsened coefficient estimates | AKM, Definition 5.23 and Lemma 5.24 | 7 |
-| `akm_localized_energy` | localized energy minimizers and their measurability | AKM, Section 4.4 and Theorem 4.6(iv) | 5 |
-| `akm_negative_sobolev` | negative Sobolev bound for the corrector gradient and flux | AKM, Theorem 4.24 | 7 |
+Every result of the literature that the proofs of the numbered results use is stated in
+`EinsteinFull/External/`, with the pinpoint references in its docstring, and proved; no numbered
+result depends on a result of the literature stated as an axiom. The sections below describe the
+proofs and their departures from the sources, which are also recorded in
+[`CORRESPONDENCE.md`](CORRESPONDENCE.md).
 
 AKM: S. Armstrong, T. Kuusi and J.-C. Mourrat, *Quantitative Stochastic Homogenization and Large-Scale
 Regularity*, Grundlehren 352, Springer, 2019. GMP: N. Gantert, P. Mathieu and A. Piatnitski, *Einstein
@@ -147,34 +146,33 @@ white-noise existence (AKM, Proposition 5.14) is proved in
 `EinsteinFull/WhiteNoise/Existence.lean` and supplied to Proposition 7.1 by
 `EinsteinFull.WhiteNoise.akmWhiteNoiseExistence`.
 
-The precise Lean statement of each input is in `EinsteinFull/External/`, with the pinpoint
-references in its docstring.
-
-Four results of AKM are proved from the formalization of the book in
+Seven results of AKM are proved from the formalization of the book in
 [Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
-a pinned git dependency: `EinsteinFull.External.akm_averaged_corrector` (Theorem 4.1, (4.2), with
-`s = 1`), `akm_block_clt`, `akm_block_boundary` and `akm_block_change` (Lemma 5.29 (i), (ii) and
-(iii)) are theorems with their former statements, proved from the frozen statements
-`QSH.Frozen.averagedCorrectorGradient`, `QSH.Frozen.blockCLT`, `QSH.Frozen.blockBoundary` and
-`QSH.Frozen.blockChange` of that library (proved there by `QSH.averagedCorrectorGradient_holds` and
-the three theorems after it in `Ch05/Sec04/FrozenProved.lean`). The bridge is
-`EinsteinFull/Homogenization/AKMFrozenBridge.lean`; `EinsteinFull/Homogenization/QSHIdentification.lean`
-identifies the two spaces of coefficient fields by a measurable equivalence and transports the laws,
-the stochastic bounds, the correctors, the homogenized matrix, the energy `J₁`, the minimizing local
-fields of the localization and the blocks. The statements of Lemma 5.29 here are about the
-localization selected from (5.85), the input `akm_localized_energy`, so their proofs use that input;
-the library proves Lemma 5.29 for every localization with the error bound of (5.85). Of Theorem 4.1
-only the bound (4.2) is used. The energy bound (4.4) is not used: as printed, with its constant
-chosen before the law, it fails for a planar law of unit range of dependence (see
-[`CORRESPONDENCE.md`](CORRESPONDENCE.md)).
+a pinned git dependency: the theorems `EinsteinFull.External.akm_averaged_corrector` (Theorem 4.1,
+(4.2)), `akm_block_clt`, `akm_block_boundary` and `akm_block_change` (Lemma 5.29 (i), (ii) and
+(iii)), `akm_coarsened_coefficient_estimates` (Definition 5.23 and Lemma 5.24, (5.63)–(5.64)),
+`akm_localized_energy` ((5.85), with Section 4.4 and Theorem 4.6 (iv)) and `akm_negative_sobolev`
+((4.126) after Theorem 4.24) are proved from the frozen statements `QSH.Frozen.averagedCorrectorGradient`,
+`QSH.Frozen.blockCLT`, `QSH.Frozen.blockBoundary`, `QSH.Frozen.blockChange`,
+`QSH.Frozen.coarsenedCoefficientEstimates`, `QSH.Frozen.localizedEnergy` and
+`QSH.Frozen.negativeSobolevCorrector` of that library, proved there by
+`QSH.averagedCorrectorGradient_holds` and the six theorems after it in `Ch05/Sec04/FrozenProved.lean`.
+The bridges are in `EinsteinFull/Homogenization/AKMFrozenBridge.lean` and
+`EinsteinFull/Homogenization/AKMFrozenBlockBridge.lean`;
+`EinsteinFull/Homogenization/QSHIdentification.lean` identifies the two spaces of coefficient fields
+by a measurable equivalence and transports the laws, the stochastic bounds, the correctors, the
+homogenized matrix, the energy `J₁`, the coarsened coefficients, the minimizing local fields of the
+localization and the blocks. The statements of Lemma 5.29 here are about the localization selected
+from (5.85); the library proves Lemma 5.29 for every localization with the error bound of (5.85).
 
-The three remaining inputs are stated here in a stronger form than the frozen statements of the
-library. The estimates (5.63)–(5.64) of `akm_coarsened_coefficient_estimates` and (4.126) of
-`akm_negative_sobolev` are stated for every stochastic exponent `0 < s < 2`, where the library has
-`s = 1`. The stochastic bounds of `akm_coarsened_coefficient_estimates` and of the localization error
-in `akm_localized_energy` are stated for random variables measurable on the whole space of
-coefficient fields, where the library bounds almost surely measurable random variables (AKM,
-Remark 5.17), because `J₁` agrees with its finite-dimensional form (4.12) only almost surely.
+Four of these statements are the forms of the book's results that the proofs use, not the printed
+ones (see [`CORRESPONDENCE.md`](CORRESPONDENCE.md)). Theorem 4.1, (4.2), Lemma 5.24 and (4.126) are
+stated with the stochastic exponent `s = 1`, where the book has every `0 < s < 2`. The bounds of
+Lemma 5.24 and the bound on the localization error in (5.85) are stochastic bounds for almost surely
+measurable random variables (AKM, Remark 5.17), because `J₁` agrees with its finite-dimensional
+form (4.12) only almost surely. Of Theorem 4.1 only the bound (4.2) is used. The energy bound (4.4)
+is not used: as printed, with its constant chosen before the law, it fails for a planar law of unit
+range of dependence.
 
 The invariance principle of DFGW, Theorem 2.2 with Remarks 1 and 3, on the space of continuous
 trajectories as stated in `EinsteinFull/External/Draft/DFGWInvarianceV2.lean`, is proved:
@@ -283,18 +281,17 @@ statement is formed from the exponents of Theorem C, not from those of AKM, Chap
   [`EinsteinFullAudit/`](EinsteinFullAudit/) each contain one intentional statement-level `sorry`,
   which the corresponding solution proves.
 - **Axioms.** The axiom report of each of the twenty-one numbered results lists `propext`,
-  `Classical.choice`, `Quot.sound` and literature inputs from the table above, and nothing else.
+  `Classical.choice` and `Quot.sound`, and nothing else.
   [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints the reports and
   `scripts/check_axioms.py` fails on any other axiom, on `sorryAx`, or on a missing report.
 - **Builds.** `lake build` of this tree compiled 16,993 jobs with no errors.
 - **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 are restated in
   [`EinsteinFullAudit/`](EinsteinFullAudit/) using mathlib alone, one challenge per result. A shared
-  vocabulary restates, under their library names, every definition that the statements use and the
-  literature inputs that their proofs use, with their full statements. Each solution proves its
-  restatement from the library, and [leanprover/comparator](https://github.com/leanprover/comparator)
-  checks that the statement is proved with only the permitted axioms (the three standard ones and those
-  literature inputs), that every definition and every literature input agrees with the library's, and
-  replays the proof through independent implementations of the Lean kernel. See
+  vocabulary restates, under their library names, every definition that the statements use. Each
+  solution proves its restatement from the library, and
+  [leanprover/comparator](https://github.com/leanprover/comparator) checks that the statement is
+  proved with only the permitted axioms (the three standard ones), that every definition agrees with
+  the library's, and replays the proof through independent implementations of the Lean kernel. See
   [`EinsteinFullAudit/README.md`](EinsteinFullAudit/README.md).
 - **Pinned toolchain and dependencies.** Lean and mathlib `v4.35.0-rc2`; the libraries above at the
   exact revisions recorded in [`lake-manifest.json`](lake-manifest.json).
@@ -358,8 +355,8 @@ EinsteinFull/
   Regeneration/                 the regeneration construction, its renewal structure and the
                                 proofs of GMP Lemma 5.8 and Proposition 5.9
   PhysicalRegeneration/         the regeneration construction for the physical diffusion
-  External/                     the literature inputs, and in DFGW/ the proof of the DFGW
-                                invariance principle
+  External/                     the statements of the literature inputs and their proofs, and in
+                                DFGW/ the proof of the DFGW invariance principle
   StroockVaradhan/              the proof of Bass, Chapter VI, Theorem 4.3, after Stroock and
                                 Varadhan
   Homogenization/               the proof of AKM Lemma 3.17, Lemma 6.1 and Proposition 6.2,

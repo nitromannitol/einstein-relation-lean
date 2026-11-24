@@ -61,13 +61,7 @@ import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensity
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensitySources
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMLocalCorrectors
 
-/-! Vocabulary for `EinsteinFull.External.AKMNegativeSobolev`: the declarations of that library module which the challenge statements use, copied verbatim in their context. -/
-
-namespace EinsteinFull.External
-
-/-- AKM (4.126), printed p.173, for integer orders strictly above d/2.
-Exact source alias admitted after the serialized direct-PDF v1 PASS/EXIT0.
-All horizontal, physical and Schwartz-test transfers remain internal. -/
-axiom akm_negative_sobolev : EinsteinFull.External.Draft.akmNegativeSobolevStmt
-
-end EinsteinFull.External
+/-! Vocabulary for `EinsteinFull.External.AKMNegativeSobolev`. That library module proves
+`EinsteinFull.External.akm_negative_sobolev` as a theorem, so the challenge statements and the
+permitted axioms use none of its declarations; the file keeps the import structure of the
+challenges. -/

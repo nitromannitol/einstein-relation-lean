@@ -10,18 +10,19 @@ assume, therefore needs only the corresponding challenge and the vocabulary, not
 
 | File | Role |
 | --- | --- |
-| `<Pair>/Challenge.lean` | The statement, with exactly one `sorry`, the proof of the final theorem. Its module docstring states the result in words and lists the literature inputs that its proof uses. **This is the file to read**, together with the vocabulary it imports. |
-| `Vocabulary/` | The definitions that the statements use, and the literature inputs with their statements, restated: one file per library module that declares one of them. Ten files declare nothing and keep the import structure of the challenges, because the inputs of their library modules are proved: `EinsteinFull/External/DFGWInvariance.lean`, `EinsteinFull/External/AKMWhiteNoiseExistence.lean`, `EinsteinFull/External/AKMSublinearCorrectors.lean`, `EinsteinFull/External/AKMAveragedCorrector.lean`, `EinsteinFull/External/AKMBlockBoundary.lean`, `EinsteinFull/External/AKMBlockChange.lean`, `EinsteinFull/External/AKMBlockClt.lean`, `EinsteinFull/External/GMPVelocity.lean`, `EinsteinFull/External/BassContinuousElliptic.lean` and `EinsteinFull/Frozen/GantertRegenerationTail.lean`. These files import only Mathlib and each other. |
+| `<Pair>/Challenge.lean` | The statement, with exactly one `sorry`, the proof of the final theorem. Its module docstring states the result in words and the axioms that its proof uses. **This is the file to read**, together with the vocabulary it imports. |
+| `Vocabulary/` | The definitions that the statements use, and the literature inputs with their statements, restated: one file per library module that declares one of them. Fifteen files declare nothing and keep the import structure of the challenges, because the inputs of their library modules, or the inputs whose statements use their declarations, are proved: `EinsteinFull/External/DFGWInvariance.lean`, `EinsteinFull/External/AKMWhiteNoiseExistence.lean`, `EinsteinFull/External/AKMSublinearCorrectors.lean`, `EinsteinFull/External/AKMAveragedCorrector.lean`, `EinsteinFull/External/AKMBlockBoundary.lean`, `EinsteinFull/External/AKMBlockChange.lean`, `EinsteinFull/External/AKMBlockClt.lean`, `EinsteinFull/External/AKMCoarsenedCoefficientEstimates.lean`, `EinsteinFull/External/AKMLocalizedEnergy.lean`, `EinsteinFull/External/AKMNegativeSobolev.lean`, `EinsteinFull/External/Source/AKMSelectedLocalizedEnergy.lean`, `EinsteinFull/External/Draft/AKMBlockEstimates.lean`, `EinsteinFull/External/GMPVelocity.lean`, `EinsteinFull/External/BassContinuousElliptic.lean` and `EinsteinFull/Frozen/GantertRegenerationTail.lean`. These files import only Mathlib and each other. |
 | `<Pair>/Solution.lean` | The proof. It imports the library, states the same theorem and proves it with the library theorem. |
-| `<Pair>/comparator.json` | The comparator configuration: the challenge and solution modules, the theorem name and the permitted axioms, namely `propext`, `Classical.choice`, `Quot.sound` and the literature inputs of the result. |
+| `<Pair>/comparator.json` | The comparator configuration: the challenge and solution modules, the theorem name and the permitted axioms, namely `propext`, `Classical.choice` and `Quot.sound`. |
 | `Axioms.lean` | The axiom report of all twenty-one numbered results, checked by `scripts/check_axioms.py`. |
 
 **What the vocabulary restates.** The definitions are restated under their library names, copied from the
 library source in the context (`namespace`, `open`, `variable`, local attributes) in which they are
 declared there, together with the instances declared next to them and the lemmas that some definitions
-need. The literature inputs are restated as the same named axioms, with their statements. The
-comparator compares each of them with the library's declaration of the same name, so a definition or an
-input that differs from the library's, even in an instance or an auxiliary proof, is rejected.
+need. A literature input that a result uses would be restated as the same named axiom, with its
+statement; every input of the three results is now proved, so the vocabulary declares none. The
+comparator compares each restated declaration with the library's declaration of the same name, so a
+definition that differs from the library's, even in an instance or an auxiliary proof, is rejected.
 
 **Why one vocabulary file per library module.** Lean resolves type-class instances from the modules that
 a file imports, and it shares an auxiliary proof between declarations of one file when they prove the
@@ -39,5 +40,5 @@ module that states its result.
 builds the library and the audit modules and runs the three pairs with the comparator, which replays
 each solution with Lean's kernel and with NanoDa, both bundled with the pinned toolchain; it needs
 `bubblewrap`. The con-ron kernel, in its verified mode, declines every proof that uses an axiom beyond
-the standard three, so it cannot check results that use the literature inputs and is not configured. The
+the standard three; it is not configured. The
 [comparator workflow](../.github/workflows/comparator.yml) runs the same check on every push to `main`.

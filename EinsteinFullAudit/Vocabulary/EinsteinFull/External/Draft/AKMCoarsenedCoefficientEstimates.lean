@@ -57,6 +57,7 @@ import EinsteinFullAudit.Vocabulary.EinsteinRelation.Environment.Basic
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.Environment.Reduction
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensity
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensitySources
+import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMCorrectorOscillation
 
 /-! Vocabulary for `EinsteinFull.External.Draft.AKMCoarsenedCoefficientEstimates`: the declarations of that library module which the challenge statements use, copied verbatim in their context. -/
 
@@ -97,18 +98,22 @@ AKM printed p.216. This is a real spatial source statement on the source's
 normalized, lattice-stationary, unit-range coefficient law. The homogenized
 matrix is characterized by the source Dirichlet limit, not an arbitrary
 matrix or this paper's commutator. Constants precede the law, source objects,
-center and scale. The two stochastic exponents are s and s/2, respectively.
+center and scale. The two stochastic exponents are `1` and `1/2`: the source's
+`s` and `s/2` at `s = 1`, the case that the proofs use. Both random variables
+are built from the class A₁, which agrees with its finite-dimensional form
+(4.12) only almost surely, so their stochastic bounds are stated for almost
+surely measurable random variables, the convention of AKM Remark 5.17.
 No complex force, horizontal identification or localized block estimate is
-asserted. No literature axiom is admitted by this hole-free draft. -/
+asserted. -/
 def akmCoarsenedCoefficientEstimatesStmt : Prop :=
-  ∀ d : ℕ, 2 ≤ d → ∀ K s : ℝ, 1 < K → 0 < s → s < 2 →
+  ∀ d : ℕ, 2 ≤ d → ∀ K : ℝ, 1 < K →
     ∃ C : ℝ, 0 < C ∧
     ∀ P : Measure (Coefficient d K), LawHypotheses P →
     ∀ S : SourceObjects P, ∀ (z : Vec d) (r : ℝ), 1 ≤ r →
-      OsBound P (fun a => coarsenedMatrixSize
-        (coarsenedCoefficient a S.homogenized z r)) s
+      AEOsBound P (fun a => coarsenedMatrixSize
+        (coarsenedCoefficient a S.homogenized z r)) 1
         (C * r ^ (-(d : ℝ) / 2)) ∧
-      OsBound P (fun a => normalizedCoarseFluxDefect a S.homogenized z r)
-        (s / 2) (C * r ^ (-(d : ℝ)))
+      AEOsBound P (fun a => normalizedCoarseFluxDefect a S.homogenized z r)
+        (1 / 2) (C * r ^ (-(d : ℝ)))
 
 end EinsteinFull.External.Draft

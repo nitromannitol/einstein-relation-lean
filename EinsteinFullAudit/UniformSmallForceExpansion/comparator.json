@@ -7,10 +7,7 @@
   "permitted_axioms": [
     "propext",
     "Classical.choice",
-    "Quot.sound",
-    "EinsteinFull.External.akm_coarsened_coefficient_estimates",
-    "EinsteinFull.External.akm_localized_energy",
-    "EinsteinFull.External.akm_negative_sobolev"
+    "Quot.sound"
   ],
   "enable_nanoda": true
 }
