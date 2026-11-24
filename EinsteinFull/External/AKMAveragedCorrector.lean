@@ -1,8 +1,17 @@
 import EinsteinFull.External.Draft.AKMAveragedCorrector
+import EinsteinFull.Homogenization.AKMFrozenBridge
+import QuantitativeStochasticHomogenization.Ch05.Sec04.FrozenProved
 
 namespace EinsteinFull.External
 
-/-- Literature input for external:AKM#4.1: AKM Theorem 4.1, (4.2), printed p. 124, with `s = 1`. Its type is the source-only Prop. Complex-force, stationary and horizontal transfers remain internal. -/
-axiom akm_averaged_corrector : EinsteinFull.External.Draft.akmAveragedCorrectorStmt
+/-- Armstrong–Kuusi–Mourrat, Theorem 4.1, (4.2), printed p. 124, with `s = 1`: the Gaussian
+average of the corrector gradient. It is the frozen statement
+`QSH.Frozen.averagedCorrectorGradient` of the book library, proved there as
+`QSH.averagedCorrectorGradient_holds`, transported by
+`EinsteinFull.QSHBridge.akmAveragedCorrectorStmt_of_averagedCorrectorGradient`. Complex-force,
+stationary and horizontal transfers remain internal. -/
+theorem akm_averaged_corrector : EinsteinFull.External.Draft.akmAveragedCorrectorStmt :=
+  EinsteinFull.QSHBridge.akmAveragedCorrectorStmt_of_averagedCorrectorGradient
+    QSH.averagedCorrectorGradient_holds
 
 end EinsteinFull.External
