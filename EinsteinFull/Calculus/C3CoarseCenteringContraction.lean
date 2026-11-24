@@ -1,5 +1,13 @@
 import EinsteinFull.Calculus.C3CoarseSignedMeasurability
 import EinsteinFull.Blueprint.G3.Proofs.C6CoarseIdentification
+
+/-!
+# Centering of the coarse matrix-clock error
+
+Literal centering contracts the full matrix-clock error in Euclidean L²,
+`covarianceCoarse_actual_centering_L2_contraction`.
+-/
+
 open MeasureTheory Filter Set
 open scoped NNReal ENNReal Topology
 noncomputable section

@@ -105,8 +105,8 @@ Each numbered result is stated, with its paper label and number, in its own file
    `V` are smooth with `‖∇ᵏa₀‖_∞ + ‖∇ᵏV‖_∞ ≤ Λ_k` for every `k ≥ 1`. The structural data `𝒟` of
    the paper are `EinsteinFull.StructuralData d`. The results of Sections 3–6 are stated, as in
    the paper, under both assumptions.
-2. **Axioms and incomplete proofs.** The library contains no `sorry`, no `admit` and no
-   `native_decide`. The axiom reports of the numbered results contain only `propext`,
+2. **Axioms and incomplete proofs.** The library contains no `axiom`, no `sorry`, no `admit`
+   and no `native_decide`. The axiom reports of the numbered results contain only `propext`,
    `Classical.choice` and `Quot.sound`. Each result of the literature that the proofs use is stated
    in `EinsteinFull/External/`, was checked against its source in an independent model review, and
    is proved (see [Literature inputs](#literature-inputs)).
@@ -139,11 +139,8 @@ Regularity*, Grundlehren 352, Springer, 2019. GMP: N. Gantert, P. Mathieu and A.
 relation for reversible diffusions in a random environment*, Comm. Pure Appl. Math. 65 (2012), 187–228.
 DFGW: A. De Masi, P. A. Ferrari, S. Goldstein and W. D. Wick, *An invariance principle for reversible Markov
 processes*, J. Stat. Phys. 55 (1989), 787–855. Bass: R. F. Bass, *Diffusions and Elliptic Operators*,
-Springer, 1997. The library also declares `gmp_dirichlet_lower` (GMP, Lemma 5.3) and, in
-`EinsteinFull/Frozen/GantertRegenerationTail.lean`, `gantert_regeneration_tail` (GMP, Lemma 5.8),
-which no numbered result uses; the statement of the second is proved (see below). Scalar
-white-noise existence (AKM, Proposition 5.14) is proved in
-`EinsteinFull/WhiteNoise/Existence.lean` and supplied to Proposition 7.1 by
+Springer, 1997. The library declares no axiom. Scalar white-noise existence (AKM, Proposition
+5.14) is proved in `EinsteinFull/WhiteNoise/Existence.lean` and supplied to Proposition 7.1 by
 `EinsteinFull.WhiteNoise.akmWhiteNoiseExistence`.
 
 Seven results of AKM are proved from the formalization of the book in
@@ -191,8 +188,8 @@ convergence against the Skorokhod tests of the statement.
 Lemma 5.8 of GMP, the no-return bound (5.20) and the exponential tail (5.22) of the first
 regeneration time of the split coupling of Section 7, is proved:
 `EinsteinFull.External.gantert_regeneration_tail_holds` in
-`EinsteinFull/Regeneration/GantertRegenerationTailProof.lean` has the statement of
-`gantert_regeneration_tail` and replaces it in the proofs of the numbered results. The proof follows
+`EinsteinFull/Regeneration/GantertRegenerationTailProof.lean`, used in the proofs of the numbered
+results. The proof follows
 the source: the positive slab-exit estimate of GMP Lemma 4.3 for the reduced zero-potential
 diffusion (`EinsteinFull.Regeneration.gmp_positive_slab_exit`), and from it the no-return bound and
 the exponential moment (5.26) of the first regeneration endpoint. It departs from the source in two
@@ -346,8 +343,7 @@ reports; **Comparator audit** checks the three challenge/solution pairs.
 EinsteinFull.lean               the root module
 EinsteinFull/
   MainTheorems.lean             imports the twenty-one numbered results
-  Frozen/                       the statements of the numbered results, the definitions they use,
-                                and the statement of the regeneration tail (GMP, Lemma 5.8)
+  Frozen/                       the statements of the numbered results and the definitions they use
   Proofs/                       the proof of each numbered result, composed from the steps below
   Closures/                     the composition of the proof steps, in dependency order
   Blueprint/                    one Lean proposition per step of the proofs in the paper, and its proof

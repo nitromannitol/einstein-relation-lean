@@ -1,6 +1,12 @@
 import EinsteinFull.External.Source.AKMLocalizedEnergy
 import EinsteinRelation.External.AKMCorrectorOscillation
 
+/-!
+# The statement of (5.85) of Armstrong, Kuusi and Mourrat
+
+The statement `akmLocalizedEnergyStmt` of the localization of the Gaussian energy `J₁`.
+-/
+
 open MeasureTheory
 
 namespace EinsteinFull.External.Draft

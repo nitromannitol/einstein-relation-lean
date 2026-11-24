@@ -56,8 +56,7 @@ import EinsteinFullAudit.Vocabulary.EinsteinRelation.Regeneration.Construction
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.Regeneration.Coupling
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.Regeneration.RenewalCarriers
 
-/-! Vocabulary for `EinsteinFull.Frozen.GantertRegenerationTail`. That library module declares
-`EinsteinFull.External.gantert_regeneration_tail`; the library proves its statement as the theorem
-`EinsteinFull.External.gantert_regeneration_tail_holds`, which the numbered results use, so the
-challenge statements and the permitted axioms use none of the declarations of that module. The
-file keeps the import structure of the challenges. -/
+/-! This file declares nothing and keeps the import structure of the challenges. The library has
+no module `EinsteinFull.Frozen.GantertRegenerationTail`: the regeneration tail of Gantert, Mathieu
+and Piatnitski, Lemma 5.8, is the theorem `EinsteinFull.External.gantert_regeneration_tail_holds`,
+which the numbered results use, and the challenge statements use none of its declarations. -/

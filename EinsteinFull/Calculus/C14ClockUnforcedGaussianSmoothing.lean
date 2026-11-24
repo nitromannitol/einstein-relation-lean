@@ -10,6 +10,13 @@ import EinsteinRelation.Environment.LocalIntegralMeasurability
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Algebra.Order.Chebyshev
 
+/-!
+# Gaussian smoothing of the unforced clock
+
+The full unforced Gaussian smoothing of the actual reduced clock observation,
+`clock_unforced_full_gaussian_smoothing`.
+-/
+
 open MeasureTheory Filter Set
 open scoped NNReal ENNReal Topology BigOperators Pointwise
 

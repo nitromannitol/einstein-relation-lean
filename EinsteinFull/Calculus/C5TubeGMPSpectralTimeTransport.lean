@@ -1,5 +1,12 @@
-import EinsteinFull.Calculus.C5TubeGMPFixedTimeConsumer
+import EinsteinFull.External.Source.GMPDirichletSpectralKernel
 import EllipticRegularity.Parabolic.Rescale.AffineMeasure
+
+/-!
+# Time dilation of spectral Dirichlet kernels
+
+Positive time dilation transports the weighted weak equation, the weighted caloric predicate and
+the spectral Dirichlet fundamental solutions.
+-/
 
 open MeasureTheory Filter
 open EinsteinRelation
@@ -354,30 +361,5 @@ theorem c5_time_scale_spectral_solution {d : ℕ} {τ R : ℝ} (hτ : 0 < τ)
     IsSpectralDirichletFundamentalSolution ρ (fun x => τ • α x) R
       (fun t x y => K (τ * t) x y) (fun t x y => G (τ * t) x y) :=
   ⟨c5_time_scale_dirichlet_solution hτ hK.1, c5_scaled_spectral_series hτ hK⟩
-
-/-- The fixed-time GMP lower bound applies to a genuine translated source
-kernel at each time in a compact positive window. -/
-theorem c5_gmp_original_time_translated_coeff_consumer
-    (d : ℕ) (hd : 0 < d) (κ R : ℝ) (hκ : 0 < κ) (hR : 0 < R)
-    (center : Vec d) (radius : ℝ) (hradius : 0 < radius)
-    (hball : euclideanNorm center + radius < R)
-    (τlo τhi : ℝ) (hlo : 0 < τlo) (hwindow : τlo ≤ τhi) :
-    ∃ C : ℝ, 0 < C ∧
-      ∀ τ ∈ Set.Icc τlo τhi, ∀ (z₀ : Vec d) (ρ : Vec d → ℝ) (α : Vec d → Mat d),
-        IsUniformlyElliptic κ ρ α →
-        ∀ (K : ℝ → Vec d → Vec d → ℝ) (G : ℝ → Vec d → Vec d → Vec d),
-          IsSpectralDirichletFundamentalSolution (fun z => ρ (z + z₀))
-            (fun z => α (z + z₀)) R K G →
-          ∀ z ∈ sourceBall center radius, C ≤ K τ z 0 := by
-  obtain ⟨k, C, hk, hC, hbound⟩ :=
-    c5_gmp_fixed_time_translated_coeff_consumer d hd κ R hκ hR center radius
-      hradius hball τlo τhi hlo hwindow
-  refine ⟨C, hC, ?_⟩
-  intro τ hτ z₀ ρ α hell K G hK z hz
-  have ht : 0 < τ := lt_of_lt_of_le hlo hτ.1
-  have h := (hbound τ hτ z₀ ρ α hell).2
-    (fun t x y => K (τ * t) x y) (fun t x y => G (τ * t) x y)
-    (c5_time_scale_spectral_solution ht hK) z hz
-  simpa only [mul_one] using h
 
 end EinsteinFull

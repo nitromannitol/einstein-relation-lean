@@ -2,6 +2,13 @@ import EinsteinFull.External.Draft.AKMBlockEstimates
 import EinsteinFull.Homogenization.AKMFrozenBlockBridge
 import QuantitativeStochasticHomogenization.Ch05.Sec04.FrozenProved
 
+/-!
+# Armstrong, Kuusi and Mourrat, Lemma 5.29 (i)
+
+The bound (5.90) of the centered localized quadratic block energy, proved from the formalization
+of the book.
+-/
+
 namespace EinsteinFull.External
 
 /-- Armstrong–Kuusi–Mourrat, Lemma 5.29 (i), (5.90), for the localization selected from (5.85). It

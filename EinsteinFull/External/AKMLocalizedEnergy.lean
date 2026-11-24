@@ -2,6 +2,13 @@ import EinsteinFull.External.Draft.AKMLocalizedEnergy
 import EinsteinFull.Homogenization.AKMFrozenBridge
 import QuantitativeStochasticHomogenization.Ch05.Sec04.FrozenProved
 
+/-!
+# Armstrong, Kuusi and Mourrat, (5.85)
+
+Measurable localized minimizers whose energy is close to the Gaussian energy `J₁`, proved from
+the formalization of the book.
+-/
+
 namespace EinsteinFull.External
 
 /-- Armstrong–Kuusi–Mourrat, (5.85), pp. 221–222, with the finite-domain coordinate minimizers of

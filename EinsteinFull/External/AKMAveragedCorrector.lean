@@ -2,6 +2,13 @@ import EinsteinFull.External.Draft.AKMAveragedCorrector
 import EinsteinFull.Homogenization.AKMFrozenBridge
 import QuantitativeStochasticHomogenization.Ch05.Sec04.FrozenProved
 
+/-!
+# Armstrong, Kuusi and Mourrat, Theorem 4.1, (4.2)
+
+The Gaussian average of the corrector gradient at `s = 1`, proved from the formalization of the
+book.
+-/
+
 namespace EinsteinFull.External
 
 /-- Armstrong–Kuusi–Mourrat, Theorem 4.1, (4.2), printed p. 124, with `s = 1`: the Gaussian

@@ -8,8 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 # The regeneration tail and no-return bounds
 
 Gantert–Mathieu–Piatnitski, Lemma 5.8, (5.22) and the no-return bound (5.20), for the
-Section 7 zero-potential diffusion with the split coupling, with the statement of
-`gantert_regeneration_tail` in `EinsteinFull/Frozen/GantertRegenerationTail.lean`. The
+Section 7 zero-potential diffusion with the split coupling. The
 positive slab-exit estimate (GMP Lemma 4.3) holds for every realization of the reduced
 kernel, and the reduction of the tail and no-return bounds to that estimate applies.
 

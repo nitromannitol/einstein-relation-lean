@@ -1,4 +1,6 @@
-import EinsteinFull.Frozen.GantertRegenerationTail
+import EinsteinFull.Frozen.RegenerationTime
+import EinsteinFull.Frozen.RegenerationNoReturn
+import Mathlib.Analysis.SpecialFunctions.Exp
 import EinsteinFull.Work.W5.UniformLatticeRenewalProof
 
 open MeasureTheory

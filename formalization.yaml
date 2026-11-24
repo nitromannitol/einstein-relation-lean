@@ -76,9 +76,8 @@ sources:
       Comm. Pure Appl. Math. 65 (2012), 187-228. Lemma 5.8, the no-return bound (5.20) and the
       exponential tail (5.22) of the first regeneration time, is proved:
       EinsteinFull.External.gantert_regeneration_tail_holds in
-      EinsteinFull/Regeneration/GantertRegenerationTailProof.lean has the statement of
-      EinsteinFull.External.gantert_regeneration_tail and replaces it in the proofs of the numbered
-      results. The proof departs from the source in two places: the representation (4.3)-(4.4) of
+      EinsteinFull/Regeneration/GantertRegenerationTailProof.lean, used in the proofs of the
+      numbered results. The proof departs from the source in two places: the representation (4.3)-(4.4) of
       the slab-exit probability by a boundary-value problem, used in the proof of Lemma 4.3, is
       proved (Dynkin's formula at the exit time, the limit of zero-boundary resolvents, continuity
       of the exit payoff inside the slab and at its boundary), and the exponential moment (5.26),
@@ -183,11 +182,10 @@ status:
     Lemma 6.1 and Proposition 6.2 of Armstrong, Kuusi and Mourrat 2019 are proved in
     EinsteinFull/Homogenization/, and EinsteinFull.External.akm_sublinear_correctors is a theorem.
     Lemma 5.8 of Gantert, Mathieu and Piatnitski 2012 is proved as
-    EinsteinFull.External.gantert_regeneration_tail_holds, which replaces gantert_regeneration_tail
-    in the proofs of the numbered results; Proposition 5.9 is proved in EinsteinFull/Regeneration/,
-    and EinsteinFull.External.gmp_velocity is a theorem. The library also declares
-    gmp_dirichlet_lower and, in EinsteinFull/Frozen/GantertRegenerationTail.lean,
-    gantert_regeneration_tail, which no numbered result uses. Scalar white-noise existence
+    EinsteinFull.External.gantert_regeneration_tail_holds, used in the proofs of the numbered
+    results; Proposition 5.9 is proved in EinsteinFull/Regeneration/, and
+    EinsteinFull.External.gmp_velocity is a theorem. The library declares no axiom. Scalar
+    white-noise existence
     (Armstrong, Kuusi and Mourrat, Proposition 5.14) is proved in
     EinsteinFull/WhiteNoise/Existence.lean.
   main_results:

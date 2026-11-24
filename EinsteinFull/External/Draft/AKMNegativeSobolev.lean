@@ -1,6 +1,12 @@
 import EinsteinFull.External.Source.AKMNegativeSobolev
 import EinsteinRelation.External.AKMEnergyDensitySources
 
+/-!
+# The statement of (4.126) of Armstrong, Kuusi and Mourrat
+
+The statement `akmNegativeSobolevStmt` of the negative Sobolev bounds at `s = 1`.
+-/
+
 open MeasureTheory
 
 namespace EinsteinFull.External.Draft

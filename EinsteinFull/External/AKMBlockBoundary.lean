@@ -2,6 +2,13 @@ import EinsteinFull.External.Draft.AKMBlockEstimates
 import EinsteinFull.Homogenization.AKMFrozenBlockBridge
 import QuantitativeStochasticHomogenization.Ch05.Sec04.FrozenProved
 
+/-!
+# Armstrong, Kuusi and Mourrat, Lemma 5.29 (ii)
+
+The boundary-layer bound of the centered localized block energy, proved from the formalization
+of the book.
+-/
+
 namespace EinsteinFull.External
 
 /-- Armstrong–Kuusi–Mourrat, Lemma 5.29 (ii), (5.91)-(5.92), for the localization selected from

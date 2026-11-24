@@ -2,6 +2,13 @@ import EinsteinFull.External.Source.AKMCoarsenedObjects
 import EinsteinRelation.External.AKMEnergyDensitySources
 import EinsteinRelation.External.AKMCorrectorOscillation
 
+/-!
+# The statement of Lemma 5.24 of Armstrong, Kuusi and Mourrat
+
+The statement `akmCoarsenedCoefficientEstimatesStmt` of (5.63)-(5.64) at `s = 1`, for almost
+surely measurable random variables.
+-/
+
 open MeasureTheory
 
 noncomputable section
