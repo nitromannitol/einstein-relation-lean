@@ -64,12 +64,7 @@ import EinsteinFullAudit.Vocabulary.EinsteinRelation.Environment.Reduction
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensity
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMLocalCorrectors
 
-/-! Vocabulary for `EinsteinFull.External.AKMBlockChange`: the declarations of that library module which the challenge statements use, copied verbatim in their context. -/
-
-namespace EinsteinFull.External
-
-/-- Reviewed AKM Lemma5.29 source specialization; physical, matrix and clock
-applications remain internal. Direct-PDF evidence: literature-akm-block-estimates-v1. -/
-axiom akm_block_change : EinsteinFull.External.Draft.akmBlockChangeStmt
-
-end EinsteinFull.External
+/-! Vocabulary for `EinsteinFull.External.AKMBlockChange`. That library module proves
+`EinsteinFull.External.akm_block_change` as a theorem, so the challenge statements and the
+permitted axioms use none of its declarations; the file keeps the import structure of the
+challenges. -/

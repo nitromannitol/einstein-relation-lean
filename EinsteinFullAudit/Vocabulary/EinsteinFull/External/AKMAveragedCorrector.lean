@@ -62,11 +62,7 @@ import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMCorrectorOscill
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensity
 import EinsteinFullAudit.Vocabulary.EinsteinRelation.External.AKMEnergyDensitySources
 
-/-! Vocabulary for `EinsteinFull.External.AKMAveragedCorrector`: the declarations of that library module which the challenge statements use, copied verbatim in their context. -/
-
-namespace EinsteinFull.External
-
-/-- Literature input for external:AKM#4.1: AKM Theorem 4.1, (4.2), printed p. 124, with `s = 1`. Its type is the source-only Prop. Complex-force, stationary and horizontal transfers remain internal. -/
-axiom akm_averaged_corrector : EinsteinFull.External.Draft.akmAveragedCorrectorStmt
-
-end EinsteinFull.External
+/-! Vocabulary for `EinsteinFull.External.AKMAveragedCorrector`. That library module proves
+`EinsteinFull.External.akm_averaged_corrector` as a theorem, so the challenge statements and the
+permitted axioms use none of its declarations; the file keeps the import structure of the
+challenges. -/

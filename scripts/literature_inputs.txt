@@ -1,7 +1,3 @@
-akm_averaged_corrector
-akm_block_boundary
-akm_block_change
-akm_block_clt
 akm_coarsened_coefficient_estimates
 akm_localized_energy
 akm_negative_sobolev

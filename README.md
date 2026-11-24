@@ -8,7 +8,7 @@ A machine-checked **Lean 4** formalization of the paper
 
 The paper's source, bibliography, figure and compiled PDF are included under
 [`paper/`](paper/). Every numbered result of the paper, twenty-one in all, is proved **for every
-random environment that satisfies the paper's Assumptions 1.1 and 1.2**, from seven results of the
+random environment that satisfies the paper's Assumptions 1.1 and 1.2**, from three results of the
 literature. These literature inputs are stated in Lean as named axioms, each with its source; they
 are listed in [Assumed literature inputs](#assumed-literature-inputs). The axiom report of every numbered
 result lists `propext`, `Classical.choice`, `Quot.sound` and inputs from that list, and nothing else; the
@@ -21,7 +21,9 @@ public libraries [MarkovProcess](https://github.com/scottnarmstrong/MarkovProces
 [EllipticRegularityLean](https://github.com/scottnarmstrong/EllipticRegularityLean),
 [SuperdiffusionCLT](https://github.com/scottnarmstrong/SuperdiffusionCLT),
 [subdiffusive-process](https://github.com/nitromannitol/subdiffusive-process) and
-[Lattice-Probability](https://github.com/nitromannitol/Lattice-Probability).
+[Lattice-Probability](https://github.com/nitromannitol/Lattice-Probability), and on the formalization of
+the book of Armstrong, Kuusi and Mourrat in the private repository
+[Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization).
 
 [![CI](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/build.yml)
 [![Comparator audit](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/comparator.yml/badge.svg?branch=main)](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/comparator.yml)
@@ -106,7 +108,7 @@ Each numbered result is stated, with its paper label and number, in its own file
    the paper, under both assumptions.
 2. **Axioms and incomplete proofs.** The library contains no `sorry`, no `admit` and no
    `native_decide`. Beyond `propext`, `Classical.choice` and `Quot.sound`, the axiom reports of the
-   numbered results contain only the seven literature inputs below. Each one states a result of the
+   numbered results contain only the three literature inputs below. Each one states a result of the
    cited literature in Lean and was checked against its source in an independent model review; the
    axiom report of each numbered result lists exactly the inputs that its proof uses.
 3. **The formal diffusion.** The diffusion is specified by its martingale problem: a family of
@@ -129,10 +131,6 @@ Each numbered result is stated, with its paper label and number, in its own file
 
 | Lean name | Statement | Source | Results that use it |
 | --- | --- | --- | --- |
-| `akm_averaged_corrector` | Gaussian average of the corrector gradient, with stochastic exponent `s = 1` | AKM, Theorem 4.1, (4.2) | 5 |
-| `akm_block_boundary` | boundary estimate of the localized block energies | AKM, Lemma 5.29 | 5 |
-| `akm_block_change` | change of the localized block energies | AKM, Lemma 5.29 | 5 |
-| `akm_block_clt` | central limit estimate of the localized block energies | AKM, Lemma 5.29 | 5 |
 | `akm_coarsened_coefficient_estimates` | coarsened coefficient estimates | AKM, Definition 5.23 and Lemma 5.24 | 7 |
 | `akm_localized_energy` | localized energy minimizers and their measurability | AKM, Section 4.4 and Theorem 4.6(iv) | 5 |
 | `akm_negative_sobolev` | negative Sobolev bound for the corrector gradient and flux | AKM, Theorem 4.24 | 7 |
@@ -150,10 +148,33 @@ white-noise existence (AKM, Proposition 5.14) is proved in
 `EinsteinFull.WhiteNoise.akmWhiteNoiseExistence`.
 
 The precise Lean statement of each input is in `EinsteinFull/External/`, with the pinpoint
-references in its docstring. Of AKM Theorem 4.1, only the bound (4.2) on the Gaussian average of the
-corrector gradient, with `s = 1`, is assumed. The energy bound (4.4) is not assumed: as printed, with
-its constant chosen before the law, it fails for a planar law of unit range of dependence (see
+references in its docstring.
+
+Four results of AKM are proved from the formalization of the book in
+[Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
+a pinned git dependency: `EinsteinFull.External.akm_averaged_corrector` (Theorem 4.1, (4.2), with
+`s = 1`), `akm_block_clt`, `akm_block_boundary` and `akm_block_change` (Lemma 5.29 (i), (ii) and
+(iii)) are theorems with their former statements, proved from the frozen statements
+`QSH.Frozen.averagedCorrectorGradient`, `QSH.Frozen.blockCLT`, `QSH.Frozen.blockBoundary` and
+`QSH.Frozen.blockChange` of that library (proved there by `QSH.averagedCorrectorGradient_holds` and
+the three theorems after it in `Ch05/Sec04/FrozenProved.lean`). The bridge is
+`EinsteinFull/Homogenization/AKMFrozenBridge.lean`; `EinsteinFull/Homogenization/QSHIdentification.lean`
+identifies the two spaces of coefficient fields by a measurable equivalence and transports the laws,
+the stochastic bounds, the correctors, the homogenized matrix, the energy `J₁`, the minimizing local
+fields of the localization and the blocks. The statements of Lemma 5.29 here are about the
+localization selected from (5.85), the input `akm_localized_energy`, so their proofs use that input;
+the library proves Lemma 5.29 for every localization with the error bound of (5.85). Of Theorem 4.1
+only the bound (4.2) is used. The energy bound (4.4) is not used: as printed, with its constant
+chosen before the law, it fails for a planar law of unit range of dependence (see
 [`CORRESPONDENCE.md`](CORRESPONDENCE.md)).
+
+The three remaining inputs are stated here in a stronger form than the frozen statements of the
+library. The estimates (5.63)–(5.64) of `akm_coarsened_coefficient_estimates` and (4.126) of
+`akm_negative_sobolev` are stated for every stochastic exponent `0 < s < 2`, where the library has
+`s = 1`. The stochastic bounds of `akm_coarsened_coefficient_estimates` and of the localization error
+in `akm_localized_energy` are stated for random variables measurable on the whole space of
+coefficient fields, where the library bounds almost surely measurable random variables (AKM,
+Remark 5.17), because `J₁` agrees with its finite-dimensional form (4.12) only almost surely.
 
 The invariance principle of DFGW, Theorem 2.2 with Remarks 1 and 3, on the space of continuous
 trajectories as stated in `EinsteinFull/External/Draft/DFGWInvarianceV2.lean`, is proved:
@@ -295,7 +316,8 @@ lake build
 ```
 
 The source dependencies have no prebuilt cache, so the first build compiles them as well as the
-library.
+library. Fetching Quantitative-Stochastic-Homogenization needs read access to that private
+repository.
 
 To reproduce the axiom reports:
 
@@ -340,8 +362,9 @@ EinsteinFull/
                                 invariance principle
   StroockVaradhan/              the proof of Bass, Chapter VI, Theorem 4.3, after Stroock and
                                 Varadhan
-  Homogenization/               the proof of AKM Lemma 3.17, Lemma 6.1 and Proposition 6.2, and
-                                further lemmas on the laws of AKM that this proof does not use
+  Homogenization/               the proof of AKM Lemma 3.17, Lemma 6.1 and Proposition 6.2,
+                                further lemmas on the laws of AKM that this proof does not use,
+                                and the bridge to the formalization of the book of AKM
 vendor/EinsteinRelation/        the blueprint library: environments, diffusions, generators
 EinsteinFullAudit/              the axiom report and the mathlib-only comparator pairs, with their
                                 vocabulary

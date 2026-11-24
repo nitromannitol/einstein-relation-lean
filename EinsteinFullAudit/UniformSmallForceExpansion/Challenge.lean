@@ -70,10 +70,6 @@ literature inputs below, each a named axiom with its source (see the README). Th
 them with their restated statements, `comparator.json` permits exactly these, and the comparator
 checks that their statements agree with the library's.
 
-- `EinsteinFull.External.akm_averaged_corrector`
-- `EinsteinFull.External.akm_block_boundary`
-- `EinsteinFull.External.akm_block_change`
-- `EinsteinFull.External.akm_block_clt`
 - `EinsteinFull.External.akm_coarsened_coefficient_estimates`
 - `EinsteinFull.External.akm_localized_energy`
 - `EinsteinFull.External.akm_negative_sobolev`
