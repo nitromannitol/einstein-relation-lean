@@ -10,7 +10,7 @@ open EinsteinRelation.Environment.AKMTestIntegralSupport
 open EinsteinFull.External.Source.AKM
 /-- Literal centering contracts the full matrix-clock error in Euclidean L². -/
 theorem covarianceCoarse_actual_centering_L2_contraction :
-    ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d)
+    ∀ (d : ℕ) (_ : 2 ≤ d) (D : StructuralData d)
       (Q : EnvironmentLaw d D.ellipticity D.dependenceRange),
       HasSmoothBounds D Q → ∀ r : ℝ, D.dependenceRange ≤ r → ∀ x : Vec d,
       covarianceL2Size (reducedLaw Q)

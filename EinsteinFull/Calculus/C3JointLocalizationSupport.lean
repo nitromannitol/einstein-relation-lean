@@ -169,7 +169,7 @@ theorem covarianceSourceLocalizedEnergy_translated_origin_measurable
 theorem isOpen_covarianceSourceBall {d : ℕ} (z : Vec d) (T : ℝ) :
     IsOpen (ball z T) := by
   have hsq : Continuous (fun x : Vec d => ∑ i, (x i - z i) * (x i - z i)) :=
-    continuous_finset_sum _ fun i _ =>
+    continuous_finsetSum _ fun i _ =>
       ((continuous_apply i).sub continuous_const).mul
         ((continuous_apply i).sub continuous_const)
   exact isOpen_lt (Real.continuous_sqrt.comp hsq) continuous_const
@@ -288,11 +288,11 @@ theorem covariance_hasWeakDivergence_add_zero {d : ℕ} {U : Set (Vec d)}
   intro φ hφ
   have hFi : IntegrableOn (fun x => dot (F x) (gradient φ x)) U volume := by
     unfold dot gradient
-    exact integrable_finset_sum _ fun i _ => Correctors.integrableOn_mul_spatialTest
+    exact integrable_finsetSum _ fun i _ => Correctors.integrableOn_mul_spatialTest
       (hF.1 i) (covariance_isSpatialTest_coordinateDerivative hφ i)
   have hGi : IntegrableOn (fun x => dot (G x) (gradient φ x)) U volume := by
     unfold dot gradient
-    exact integrable_finset_sum _ fun i _ => Correctors.integrableOn_mul_spatialTest
+    exact integrable_finsetSum _ fun i _ => Correctors.integrableOn_mul_spatialTest
       (hG.1 i) (covariance_isSpatialTest_coordinateDerivative hφ i)
   have hdot : ∀ x, dot (F x + G x) (gradient φ x) =
       dot (F x) (gradient φ x) + dot (G x) (gradient φ x) := by
@@ -589,7 +589,7 @@ theorem covarianceLeastNormCoordinateMinimizer_ae_eq {d : ℕ} {K : ℝ}
   · exact le_antisymm (hw.2 v hv.1) (hv.2 w hw.1)
   · have h := hw.2 (covarianceLocalHarmonicMidpoint w v)
       (covarianceLocalHarmonicMidpoint_minimizer hw.1 hv.1)
-    convert h using 1 <;> congr 1
+    convert h using 1; congr 1
     funext x
     change ((w.potential x + v.potential x) / 2) ^ 2 =
       ((1 / 2 : ℝ) * (w.potential x + v.potential x)) ^ 2
@@ -1059,7 +1059,7 @@ theorem localizedEnergyJ1_eq_sSup_range {d : ℕ} {K : ℝ}
   unfold localizedEnergyJ1 covarianceLocalizedEnergyValue
   congr 1
   ext e
-  simp only [Set.mem_setOf_eq, Set.mem_range, eq_comm]
+  simp only [Set.mem_ofPred_eq, Set.mem_range, eq_comm]
 
 /-- Every coefficient-vector value satisfies the deterministic load bound.
 The totalized nonintegrable branch is handled explicitly; no integral is split. -/
@@ -1449,7 +1449,7 @@ theorem covarianceLocalizedEntry_heat_integrable
     Integrable (fun z => heatKernel y ρ z *
       covarianceLocalizedEntry d hd D s δ γ η β h Q r z j k ω) := by
   classical
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
   by_cases hω : ω ∈ ReductionImageV3.physicalReducedRange D.ellipticity
   · let a := project (r₀ := D.dependenceRange) Q.ellipticity_parameter
       (ReductionImageV3.inverseReducePhysical ⟨ω, hω⟩)
@@ -1623,7 +1623,7 @@ theorem covarianceLocalizedEntry_joint_measurable
     (r : ℝ) (j k : Fin d) :
     Measurable (fun p : Vec d × FieldPair d =>
       covarianceLocalizedEntry d hd D s δ γ η β h Q r p.1 j k p.2) := by
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
   let A := ellipticityScale D.ellipticity • homogenizedCoefficient Q
   have hp := covarianceCenteredLocalizedEnergy_joint_measurable
     d hd D s δ γ η β h Q (actualCoefficientLaw Q) (r / D.dependenceRange)
@@ -1644,7 +1644,7 @@ theorem covarianceLocalizedEntry_memLp
     (Q : EnvironmentLaw d D.ellipticity D.dependenceRange)
     (e : ENNReal) (r : ℝ) (x : Vec d) (j k : Fin d) :
     MemLp (covarianceLocalizedEntry d hd D s δ γ η β h Q r x j k) e (reducedLaw Q) := by
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
   let A := ellipticityScale D.ellipticity • homogenizedCoefficient Q
   have hp := covarianceCenteredLocalizedEnergy_memLp
     d hd D s δ γ η β h Q (actualCoefficientLaw Q) e
@@ -1689,7 +1689,7 @@ theorem covarianceLocalizedEntry_integral_eq_zero
     (Q : EnvironmentLaw d D.ellipticity D.dependenceRange)
     (r : ℝ) (x : Vec d) (j k : Fin d) :
     (∫ ω, covarianceLocalizedEntry d hd D s δ γ η β h Q r x j k ω ∂reducedLaw Q) = 0 := by
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
   let A := ellipticityScale D.ellipticity • homogenizedCoefficient Q
   let z := D.dependenceRange⁻¹ • x
   let ρ := r / D.dependenceRange
@@ -1963,12 +1963,12 @@ theorem covarianceLocalizedClock_local_measurable {d : ℕ} {L r₀ : ℝ}
     (Q : EnvironmentLaw d L r₀) (r R : ℝ) (x : Vec d) :
     @Measurable _ _ (EinsteinRelation.localSigma (ball x R)) inferInstance
       (covarianceLocalizedClock Q r R x) := by
-  letI : MeasurableSpace (FieldPair d) := EinsteinRelation.localSigma (ball x R)
-  letI : MeasureSpace (ball (0 : Vec d) R) := Measure.Subtype.measureSpace
+  let : MeasurableSpace (FieldPair d) := EinsteinRelation.localSigma (ball x R)
+  let : MeasureSpace (ball (0 : Vec d) R) := Measure.Subtype.measureSpace
   have hmap : SigmaFinite ((volume : Measure (ball (0 : Vec d) R)).map Subtype.val) := by
     rw [(covarianceSourceBall_measurable (0 : Vec d) R).map_coe_volume]
     infer_instance
-  letI : SigmaFinite (volume : Measure (ball (0 : Vec d) R)) :=
+  let : SigmaFinite (volume : Measure (ball (0 : Vec d) R)) :=
     SigmaFinite.of_map _ measurable_subtype_coe.aemeasurable hmap
   let f : ball (0 : Vec d) R → FieldPair d → ℝ := fun z ω =>
     heatKernel 0 r z.1 * centeredClockField Q (x - z.1) ω
@@ -1985,7 +1985,7 @@ theorem covarianceLocalizedClock_local_measurable {d : ℕ} {L r₀ : ℝ}
     have hn := TimeChange.euclideanNorm_smul (-1) z.1
     simp only [neg_one_smul, abs_neg, abs_one, one_mul] at hn
     rw [hn]
-    simpa only [ball, Set.mem_setOf_eq, sub_zero] using z.2
+    simpa only [ball, Set.mem_ofPred_eq, sub_zero] using z.2
   have hj := measurable_uncurry_of_continuous_of_measurable hc hm
   have hi := (hj.stronglyMeasurable.integral_prod_left' (μ := (volume : Measure (ball (0 : Vec d) R)))).measurable
   convert hi using 1
@@ -2057,7 +2057,7 @@ theorem covarianceLocalizedClock_memLp {d : ℕ} {L r₀ : ℝ}
     (Q : EnvironmentLaw d L r₀) {r : ℝ} (hr : 0 < r) (R : ℝ)
     (x : Vec d) (e : ENNReal) :
     MemLp (covarianceLocalizedClock Q r R x) e (reducedLaw Q) := by
-  letI := reducedLaw_probability Q
+  let := reducedLaw_probability Q
   have hm := (covarianceLocalizedClock_joint_measurable Q r R).comp
     (measurable_const.prodMk measurable_id : Measurable (fun ω : FieldPair d => (x, ω)))
   apply MemLp.of_bound hm.aestronglyMeasurable (2 * sourceReducedBound L)
@@ -2071,7 +2071,7 @@ theorem covarianceClock_heat_product_integrable {d : ℕ} {L r₀ : ℝ}
     Integrable (fun p : Vec d × FieldPair d =>
       heatKernel 0 r p.1 * centeredClockField Q (x - p.1) p.2)
       ((volume.restrict (ball 0 R)).prod (reducedLaw Q)) := by
-  letI := reducedLaw_probability Q
+  let := reducedLaw_probability Q
   have hk : Integrable (heatKernel (0 : Vec d) r) := by
     exact (Correctors.integrable_euclideanHeatKernel (d := d)
       (sq_pos_of_pos hr)).comp_sub_right 0
@@ -2153,7 +2153,7 @@ theorem covarianceLocalizedField_exists_local
     | .inl i => G i ω
     | .inr _ => covarianceLocalizedClock Q r (covarianceLocalizationRadius D δ r) x ω
   refine ⟨localized, ?_, ?_⟩
-  · letI : MeasurableSpace (FieldPair d) :=
+  · let : MeasurableSpace (FieldPair d) :=
       EinsteinRelation.localSigma (ball x (covarianceLocalizationRadius D δ r))
     apply Measurable.of_eval
     intro a
@@ -2254,7 +2254,7 @@ theorem covarianceEuclideanHeatKernel_tail_le {d : ℕ} {t R : ℝ}
         hi.integrableOn (covarianceSourceBall_measurable (0 : Vec d) R).compl
       intro z hz
       have hzR : R ≤ euclideanNorm z := by
-        simpa only [Set.mem_compl_iff, ball, Set.mem_setOf_eq, sub_zero, not_lt] using hz
+        simpa only [Set.mem_compl_iff, ball, Set.mem_ofPred_eq, sub_zero, not_lt] using hz
       have hsq : 0 ≤ euclideanSq z := by
         unfold euclideanSq
         exact Finset.sum_nonneg (fun j _ => mul_self_nonneg (z j))
@@ -2351,7 +2351,7 @@ theorem covarianceHeatKernel_physical_tail_inversePower_le {d : ℕ}
   norm_num only [Nat.cast_ofNat, mul_one] at hb'
   rw [hp] at hb'
   convert mul_le_mul_of_nonneg_left hb'
-    (show 0 ≤ (2 : ℝ) ^ ((d : ℝ) / 2) by positivity) using 1 <;> ring
+    (show 0 ≤ (2 : ℝ) ^ ((d : ℝ) / 2) by positivity) using 1; ring
 
 /-- The exact clock coordinate satisfies every fixed inverse-power truncation
 bound, with constants before the law and scale. -/
@@ -2374,7 +2374,7 @@ theorem covarianceLocalizedClock_physical_tail_bound
     (covarianceLocalizationRadius D δ r)] with ω hω
   exact (hω x).trans (by
     convert mul_le_mul_of_nonneg_left (hb r hr)
-      (show 0 ≤ 2 * sourceReducedBound D.ellipticity by positivity) using 1 <;> ring)
+      (show 0 ≤ 2 * sourceReducedBound D.ellipticity by positivity) using 1; ring)
 
 /-- Each whole-space variational value has the deterministic Euclidean load
 bound, including the totalized nonintegrable branch. -/
@@ -2438,8 +2438,7 @@ def covarianceZeroSubquadraticHarmonic {d : ℕ} {K : ℝ} (a : Coefficient d K)
     exact ⟨locallyIntegrableOn_zero, locallyIntegrableOn_zero, by intro φ hφ; simp⟩
   local_energy := by
     intro R hR
-    exact ⟨MemLp.zero, by simpa [euclideanNorm, euclideanSq, dot] using
-      (MemLp.zero : MemLp (fun _ : Vec d => (0 : ℝ)) 2 (volume.restrict (ball 0 R)))⟩
+    exact ⟨MemLp.zero, by simp [euclideanNorm, euclideanSq, dot]⟩
   harmonic := by simpa using hasWeakDivergence_zero (Set.univ : Set (Vec d))
   growth := by simp
 
@@ -2457,7 +2456,7 @@ theorem covarianceGaussianEnergy_eq_sSup_range {d : ℕ} {K : ℝ}
   unfold gaussianEnergyJ1 energyJ1 covarianceGaussianEnergyValue
   congr 1
   ext e
-  simp only [Set.mem_setOf_eq, Set.mem_range, eq_comm]
+  simp only [Set.mem_ofPred_eq, Set.mem_range, eq_comm]
 
 /-- The zero competitor proves nonnegativity without presuming that a total
 conditional supremum is attained. -/

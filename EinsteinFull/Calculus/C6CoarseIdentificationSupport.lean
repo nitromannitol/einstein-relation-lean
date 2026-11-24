@@ -295,7 +295,7 @@ theorem coarseCorrector_heatKernel_energy_moment_le
 /-- A coordinate is locally square integrable on every positive Euclidean ball. -/
 theorem coarseCoordinate_memLp {d : ℕ} (i : Fin d) {R : ℝ} (hR : 0 < R) :
     MemLp (fun x : Vec d => x i) 2 (volume.restrict (ball 0 R)) := by
-  letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) :=
+  let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) :=
     isFiniteMeasure_restrict.mpr
       (ENNReal.toReal_pos_iff.mp (ball_volume_pos_finite d R hR)).2.ne
   apply (memLp_const R).of_le (continuous_apply i).aestronglyMeasurable
@@ -341,7 +341,7 @@ theorem coarseAffine_subquadratic_growth {d : ℕ} (i : Fin d) (u : Vec d → �
   · filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with R hR
     have hfin : volume (ball (0 : Vec d) R) ≠ ⊤ :=
       (ENNReal.toReal_pos_iff.mp (ball_volume_pos_finite d R hR)).2.ne
-    letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) :=
+    let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) :=
       isFiniteMeasure_restrict.mpr hfin
     have hb : scalarRms volume (ball 0 R) (fun x : Vec d => x i) ≤ R := by
       apply scalarRms_le_of_ae_abs_le volume _ hfin hR.le
@@ -365,7 +365,6 @@ theorem coarseAffine_subquadratic_growth {d : ℕ} (i : Fin d) (u : Vec d → �
       _ = R⁻¹ + R⁻¹ * (R⁻¹ * Real.sqrt (⨍ x in ball 0 R, u x ^ 2)) := by
         rw [zpow_neg, zpow_ofNat]
         field_simp [hR.ne']
-        <;> ring
 
 /-- Every actual unit-direction corrector supplies the genuine affine member
 of source A₁, with its literal potential and gradient, almost surely. -/
@@ -379,7 +378,7 @@ theorem coarseCorrector_affine_mem_A1 {d : ℕ} {K : ℝ}
   have hg (R : ℝ) (hR : 0 < R) :
       MemLp (fun x => euclideanNorm (unitVector i + φ.grad a x)) 2
         (volume.restrict (ball 0 R)) := by
-    letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) :=
+    let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) :=
       isFiniteMeasure_restrict.mpr
         (ENNReal.toReal_pos_iff.mp (ball_volume_pos_finite d R hR)).2.ne
     have hc : Continuous (euclideanNorm : Vec d → ℝ) := by
@@ -958,7 +957,7 @@ theorem coarseCorrector_gaussianAffineGradient_expectation
       (actualCoefficientLaw Q) ∧
     (∫ a, ∫ y, heatKernel z r y • (unitVector i + φ.grad a y)
       ∂volume ∂actualCoefficientLaw Q) = unitVector i := by
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) := actualCoefficientLaw_probability Q
   have hw : Measurable (heatKernel z r) :=
     ((Correctors.continuous_euclideanHeatKernel (r ^ 2)).comp
       (continuous_id.sub continuous_const)).measurable
@@ -1756,13 +1755,13 @@ theorem coarseFiniteVector_secondMoment {Ω ι : Type*} [MeasurableSpace Ω]
     have hi := fun i => (hv i).aestronglyMeasurable
     fun_prop
   have hint : Integrable (fun ω => ∑ i, (v ω i) ^ 2) P :=
-    integrable_finset_sum _ fun i _ => (hv i).integrable_sq
+    integrable_finsetSum _ fun i _ => (hv i).integrable_sq
   have heq : (fun ω => (Real.sqrt (∑ i, (v ω i) ^ 2)) ^ 2) =
       (fun ω => ∑ i, (v ω i) ^ 2) := by
     funext ω
     exact Real.sq_sqrt (hsq ω)
   refine ⟨(memLp_two_iff_integrable_sq hm).2 (heq.symm ▸ hint), ?_⟩
-  rw [heq, integral_finset_sum _ fun i _ => (hv i).integrable_sq]
+  rw [heq, integral_finsetSum _ fun i _ => (hv i).integrable_sq]
 
 /-- Centering every coordinate contracts the full finite Euclidean L² size.
 No entry is omitted and no dimension-dependent loss is introduced. -/

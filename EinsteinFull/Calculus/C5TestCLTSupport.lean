@@ -364,7 +364,7 @@ theorem clock_l2_schwartz_dominated_sq_le
   have hs : (R ^ (-(d : ℝ) / 2)) ^ 2 * R ^ d = 1 := by
     rw [← Real.rpow_mul_natCast hR.le, ← Real.rpow_natCast,
       ← Real.rpow_add hR]
-    convert Real.rpow_zero R using 1 <;> ring
+    convert Real.rpow_zero R using 1; ring
   have ht := (h Q ((memLp_rescaled_schwartz_dominated F hfc hf hR).toLp
     (fun x => f (R⁻¹ • x)))).2.2
   rw [rescaled_schwartz_dominated_norm_sq F hfc hf hR] at ht
@@ -395,7 +395,7 @@ theorem scaledJointPairing_eq_sum_coordinates {d : ℕ} {L r₀ : ℝ}
       ∑ a : JointObservationIndex d,
         scaledComplexClockPairing Q R (Z a) (fun x => F x a) := by
   classical
-  letI := reducedLaw_probability Q
+  let := reducedLaw_probability Q
   have hi (a : JointObservationIndex d) : Integrable (fun x : Vec d =>
       F (R⁻¹ • x) a • complexTranslation (reducedLaw Q)
         (reducedLaw_stationary Q) x (Z a)) := by
@@ -459,7 +459,7 @@ theorem norm_complexClockSpatialPairing_real_sq {d : ℕ} {L r₀ : ℝ}
     (hf2 : MemLp f 2 volume) :
     ‖complexClockSpatialPairing Q u (fun x => (f x : ℂ))‖ ^ 2 =
       ‖clockTestL2 Q (hf2.toLp f)‖ ^ 2 := by
-  letI := reducedLaw_probability Q
+  let := reducedLaw_probability Q
   let T (x : Vec d) := complexTranslation (reducedLaw Q) (reducedLaw_stationary Q) x u
   have hk : (fun x => (f x : ℂ) • T x) = (fun x => f x • T x) := by
     funext x
@@ -1683,7 +1683,7 @@ theorem compact_commutator_actual_coefficient_law_normalized_L2
     apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).1
     have hs : (ε ^ (-(d : ℝ) / 2)) ^ 2 * ε ^ (d : ℝ) = 1 := by
       rw [← Real.rpow_mul_natCast hε.le, ← Real.rpow_add hε]
-      convert Real.rpow_zero ε using 1 <;> norm_num <;> ring
+      convert Real.rpow_zero ε using 1; norm_num
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos hε _), mul_pow]
     calc
       _ ≤ (ε ^ (-(d : ℝ) / 2)) ^ 2 * (C * ε ^ (d : ℝ) * b ^ 2) :=
@@ -2182,7 +2182,7 @@ theorem weakHarmonic_cutoff_energy {d : ℕ} {K : ℝ} (hK : 0 < K)
         (fun ξ => (EinsteinRelation.euclideanSq_nonneg_coords ξ).trans (A.elliptic x ξ).1)
         (fun ξ => (A.elliptic x ξ).2) i j
     simpa only [F, Matrix.mulVec, dotProduct, mul_comm] using
-      memLp_finset_sum Finset.univ (fun j _ => (hG j).mul' (r := 2) (hAj j))
+      memLp_finsetSum Finset.univ (fun j _ => (hG j).fun_mul (r := 2) (hAj j))
   have hE : Integrable (fun x => χ x ^ 2 * euclideanSq (G x)) μ :=
     (Correctors.localized_H1_energy_products_integrable hχ hu hG hG).2.2.2
   have hErr : Integrable (fun x => u x ^ 2 * euclideanSq (gradient χ x)) μ := by
@@ -2191,8 +2191,8 @@ theorem weakHarmonic_cutoff_energy {d : ℕ} {K : ℝ} (hK : 0 < K)
         (Correctors.isSpatialTest_coordinateDerivative hχ j).1.continuous
           |>.memLp_top_of_hasCompactSupport
             (Correctors.isSpatialTest_coordinateDerivative hχ j).2.1 μ
-      exact (hu.mul' hD).integrable_sq
-    convert integrable_finset_sum Finset.univ (fun j _ => hi j) using 1
+      exact (hu.fun_mul hD).integrable_sq
+    convert integrable_finsetSum Finset.univ (fun j _ => hi j) using 1
     funext x
     simp only [euclideanSq, dot, gradient, Finset.mul_sum, mul_pow]
     apply Finset.sum_congr rfl
@@ -2223,7 +2223,7 @@ theorem weakHarmonic_cutoff_energy {d : ℕ} {K : ℝ} (hK : 0 < K)
     have hc : dot (F x) (G x) = dot (G x) ((A x).mulVec (G x)) :=
       dotProduct_comm _ _
     rw [hc]
-    convert h using 1 <;> ring
+    convert h using 1; ring
   refine ⟨hE, hErr, ?_⟩
   have hi := integral_mono hE ((hP.const_mul 2).add (hErr.const_mul (4 * K^2))) hpoint
   change (∫ x, χ x ^ 2 * euclideanSq (G x) ∂μ) ≤
@@ -2250,7 +2250,7 @@ theorem sourceCorrector_difference_cutoff_energy {d : ℕ} {K : ℝ} (hK : 0 < K
   filter_upwards [φ.weak_gradient, ψ.weak_gradient, φ.locally_square_integrable,
     ψ.locally_square_integrable, φ.harmonic, ψ.harmonic] with a hwφ hwψ hlφ hlψ hdφ hdψ
   intro R hR c χ hχ hχ0
-  letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
+  let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
     simpa using (ENNReal.toReal_pos_iff.mp (Correctors.ball_volume_pos_finite d R hR)).2⟩
   have hs := (Correctors.affine_corrector_difference_weakSolution a e
     (φ.potential a) (ψ.potential a) (φ.grad a) (ψ.grad a) hwφ hwψ
@@ -2280,7 +2280,7 @@ theorem sourceCorrector_difference_ball_energy (d : ℕ) :
     φ.locally_square_integrable, ψ.locally_square_integrable] with a henergy hlφ hlψ
   intro R hR c
   have h4R : 0 < 4*R := by positivity
-  letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) (4*R))) := ⟨by
+  let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) (4*R))) := ⟨by
     simpa using (ENNReal.toReal_pos_iff.mp
       (Correctors.ball_volume_pos_finite d (4*R) h4R)).2⟩
   obtain ⟨χ, hχ, hχb, hχ1, hχD⟩ := hcut R hR
@@ -2291,7 +2291,7 @@ theorem sourceCorrector_difference_ball_energy (d : ℕ) :
     intro x hx
     have hx' : euclideanNorm x < 2*R := hx
     have hh : euclideanNorm x < 4*R := by linarith
-    simpa only [ball, sub_zero, Set.mem_setOf_eq] using hh
+    simpa only [ball, sub_zero, Set.mem_ofPred_eq] using hh
   have hV : MeasurableSet (originBall d (2*R)) := by
     apply measurableSet_lt _ measurable_const
     unfold euclideanNorm euclideanSq dot
@@ -2393,7 +2393,7 @@ theorem sourceCorrector_difference_mean_energy_tendsto_zero {d : ℕ} {K : ℝ}
         _ = _ := by
           rw [hInt, hVr, mul_pow, Real.sq_sqrt hS]
           field_simp [hR.ne', hV2.ne']
-          <;> ring
+          ring
   have ht := hlim2.comp ((tendsto_const_mul_atTop_of_pos
     (by norm_num : (0:ℝ)<1/2)).mpr tendsto_id)
   simpa only [Function.comp_def, id_eq, ← mul_assoc, show (2:ℝ)*(1/2)=1 by norm_num,
@@ -2411,7 +2411,7 @@ theorem average_min_one_bounds {X : Type*} [MeasurableSpace X]
   refine ⟨average_nonneg (fun x => le_min (by norm_num) (hf0 x)), ?_, ?_⟩
   · by_cases hμ : μ = 0
     · simp [hμ]
-    letI : NeZero μ := ⟨hμ⟩
+    let : NeZero μ := ⟨hμ⟩
     calc
       _ ≤ ⨍ _x, (1 : ℝ) ∂μ := integral_mono
         (integrable_average.mpr hm) (integrable_average.mpr (integrable_const 1))
@@ -2434,14 +2434,14 @@ theorem sourceCorrector_difference_truncated_mean_tendsto_zero {d : ℕ} {K : �
   · exact Filter.Eventually.of_forall fun R => average_nonneg fun x =>
       le_min (by norm_num) (EinsteinRelation.euclideanSq_nonneg_coords _)
   · filter_upwards [eventually_gt_atTop (0:ℝ)] with R hR
-    letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
+    let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
       simpa using (ENNReal.toReal_pos_iff.mp
         (Correctors.ball_volume_pos_finite d R hR)).2⟩
     have hG := memLp_pi_iff.mp ((hφ R hR).2.sub (hψ R hR).2)
     have hE : Integrable (fun x => euclideanSq (φ.grad a x - ψ.grad a x))
         (volume.restrict (ball 0 R)) := by
       unfold euclideanSq dot
-      exact integrable_finset_sum Finset.univ fun j _ => by
+      exact integrable_finsetSum Finset.univ fun j _ => by
         simpa only [sq, Pi.sub_apply] using (hG j).integrable_sq
     exact (average_min_one_bounds hE
       (fun x => EinsteinRelation.euclideanSq_nonneg_coords _)).2.2
@@ -2465,7 +2465,7 @@ theorem sourceCorrector_difference_expected_truncated_mean_tendsto_zero
   have hbound : ∀ (R : ℝ), 0 < R → ∀ a,
       0 ≤ (⨍ x in ball 0 R, H a x) ∧ (⨍ x in ball 0 R, H a x) ≤ 1 := by
     intro R hR a
-    letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
+    let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
       simpa using (ENNReal.toReal_pos_iff.mp
         (Correctors.ball_volume_pos_finite d R hR)).2⟩
     have hm : AEStronglyMeasurable (H a)
@@ -2552,7 +2552,7 @@ theorem sourceCorrector_difference_truncation_average_fubini
     unfold euclideanSq dot
     exact measurable_const.min (Finset.measurable_sum _ fun j _ =>
       (measurable_pi_apply j |>.comp hg).mul (measurable_pi_apply j |>.comp hg))
-  letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
+  let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
     simpa using (ENNReal.toReal_pos_iff.mp
       (Correctors.ball_volume_pos_finite d R hR)).2⟩
   have hInt : Integrable (fun p : Coefficient d K × Vec d => H p.1 p.2)
@@ -2642,7 +2642,7 @@ theorem lattice_periodic_cell_integral_le_ball_integral {d : ℕ} {f : Vec d →
   let C := fun z : Fin d → Fin n => integerUnitCell (fun i => (z i).val)
   let R : ℝ := ((d:ℝ)+1)*n
   have hR : 0 < R := mul_pos (by positivity) (by exact_mod_cast hn)
-  letI : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
+  let : IsFiniteMeasure (volume.restrict (ball (0 : Vec d) R)) := ⟨by
     simpa using (ENNReal.toReal_pos_iff.mp
       (Correctors.ball_volume_pos_finite d R hR)).2⟩
   have hInt : IntegrableOn f (ball 0 R) :=
@@ -2745,7 +2745,7 @@ theorem lattice_periodic_eq_zero_ae {d : ℕ} {f : Vec d → ℝ}
     intro z
     have hvol : volume (integerUnitCell z) = 1 := by
       simp [integerUnitCell, Real.volume_pi_Ico]
-    letI : IsFiniteMeasure (volume.restrict (integerUnitCell z)) := ⟨by simp [hvol]⟩
+    let : IsFiniteMeasure (volume.restrict (integerUnitCell z)) := ⟨by simp [hvol]⟩
     have hInt : IntegrableOn f (integerUnitCell z) :=
       (integrable_const (1:ℝ)).mono' hf.aestronglyMeasurable
         (Filter.Eventually.of_forall fun x => by
@@ -2841,7 +2841,7 @@ theorem sourceCorrector_canonical_grad_identification
         Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q))
           (translate (r₀ • y) (reduce ω.1))).ofLp := by
   obtain ⟨φ, hid⟩ := C3SublinearPair.exists_unitCorrector_global_identification Q i
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) :=
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) :=
     (lawHypotheses_actualCoefficientLaw Q).1
   have hP : ∀ z : LatticeIndex d,
       MeasurePreserving (translateCoefficient (latticeShift z))
@@ -2867,7 +2867,7 @@ theorem sourceCorrector_half_canonical_grad_identification
         Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q))
           (translate (r₀ • y) (reduce ω.1))).ofLp := by
   obtain ⟨φ, hid⟩ := exists_akmCorrector_global_gradient_identification_from_pde Q i
-  letI : IsProbabilityMeasure (actualCoefficientLaw Q) :=
+  let : IsProbabilityMeasure (actualCoefficientLaw Q) :=
     (lawHypotheses_actualCoefficientLaw Q).1
   have hP : ∀ z : LatticeIndex d,
       MeasurePreserving (translateCoefficient (latticeShift z))

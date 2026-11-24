@@ -18,6 +18,11 @@ preserves the field, the translations and the local σ-algebras, transports the 
 (0.10)-(0.11) and the stochastic bounds `O_s` of (A.1), and identifies the correctors, the
 homogenized matrix, the class `A₁`, the energy `J₁` of (4.8), the coarsened coefficients and flux
 defect of (5.62)-(5.64), and the minimizing local fields of the localization of Section 4.4.
+
+The book library imports the root declarations `gradient` and `translate` of mathlib. The aliases
+`EinsteinFull.gradient` and `EinsteinFull.translate` keep these names, inside the namespace
+`EinsteinFull`, for the spatial gradient `EinsteinRelation.gradient` and the translation of
+environments `EinsteinRelation.translate`.
 -/
 
 open MeasureTheory
@@ -313,3 +318,9 @@ def basisToQSH {a : Coefficient d K} {z : Vec d} {T S σ θ C : ℝ}
   ⟨fun i => lhToQSH (W.coordinate i), fun i => isLeastNorm_toQSH (W.selected i)⟩
 
 end EinsteinFull.QSHBridge
+
+namespace EinsteinFull
+
+export EinsteinRelation (gradient translate)
+
+end EinsteinFull

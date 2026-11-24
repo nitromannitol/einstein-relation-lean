@@ -1045,7 +1045,7 @@ private theorem clock_error_expected_cutoff_energy {d : ℕ} {Λ r : ℝ}
       coordinateDerivative j φ x = 0 := by
     have hxφ : x ∉ tsupport φ := fun h => hx (subset_closure (hφ.2.2 h))
     simp only [coordinateDerivative, fderiv_of_notMem_tsupport (𝕜 := ℝ) hxφ,
-      ContinuousLinearMap.zero_apply]
+      zero_apply]
   have hpoint : ∀ᵐ ω ∂reducedLaw Q,
       (K⁻¹ / 4) * E ω ≤ -(B ω).re + A * M ω := by
     filter_upwards [hlocal, clock_reduced_global_ellipticity Q,
@@ -1219,7 +1219,7 @@ private theorem clock_error_integrated_cutoff_energy {d : ℕ} {Λ r : ℝ}
   have hE0 : E 0 = ∫ x in closure O, φ x ^ 2 * ‖e f x‖ ^ 2 := by
     simp only [E, Real.toNNReal_zero, hP.1, ContinuousLinearMap.id_apply]
   rw [hE0] at hi
-  convert hi using 1 <;> dsimp only [E, D, M, A] <;> congr 1 <;> ring
+  convert hi using 1; dsimp only [E, D, M, A]; congr 1; ring
 
 /-- The actual smooth clock starts with zero conditional error throughout
 the retained region. Its interior cutoff energy is generated only by the
@@ -1860,7 +1860,7 @@ private theorem clock_actual_interior_dissipation {d : ℕ} (D : StructuralData 
 the semigroup, and the actual clock observation. -/
 private theorem clock_actual_interior_dissipation_uniform {d : ℕ} (D : StructuralData d) :
     ∃ B : ℝ, 0 < B ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (i : Fin d) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q i 0 P →
       ∀ (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
@@ -1966,11 +1966,11 @@ private theorem clock_primitive_norm_sq_le {E : Type*} [NormedAddCommGroup E]
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const] at hnonneg
   simp only [sub_zero, smul_eq_mul] at hnonneg
   have hid : t * ((∫ s in (0 : ℝ)..t, ‖f s‖ ^ 2) - 2*c*I + t*c^2) =
-      t * (∫ s in (0 : ℝ)..t, ‖f s‖ ^ 2) - I^2 := by
+      t * (∫ s in (0 : ℝ)..t, ‖f s‖ ^ 2) - I ^ 2 := by
     dsimp only [c]
     field_simp
     ring
-  have hsq : I^2 ≤ t * ∫ s in (0 : ℝ)..t, ‖f s‖ ^ 2 := by
+  have hsq : I ^ 2 ≤ t * ∫ s in (0 : ℝ)..t, ‖f s‖ ^ 2 := by
     have hh := mul_nonneg ht hnonneg
     change 0 ≤ t * ((∫ s in (0 : ℝ)..t, ‖f s‖ ^ 2) - 2*c*I + t*c^2) at hh
     rw [hid] at hh
@@ -2187,7 +2187,7 @@ private theorem clock_actual_primitive_flux_locality {d : ℕ} (D : StructuralDa
 admissible environment laws and all actual unforced clock evolutions. -/
 private theorem clock_actual_primitive_flux_locality_uniform {d : ℕ} (D : StructuralData d) :
     ∃ B : ℝ, 0 < B ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (i : Fin d) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q i 0 P →
       ∀ (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
@@ -2424,7 +2424,7 @@ identifies every cutoff construction with any continuous chosen orbit. -/
 private theorem clock_actual_fixed_gradient_primitive_flux_locality {d : ℕ}
     (D : StructuralData d) :
     ∃ B : ℝ, 0 < B ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (i : Fin d) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q i 0 P →
       ∀ (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
@@ -2660,7 +2660,7 @@ private theorem clock_actual_clock_norm_bound {d : ℕ} (D : StructuralData d) :
     node_eq_u2E_reduced_u2D_bounds_of_deps D.ellipticity D.one_le_ellipticity
   refine ⟨L, lt_of_lt_of_le zero_lt_one hL, ?_⟩
   intro Q μ hμ
-  letI := reducedLaw_probability Q
+  let := reducedLaw_probability Q
   have hbound : ∀ᵐ ω ∂reducedLaw Q, ‖μ ω‖ ≤ L := by
     filter_upwards [hμ, (hb d D.dependenceRange Q).2.2] with ω he hω
     rw [he, Complex.norm_real, Real.norm_eq_abs,
@@ -2675,7 +2675,7 @@ order. The radius multiplier and amplitude are structural, at each fixed time. -
 private theorem clock_actual_flux_polynomial_error {d : ℕ} (D : StructuralData d)
     (T : ℝ) (hT : 0 ≤ T) (n : ℕ) :
     ∃ R₀ L : ℝ, 0 < R₀ ∧ 0 < L ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (i : Fin d) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q i 0 P →
       ∀ (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
@@ -2872,7 +2872,7 @@ private theorem clock_actual_primitive_flux_size {d : ℕ} (D : StructuralData d
 private theorem clock_norm_centered_le {d : ℕ} {Λ r : ℝ}
     (Q : EnvironmentLaw d Λ r) (f : Lp ℂ 2 (reducedLaw Q)) :
     ‖centeredComplexLp Q f‖ ≤ ‖f‖ := by
-  letI := reducedLaw_probability Q
+  let := reducedLaw_probability Q
   let c := ∫ ω, f ω ∂reducedLaw Q
   have ho : inner ℂ (Lp.const 2 (reducedLaw Q) c) (centeredComplexLp Q f) = 0 := by
     rw [MeasureTheory.L2.inner_def]
@@ -2896,7 +2896,7 @@ L² concentration, using its derived joint-local approximations. -/
 private theorem clock_actual_primitive_flux_gaussian_decay {d : ℕ}
     (hd : 2 ≤ d) (D : StructuralData d) (T : ℝ) (hT : 0 ≤ T) :
     ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (i : Fin d) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q i 0 P →
       ∀ (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
@@ -2957,7 +2957,7 @@ private theorem clock_actual_primitive_flux_gaussian_decay {d : ℕ}
 private theorem clock_actual_primitive_flux_derivative_decay {d : ℕ}
     (hd : 2 ≤ d) (D : StructuralData d) (T : ℝ) (hT : 0 ≤ T) :
     ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (i : Fin d) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q i 0 P →
       ∀ (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
@@ -3049,7 +3049,7 @@ private theorem clock_gaussian_increment_flux {d : ℕ} (hd : 2 ≤ d) {Λ r : �
         ((∫ t in Icc (0 : ℝ) (b : ℝ), hP.gradientOrbit μ t) k) ω*V j ω ∂reducedLaw Q) =
       ∑ j, c4EndpointPairing Q (F j) (V j) := by
     simp only [c4EndpointPairing_apply]
-    rw [← integral_finset_sum _ (fun j _ => hi j)]
+    rw [← integral_finsetSum _ (fun j _ => hi j)]
     apply integral_congr_ae
     filter_upwards [ae_all_iff.mpr hF] with ω hω
     simp only [hω, Finset.sum_mul]
@@ -3070,8 +3070,8 @@ private theorem clock_gaussian_increment_flux {d : ℕ} (hd : 2 ≤ d) {Λ r : �
       c3GaussianDerivativeAverage_one_eq_gradient]
   change _ = c4EndpointPairing Q ((1/2 : ℝ) • ∑ j,
     gaussianDerivativeAverage hd Q s hs 1 (fun _ => j) (F j)) g
-  simp only [map_smul, map_sum, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, smul_eq_mul, hder, Finset.sum_neg_distrib]
+  simp only [map_smul, map_sum, sum_apply,
+    smul_apply, hder, Finset.sum_neg_distrib]
   norm_num [Complex.real_smul]
 
 /-- The zero-force increment already has zero reduced-law mean. -/
@@ -3093,7 +3093,7 @@ half power of Gaussian decay, uniformly over all admissible reduced laws. -/
 private theorem clock_fixed_initial_increment_decay {d : ℕ}
     (hd : 2 ≤ d) (D : StructuralData d) (b : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (μ : Lp ℂ 2 (reducedLaw Q)), IsReducedClockObservation Q μ →
       ∀ (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
         IsComplexEnvironmentSemigroup Q ⟨0, by omega⟩ 0 P →
@@ -3139,9 +3139,9 @@ private theorem clock_gaussian_homogeneous_contraction {d : ℕ} (hd : 2 ≤ d) 
 
 /-- Full unforced Gaussian smoothing for the actual reduced clock. -/
 theorem clock_unforced_full_gaussian_smoothing
-    : ∀ (havg : node_e_u3A_clock_u2D_averageStmt) (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
+    : ∀ (_havg : node_e_u3A_clock_u2D_averageStmt) (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
       ∃ C t₀ : ℝ, 0 < C ∧ 1 ≤ t₀ ∧
-      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (_hQ : HasSmoothBounds D Q)
         (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q)) (μ : Lp ℂ 2 (reducedLaw Q)),
         IsReducedCoefficientObservation Q a → IsReducedClockObservation Q μ →
       ∀ (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
