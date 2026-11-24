@@ -284,7 +284,7 @@ statement is formed from the exponents of Theorem C, not from those of AKM, Chap
   `Classical.choice` and `Quot.sound`, and nothing else.
   [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints the reports and
   `scripts/check_axioms.py` fails on any other axiom, on `sorryAx`, or on a missing report.
-- **Builds.** `lake build` of this tree compiled 16,993 jobs with no errors.
+- **Builds.** `lake build` of this tree compiled 17,413 jobs with no errors.
 - **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 are restated in
   [`EinsteinFullAudit/`](EinsteinFullAudit/) using mathlib alone, one challenge per result. A shared
   vocabulary restates, under their library names, every definition that the statements use. Each
@@ -299,7 +299,7 @@ statement is formed from the exponents of Theorem C, not from those of AKM, Chap
 
 ## Size
 
-The library contains 3,278 Lean files with 793,343 physical lines, on top of mathlib and the
+The library contains 3,282 Lean files with 794,128 physical lines, on top of mathlib and the
 libraries above. The comparator sources are counted separately.
 
 ## Building
