@@ -285,7 +285,7 @@ theorem c5_time_scale_weak_identity {d : ℕ} {τ a b : ℝ} (hτ : 0 < τ)
           (fun j => fderiv ℝ ψ z (0, unitVector j)) = τ * F (τ * z.1, z.2) := by
     intro z
     have hi : c5_inverseTimeMap τ (τ * z.1, z.2) = z := by
-      ext <;> simp [c5_inverseTimeMap, mul_assoc, hτ.ne']
+      ext <;> simp [c5_inverseTimeMap, hτ.ne']
     have hd := c5_inverseTimeMap_derivatives τ hψ (τ * z.1, z.2)
     rw [hi] at hd
     have hm : dot (((τ • α z.2) : Mat d).mulVec (G (τ * z.1, z.2)))
@@ -302,7 +302,6 @@ theorem c5_time_scale_weak_identity {d : ℕ} {τ a b : ℝ} (hτ : 0 < τ)
     rw [hd.1]
     simp only [hd.2]
     field_simp
-    <;> ring
   simp_rw [hF, integral_const_mul]
   have hm := PDE.Parabolic.Rescale.integral_comp_of_map_eq_smul
     (c5_time_scale_embedding (d := d) hτ) (c5_time_scale_map_cylinder hτ a b U) F
