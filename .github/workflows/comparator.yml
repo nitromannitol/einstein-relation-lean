@@ -55,6 +55,21 @@ jobs:
           sudo sysctl -w vm.max_map_count=262144
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
+      # The dependency Quantitative-Stochastic-Homogenization is a private repository. The private half
+      # of a read-only deploy key on it is the secret QSH_DEPLOY_KEY; git fetches its HTTPS URL, the one
+      # in `lake-manifest.json`, over SSH with that key.
+      - name: Load the deploy key of Quantitative-Stochastic-Homogenization
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.QSH_DEPLOY_KEY }}
+
+      - name: Fetch Quantitative-Stochastic-Homogenization over SSH
+        shell: bash
+        run: |
+          git config --global \
+            url."git@github.com:nitromannitol/Quantitative-Stochastic-Homogenization".insteadOf \
+            "https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization"
+
       - name: Set up Lean and fetch the Mathlib cache
         uses: leanprover/lean-action@v1
         with:
