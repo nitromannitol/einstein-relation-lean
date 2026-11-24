@@ -1,6 +1,7 @@
 import EinsteinFull.Blueprint.G3.LocalizedCovarianceObjects
 import EinsteinFull.Calculus.C2CoarseIdentificationSupport
 import EinsteinFull.Calculus.AKMStretchedExponentialMoments
+import EinsteinFull.Calculus.AKMAEOsBoundMoments
 import EinsteinFull.Work.W2.CorrectorReuseSupport
 import EinsteinRelation.Correctors.AKMTestConvolution
 import EinsteinRelation.Environment.AKMCoefficientObservationUniqueness
@@ -113,7 +114,7 @@ theorem covarianceSourceLocalizedEnergy_source_bound
         @Measurable (Coefficient d (AKMUpperEllipticity D.ellipticity)) ℝ
           (localSigma (ball z (localizationOuterRadius δ r))) inferInstance
           (fun a => covarianceSourceLocalizedEnergy d hd D s δ γ η β h Q a z r p q) ∧
-        OsBound (actualCoefficientLaw Q) (fun a =>
+        AEOsBound (actualCoefficientLaw Q) (fun a =>
           |gaussianEnergyJ1 a z r p q -
             covarianceSourceLocalizedEnergy d hd D s δ γ η β h Q a z r p q|)
           s (C * r ^ (-γ)) := by
@@ -1543,6 +1544,38 @@ theorem covariancePhysicalLift_memLp {d : ℕ} {L r₀ : ℝ}
   have hp := hLp.comp_of_map (measurable_project (r₀ := r₀) Q.ellipticity_parameter).aemeasurable
   simpa only [Function.comp_def, covariancePhysicalLift_reduce] using hp
 
+/-- The literal physical lift preserves all coefficient-law Lp bounds, without any
+measurability hypothesis: the physical reduction is a measurable embedding. -/
+theorem covariancePhysicalLift_memLp_of_memLp {d : ℕ} {L r₀ : ℝ}
+    (Q : EnvironmentLaw d L r₀) (F : Coefficient d (AKMUpperEllipticity L) → ℝ)
+    (e : ENNReal) (hLp : MemLp F e (actualCoefficientLaw Q)) :
+    MemLp (covariancePhysicalLift Q F) e (reducedLaw Q) := by
+  have hemb : MeasurableEmbedding
+      (fun ω : ReductionImageV3.PhysicalField d L => reduce ω.1) :=
+    (Probability.measurableEmbedding_reduce d).comp
+      (MeasurableEmbedding.subtype_coe (Sharpness.measurableSet_isRegular_fieldPair L))
+  have hr := covariancePhysicalReduction_measurePreserving Q
+  rw [← hr.map_eq]
+  apply hemb.memLp_map_measure_iff.2
+  have hp := hLp.comp_of_map (measurable_project (r₀ := r₀) Q.ellipticity_parameter).aemeasurable
+  simpa only [Function.comp_def, covariancePhysicalLift_reduce] using hp
+
+/-- The exact lift has the original coefficient-law integral, for an almost surely
+strongly measurable observable. -/
+theorem covariancePhysicalLift_integral_of_aestronglyMeasurable {d : ℕ} {L r₀ : ℝ}
+    (Q : EnvironmentLaw d L r₀) (F : Coefficient d (AKMUpperEllipticity L) → ℝ)
+    (hF : AEStronglyMeasurable F (actualCoefficientLaw Q)) :
+    (∫ ω, covariancePhysicalLift Q F ω ∂reducedLaw Q) =
+      ∫ a, F a ∂actualCoefficientLaw Q := by
+  have hemb : MeasurableEmbedding
+      (fun ω : ReductionImageV3.PhysicalField d L => reduce ω.1) :=
+    (Probability.measurableEmbedding_reduce d).comp
+      (MeasurableEmbedding.subtype_coe (Sharpness.measurableSet_isRegular_fieldPair L))
+  rw [← (covariancePhysicalReduction_measurePreserving Q).integral_comp hemb]
+  simp only [covariancePhysicalLift_reduce]
+  exact (integral_map (measurable_project (r₀ := r₀) Q.ellipticity_parameter).aemeasurable
+    hF).symm
+
 /-- Joint source observables lift through the actual physical reconstruction. -/
 theorem covariancePhysicalLift_joint_measurable {d : ℕ} {L r₀ : ℝ}
     (Q : EnvironmentLaw d L r₀)
@@ -2529,7 +2562,7 @@ theorem covarianceSourceLocalizedEnergy_error_osBound_real
       ∀ Q : EnvironmentLaw d D.ellipticity D.dependenceRange,
       ∀ (z : Vec d) (r : ℝ), 2 ≤ r → ∀ p q : Vec d,
         euclideanNorm p < b → euclideanNorm q < b →
-        OsBound (actualCoefficientLaw Q) (fun a =>
+        AEOsBound (actualCoefficientLaw Q) (fun a =>
           |gaussianEnergyJ1 a z r p q -
             covarianceSourceLocalizedEnergy d hd D s δ γ η β h Q a z r p q|)
           s (C * r ^ (-γ)) := by
@@ -2543,7 +2576,7 @@ theorem covarianceSourceLocalizedEnergy_error_osBound_real
     rw [TimeChange.euclideanNorm_smul, abs_of_pos (inv_pos.mpr hb), inv_mul_eq_div]
     exact (div_lt_one hb).2 hq
   have hunit := (hbound Q z r hr (b⁻¹ • p) (b⁻¹ • q) hpn hqn).2
-  have hs := covarianceOsBound_const_mul (sq_pos_of_pos hb) hunit
+  have hs := EinsteinFull.AKM.aeOsBound_const_mul (sq_pos_of_pos hb) hunit
   have hK : 0 < AKMUpperEllipticity D.ellipticity :=
     mul_pos (ellipticityScale_pos D.one_le_ellipticity)
       (ellipticityScale_pos D.one_le_ellipticity)
@@ -2587,12 +2620,12 @@ theorem covarianceSourceLocalizedEnergy_abs_error_l2
   intro Q z r hr p q hp hq
   have hOs := hbound Q z r hr p q hp hq
   constructor
-  · have ha : OsBound (actualCoefficientLaw Q)
+  · have ha : AEOsBound (actualCoefficientLaw Q)
         (fun a => abs (abs (gaussianEnergyJ1 a z r p q -
           covarianceSourceLocalizedEnergy d hd D s δ γ η β h Q a z r p q)))
         s (C * r ^ (-γ)) := by simpa only [abs_abs] using hOs
-    exact EinsteinFull.AKM.memLp_two_of_osBound ha hOs.1.aestronglyMeasurable
-  · simpa only [mul_assoc] using EinsteinFull.AKM.sqrt_integral_sq_le_of_osBound hOs
+    exact EinsteinFull.AKM.memLp_two_of_aeOsBound ha hOs.1.aestronglyMeasurable
+  · simpa only [mul_assoc] using EinsteinFull.AKM.sqrt_integral_sq_le_of_aeOsBound hOs
 
 
 /-- The actual anisotropic polarization loads lie in one structural load ball.
@@ -2665,6 +2698,21 @@ theorem covariancePhysicalLift_integral_sq {d : ℕ} {L r₀ : ℝ}
   rw [he]
   exact covariancePhysicalLift_integral Q _ (hF.pow_const 2)
 
+/-- The squared physical lift has the coefficient-law second moment, for an almost surely
+strongly measurable observable. -/
+theorem covariancePhysicalLift_integral_sq_of_aestronglyMeasurable {d : ℕ} {L r₀ : ℝ}
+    (Q : EnvironmentLaw d L r₀) (F : Coefficient d (AKMUpperEllipticity L) → ℝ)
+    (hF : AEStronglyMeasurable F (actualCoefficientLaw Q)) :
+    (∫ ω, (covariancePhysicalLift Q F ω) ^ 2 ∂reducedLaw Q) =
+      ∫ a, (F a) ^ 2 ∂actualCoefficientLaw Q := by
+  have he : (fun ω => (covariancePhysicalLift Q F ω) ^ 2) =
+      covariancePhysicalLift Q (fun a => (F a) ^ 2) := by
+    funext ω
+    unfold covariancePhysicalLift
+    split <;> simp
+  rw [he]
+  exact covariancePhysicalLift_integral_of_aestronglyMeasurable Q _ (hF.pow 2)
+
 /-- Absolute source errors at the true polarized loads retain their L2 bound
 in physical units under the actual reduced law. This uses the exact physical
 inverse, unit-range projection and radius r/r₀. -/
@@ -2701,8 +2749,8 @@ theorem covariancePhysicalPolarization_abs_error_l2
     hρ _ _ hp hq).1
   have hL := hbound Q (D.dependenceRange⁻¹ • x) (r / D.dependenceRange) hρ j k ε hε
   constructor
-  · exact covariancePhysicalLift_memLp Q _ hm 2 hL.1
-  · rw [covariancePhysicalLift_integral_sq Q _ hm]
+  · exact covariancePhysicalLift_memLp_of_memLp Q _ 2 hL.1
+  · rw [covariancePhysicalLift_integral_sq_of_aestronglyMeasurable Q _ hm.aestronglyMeasurable]
     have he : (r / D.dependenceRange) ^ (-γ) = D.dependenceRange ^ γ * r ^ (-γ) := by
       rw [Real.div_rpow hrpos.le hr₀.le, Real.rpow_neg hr₀.le]
       simp only [div_inv_eq_mul, mul_comm]

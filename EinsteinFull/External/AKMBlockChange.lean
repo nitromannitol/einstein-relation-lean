@@ -1,5 +1,5 @@
 import EinsteinFull.External.Draft.AKMBlockEstimates
-import EinsteinFull.Homogenization.AKMFrozenBridge
+import EinsteinFull.Homogenization.AKMFrozenBlockBridge
 import QuantitativeStochasticHomogenization.Ch05.Sec04.FrozenProved
 
 namespace EinsteinFull.External

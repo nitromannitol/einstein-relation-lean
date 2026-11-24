@@ -237,8 +237,7 @@ theorem compact_commutator_actual_coefficient_law
             ∂actualCoefficientLaw Q) ≤
           ENNReal.ofReal (C * (1 + ∑ k, |S.homogenized j k|) ^ 2 * ε ^ (d : ℝ)) := by
   obtain ⟨C, hC, hsource⟩ := External.akm_negative_sobolev d hd
-    (AKMUpperEllipticity L) (Correctors.one_lt_AKMUpperEllipticity hL)
-    m hm 1 zero_lt_one one_lt_two
+    (AKMUpperEllipticity L) (Correctors.one_lt_AKMUpperEllipticity hL) m hm
   refine ⟨8 * C ^ 2, mul_pos (by norm_num) (sq_pos_of_pos hC), ?_⟩
   intro r₀ Q
   obtain ⟨S, hS⟩ := hsource (actualCoefficientLaw Q)

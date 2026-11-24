@@ -1,7 +1,11 @@
 import QuantitativeStochasticHomogenization.Frozen.AveragedCorrectorGradient
-import QuantitativeStochasticHomogenization.Frozen.BlockCLT
+import QuantitativeStochasticHomogenization.Frozen.CoarsenedCoefficientEstimates
+import QuantitativeStochasticHomogenization.Frozen.LocalizedEnergy
+import QuantitativeStochasticHomogenization.Frozen.NegativeSobolevCorrector
 import EinsteinFull.External.Draft.AKMAveragedCorrector
-import EinsteinFull.External.Source.AKMSelectedLocalizedEnergy
+import EinsteinFull.External.Draft.AKMCoarsenedCoefficientEstimates
+import EinsteinFull.External.Draft.AKMLocalizedEnergy
+import EinsteinFull.External.Draft.AKMNegativeSobolev
 
 /-!
 # The objects of Armstrong, Kuusi and Mourrat in the book library and here
@@ -12,8 +16,8 @@ Its coefficient fields, tests, σ-algebras and translations are the ones used he
 fields. This file identifies the two coefficient spaces by a measurable equivalence (`equiv`) that
 preserves the field, the translations and the local σ-algebras, transports the law hypotheses
 (0.10)-(0.11) and the stochastic bounds `O_s` of (A.1), and identifies the correctors, the
-homogenized matrix, the class `A₁`, the energy `J₁` of (4.8), the minimizing local fields of the
-localization of Section 4.4 and the blocks of (5.86).
+homogenized matrix, the class `A₁`, the energy `J₁` of (4.8), the coarsened coefficients and flux
+defect of (5.62)-(5.64), and the minimizing local fields of the localization of Section 4.4.
 -/
 
 open MeasureTheory
@@ -84,6 +88,11 @@ theorem measurable_ofQSH : Measurable (ofQSH (d := d) (K := K)) := by
   refine iSup_le fun u => iSup_le fun i => iSup_le fun j => ?_
   exact le_iSup_of_le (testToQSH u) (le_iSup_of_le i (le_iSup_of_le j le_rfl))
 
+theorem measurable_toQSH_local (U : Set (Vec d)) :
+    @Measurable _ _ (eLocalSigma U) (QSH.localSigma U) (toQSH (K := K)) :=
+  (@measurable_iff_comap_le _ _ (eLocalSigma U) (QSH.localSigma U) _).2
+    (comap_toQSH_le_localSigma U)
+
 theorem measurable_ofQSH_local (U : Set (Vec d)) :
     @Measurable _ _ (QSH.localSigma U) (eLocalSigma U) (ofQSH (K := K)) :=
   (@measurable_iff_comap_le _ _ (QSH.localSigma U) (eLocalSigma U) _).2
@@ -141,6 +150,24 @@ theorem osBound_map {P : Measure (Coefficient d K)} {X : QSH.CoefficientField d 
   rw [lintegral_map_equiv]
   exact hb
 
+/-- An almost surely measurable bound under the image law is a bound for `X ∘ toQSH`. -/
+theorem aeOsBound_comp {P : Measure (Coefficient d K)} {X : QSH.CoefficientField d K → ℝ}
+    {s θ : ℝ} (h : QSH.AEOsBound (P.map equiv) X s θ) :
+    AEOsBound P (fun a => X (toQSH a)) s θ := by
+  obtain ⟨hX, hs, hθ, hb⟩ := h
+  refine ⟨equiv.measurableEmbedding.aemeasurable_map_iff.1 hX, hs, hθ, ?_⟩
+  rw [lintegral_map_equiv] at hb
+  exact hb
+
+/-- An almost surely measurable bound for `X ∘ toQSH` is a bound under the image law. -/
+theorem aeOsBound_map {P : Measure (Coefficient d K)} {X : QSH.CoefficientField d K → ℝ}
+    {s θ : ℝ} (h : AEOsBound P (fun a => X (toQSH a)) s θ) :
+    QSH.AEOsBound (P.map equiv) X s θ := by
+  obtain ⟨hX, hs, hθ, hb⟩ := h
+  refine ⟨equiv.measurableEmbedding.aemeasurable_map_iff.2 hX, hs, hθ, ?_⟩
+  rw [lintegral_map_equiv]
+  exact hb
+
 theorem ae_map_iff' {P : Measure (Coefficient d K)} {p : QSH.CoefficientField d K → Prop} :
     (∀ᵐ a ∂P.map equiv, p a) ↔ ∀ᵐ a ∂P, p (toQSH a) :=
   equiv.measurableEmbedding.ae_map_iff
@@ -164,6 +191,18 @@ def correctorOfQSH {P : Measure (Coefficient d K)} {e : Vec d}
   harmonic := ae_map_iff'.1 φ.harmonic
   sublinear := ae_map_iff'.1 φ.sublinear
 
+/-- A corrector under the law as a corrector of Definition 3.14 under the image law. -/
+def correctorToQSH {P : Measure (Coefficient d K)} {e : Vec d} (φ : SourceCorrector P e) :
+    QSH.Corrector (P.map equiv) e where
+  potential a := φ.potential (ofQSH a)
+  grad a := φ.grad (ofQSH a)
+  measurable_grad := φ.measurable_grad.comp (measurable_ofQSH.prodMap measurable_id)
+  weak_gradient := ae_map_iff'.2 φ.weak_gradient
+  locally_square_integrable := ae_map_iff'.2 φ.locally_square_integrable
+  stationary := fun z => ae_map_iff'.2 (φ.stationary z)
+  harmonic := ae_map_iff'.2 φ.harmonic
+  sublinear := ae_map_iff'.2 φ.sublinear
+
 theorem integral_dirichletEnergy_map (P : Measure (Coefficient d K)) (e : Vec d) :
     (fun n : ℕ => ∫ a, QSH.dirichletEnergy a (QSH.triadicCube d n) e ∂P.map equiv) =
       fun n : ℕ => ∫ a, sourceDirichletEnergy a (sourceTriadicCube d n) e ∂P :=
@@ -180,7 +219,17 @@ def objectsOfQSH {P : Measure (Coefficient d K)} (S : QSH.HomogenizationData (P.
     rw [integral_dirichletEnergy_map] at h
     exact h
 
-/-! ### The energy `J₁`, the localization and the blocks -/
+/-- The correctors and the homogenized matrix under the law as those under the image law. -/
+def objectsToQSH {P : Measure (Coefficient d K)} (S : SourceObjects P) :
+    QSH.HomogenizationData (P.map equiv) where
+  corrector e := correctorToQSH (S.corrector e)
+  homogenized := S.homogenized
+  symmetric := S.symmetric
+  variational_limit e := by
+    rw [integral_dirichletEnergy_map]
+    exact S.variational_limit e
+
+/-! ### The energy `J₁`, the coarsened coefficients and the localization -/
 
 /-- An element of `A₁` of the book library as an element of `A₁`. -/
 def a1OfQSH {a : Coefficient d K} (w : QSH.HarmonicA1 (toQSH a)) : SubquadraticHarmonic a :=
@@ -204,6 +253,25 @@ theorem J1_toQSH (a : Coefficient d K) (mask : Vec d → ℝ) (p q : Vec d) :
 theorem J1Heat_toQSH (a : Coefficient d K) (z : Vec d) (r : ℝ) (p q : Vec d) :
     QSH.J1Heat (toQSH a) z r p q = gaussianEnergyJ1 a z r p q :=
   J1_toQSH a _ p q
+
+theorem coarsenedCoefficient_toQSH (a : Coefficient d K) (A : Mat d) (z : Vec d) (r : ℝ) :
+    QSH.coarsenedCoefficient (toQSH a) A z r = coarsenedCoefficient a A z r := by
+  funext j k
+  simp only [QSH.coarsenedCoefficient, coarsenedCoefficient, J1Heat_toQSH]
+  rfl
+
+theorem coarseFluxDefect_toQSH (a : Coefficient d K) (A : Mat d) (z : Vec d) (r : ℝ) :
+    QSH.coarseFluxDefect (toQSH a) A z r =
+      EinsteinFull.External.Draft.normalizedCoarseFluxDefect a A z r := by
+  unfold QSH.coarseFluxDefect EinsteinFull.External.Draft.normalizedCoarseFluxDefect
+  rw [coarsenedCoefficient_toQSH]
+  congr 1
+  ext t
+  constructor
+  · rintro ⟨w, h1, h2, rfl⟩
+    exact ⟨a1OfQSH w, h1, h2, rfl⟩
+  · rintro ⟨w, h1, h2, rfl⟩
+    exact ⟨a1ToQSH w, h1, h2, rfl⟩
 
 /-- A local `a`-harmonic field of the book library as a local `a`-harmonic field. -/
 def lhOfQSH {a : Coefficient d K} {z : Vec d} {T : ℝ} (w : QSH.LocalHarmonic (toQSH a) z T) :
@@ -234,18 +302,14 @@ theorem isLeastNorm_toQSH {a : Coefficient d K} {z : Vec d} {T S σ θ C : ℝ} 
   obtain ⟨hvadm, hvmin⟩ := hv
   exact ⟨hvadm, fun u hu => hvmin (lhToQSH u) hu⟩
 
+/-- A localized basis of the book library as a localized basis. -/
+def basisOfQSH {a : Coefficient d K} {z : Vec d} {T S σ θ C : ℝ}
+    (W : QSH.LocalizedBasis (toQSH a) z T S σ θ C) : LocalizedBasis a z T S σ θ C :=
+  ⟨fun i => lhOfQSH (W.coordinate i), fun i => isLeastNorm_ofQSH (W.selected i)⟩
+
 /-- A localized basis as a localized basis of the book library. -/
 def basisToQSH {a : Coefficient d K} {z : Vec d} {T S σ θ C : ℝ}
     (W : LocalizedBasis a z T S σ θ C) : QSH.LocalizedBasis (toQSH a) z T S σ θ C :=
   ⟨fun i => lhToQSH (W.coordinate i), fun i => isLeastNorm_toQSH (W.selected i)⟩
-
-theorem centeredBlock_map (P : Measure (Coefficient d K))
-    (J : QSH.CoefficientField d K → Vec d → ℝ → Vec d → Vec d → ℝ) (a : Coefficient d K)
-    (z : Vec d) (R r : ℝ) (f : Vec d → ℝ) (p q : Vec d) :
-    QSH.centeredBlock (P.map equiv) J (toQSH a) z R r f p q =
-      sourceCenteredBlock P (fun b => J (toQSH b)) a z R r f p q := by
-  unfold QSH.centeredBlock sourceCenteredBlock centeredLocalizedEnergy
-  simp only [integral_map']
-  rfl
 
 end EinsteinFull.QSHBridge

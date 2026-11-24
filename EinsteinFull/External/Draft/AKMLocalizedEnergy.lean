@@ -1,4 +1,5 @@
 import EinsteinFull.External.Source.AKMLocalizedEnergy
+import EinsteinRelation.External.AKMCorrectorOscillation
 
 open MeasureTheory
 
@@ -14,7 +15,10 @@ The source constants are chosen before the law. The exponent called α in
 Only r≥2 is retained, the domain of the explicit source construction.
 The conclusion supplies genuine minimizing selectors and the source local
 sigma algebra, not an arbitrary localized energy with presumed estimates.
-No stationary-carrier, complex-force or commutator identification is asserted. -/
+No stationary-carrier, complex-force or commutator identification is asserted.
+The energy J₁ agrees with its finite-dimensional form (4.12) only almost surely,
+so the localization error is bounded as an almost surely measurable random
+variable, the convention of AKM Remark 5.17. -/
 def akmLocalizedEnergyStmt : Prop :=
   ∀ d : ℕ, 2 ≤ d → ∀ K s δ γ : ℝ,
     1 < K → 1 < s → s < 2 → 0 < δ →
@@ -32,7 +36,7 @@ def akmLocalizedEnergyStmt : Prop :=
           @Measurable (Coefficient d K) ℝ
             (localSigma (ball z (localizationOuterRadius δ r))) inferInstance
             (fun a => localizedEnergyJ1 (W a z r hr) r p q) ∧
-          OsBound P (fun a =>
+          AEOsBound P (fun a =>
             |gaussianEnergyJ1 a z r p q - localizedEnergyJ1 (W a z r hr) r p q|)
             s (C * r ^ (-γ))
 

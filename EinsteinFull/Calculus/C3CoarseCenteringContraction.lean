@@ -74,9 +74,7 @@ run_cmd do
     if (env.getModuleIdxFor? name).isNone then
       let axioms ← Lean.collectAxioms name
       for ax in axioms do
-        unless [``propext, ``Classical.choice, ``Quot.sound,
-          ``EinsteinFull.External.akm_averaged_corrector,
-          ``EinsteinFull.External.akm_coarsened_coefficient_estimates].contains ax do
+        unless [``propext, ``Classical.choice, ``Quot.sound].contains ax do
           throwError "Unexpected axiom {ax} in {name}"
       count := count + 1
   Lean.logInfo m!"Approved-axiom audit passed for all {count} local declarations."

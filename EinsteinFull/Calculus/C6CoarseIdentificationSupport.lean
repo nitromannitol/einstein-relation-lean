@@ -2,6 +2,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Probability.Moments.Variance
 import EinsteinFull.Calculus.C2CoarseIdentificationSupport
 import EinsteinFull.Calculus.AKMStretchedExponentialMoments
+import EinsteinFull.Calculus.AKMAEOsBoundMoments
 import EinsteinFull.External.AKMCoarsenedCoefficientEstimates
 import EinsteinFull.External.AKMAveragedCorrector
 import EinsteinFull.Calculus.S1SharpBoundSupport
@@ -1136,17 +1137,17 @@ theorem coarseFluxDefect_nonneg {d : ℕ} {K : ℝ} (a : Coefficient d K)
   rintro e ⟨w, _, _, rfl⟩
   exact Real.sqrt_nonneg _
 
-/-- A nonnegative source O_s variable has genuine L² membership and the
-explicit root-second-moment bound; measurability comes from the source bound. -/
+/-- A nonnegative source O_s variable, almost surely measurable, has genuine L² membership and
+the explicit root-second-moment bound; measurability comes from the source bound. -/
 theorem coarseNonnegative_osBound_L2 {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} {s θ : ℝ}
-    (hX : ∀ ω, 0 ≤ X ω) (h : OsBound P X s θ) :
+    (hX : ∀ ω, 0 ≤ X ω) (h : AEOsBound P X s θ) :
     MemLp X 2 P ∧ Real.sqrt (∫ ω, (X ω) ^ 2 ∂P) ≤
       Real.sqrt (2 * (2 / s) ^ (2 / s)) * θ := by
-  have ha : OsBound P (fun ω => |X ω|) s θ := by
+  have ha : AEOsBound P (fun ω => |X ω|) s θ := by
     simpa only [abs_of_nonneg (hX _)] using h
-  exact ⟨AKM.memLp_two_of_osBound ha h.1.aestronglyMeasurable,
-    by simpa only [sq_abs] using AKM.sqrt_integral_sq_le_of_osBound ha⟩
+  exact ⟨AKM.memLp_two_of_aeOsBound ha h.1.aestronglyMeasurable,
+    by simpa only [sq_abs] using AKM.sqrt_integral_sq_le_of_aeOsBound ha⟩
 
 /-- The approved source coarsening input gives ordinary L² membership and
 root-second-moment rates for the literal matrix size and normalized defect.
@@ -1161,7 +1162,7 @@ theorem coarseSource_L2_estimates (d : ℕ) (hd : 2 ≤ d) (K : ℝ) (hK : 1 < K
       Real.sqrt (∫ a, (normalizedCoarseFluxDefect a S.homogenized z r) ^ 2 ∂P) ≤
         C * r ^ (-(d : ℝ)) := by
   obtain ⟨C₀, hC₀, hs⟩ := External.akm_coarsened_coefficient_estimates
-    d hd K 1 hK (by norm_num) (by norm_num)
+    d hd K hK
   let b := Real.sqrt (2 * (2 / (1 : ℝ)) ^ (2 / (1 : ℝ)))
   let t := Real.sqrt (2 * (2 / ((1 : ℝ) / 2)) ^ (2 / ((1 : ℝ) / 2)))
   have hb : 0 ≤ b := Real.sqrt_nonneg _
@@ -1479,14 +1480,14 @@ theorem coarseSource_homogenized_eq {d : ℕ} [Fact (2 ≤ d)] {L r₀ : ℝ}
 fourth-moment norm bound and genuine L⁴ membership. -/
 theorem coarseNonnegative_osBound_L4 {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} {s θ : ℝ}
-    (hX : ∀ ω, 0 ≤ X ω) (h : OsBound P X s θ) :
+    (hX : ∀ ω, 0 ≤ X ω) (h : AEOsBound P X s θ) :
     MemLp X 4 P ∧ Real.sqrt (Real.sqrt (∫ ω, (X ω) ^ 4 ∂P)) ≤
       Real.sqrt (Real.sqrt (2 * (4 / s) ^ (4 / s))) * θ := by
   have hs : 0 < s := h.2.1
   have hθ : 0 < θ := h.2.2.1
-  have ha : OsBound P (fun ω => |X ω|) s θ := by
+  have ha : AEOsBound P (fun ω => |X ω|) s θ := by
     simpa only [abs_of_nonneg (hX _)] using h
-  have hm := AKM.abs_moment_le_of_osBound ha (show (0 : ℝ) < 4 by norm_num)
+  have hm := AKM.abs_moment_le_of_aeOsBound ha (show (0 : ℝ) < 4 by norm_num)
   simp only [Real.rpow_ofNat, abs_of_nonneg (hX _)] at hm
   have hi : Integrable (fun ω => X ω ^ 4) P := by
     refine ⟨h.1.aestronglyMeasurable.pow 4, ?_⟩
@@ -1530,7 +1531,7 @@ theorem coarseSource_L4_estimates (d : ℕ) (hd : 2 ≤ d) (K : ℝ) (hK : 1 < K
         (normalizedCoarseFluxDefect a S.homogenized z r) ^ 4 ∂P)) ≤
           C * r ^ (-(d : ℝ)) := by
   obtain ⟨C₀, hC₀, hs⟩ := External.akm_coarsened_coefficient_estimates
-    d hd K 1 hK (by norm_num) (by norm_num)
+    d hd K hK
   let b := Real.sqrt (Real.sqrt (2 * (4 / (1 : ℝ)) ^ (4 / (1 : ℝ))))
   let t := Real.sqrt (Real.sqrt (2 * (4 / ((1 : ℝ) / 2)) ^ (4 / ((1 : ℝ) / 2))))
   have hb : 0 ≤ b := Real.sqrt_nonneg _
@@ -1824,7 +1825,7 @@ theorem coarseSource_gradientAverage_L4 (d : ℕ) (hd : 2 ≤ d)
   intro e he z r hr
   obtain ⟨hI, hg⟩ := hS e he z r hr
   obtain ⟨hm, hn⟩ := coarseNonnegative_osBound_L4
-    (fun a => Real.sqrt_nonneg _) hg
+    (fun a => Real.sqrt_nonneg _) (AKM.aeOsBound_of_osBound hg)
   refine ⟨hI, hm, ?_⟩
   calc
     _ ≤ b * (C₀ * r ^ (-(d : ℝ) / 2)) := hn
