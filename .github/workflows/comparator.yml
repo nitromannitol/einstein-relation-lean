@@ -48,6 +48,19 @@ jobs:
           sudo apt-get clean || true
           df -h /
 
+      - name: Enlarge swap
+        shell: bash
+        run: |
+          sudo swapoff -a || true
+          swapdir=/mnt
+          [ -d "$swapdir" ] || swapdir="${RUNNER_TEMP:-/tmp}"
+          sudo rm -f "$swapdir/lean-swapfile"
+          sudo fallocate -l 16G "$swapdir/lean-swapfile"
+          sudo chmod 600 "$swapdir/lean-swapfile"
+          sudo mkswap "$swapdir/lean-swapfile"
+          sudo swapon "$swapdir/lean-swapfile"
+          free -h
+
       - name: Install bubblewrap and raise the memory-map limit
         shell: bash
         run: |
@@ -85,6 +98,7 @@ jobs:
             !.lake/packages/mathlib/.lake/build
           key: lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.event.workflow_run.head_sha || github.sha }}
           restore-keys: |
+            lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.event.workflow_run.head_sha || github.sha }}-
             lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
 
       - name: Run the comparator pairs

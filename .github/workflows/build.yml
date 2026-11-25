@@ -90,7 +90,9 @@ jobs:
           use-mathlib-cache: true
 
       # Restore and save are split so that the save runs even when the build is cut off: a partial build
-      # banks its completed modules, dependencies included, and the next run resumes from them.
+      # banks its completed modules, dependencies included, and the next run resumes from them. Every
+      # run saves under its own key, so a second partial build of the same commit banks its progress
+      # too; the restore takes the most recent entry for this commit, else for these pins.
       - name: Restore build artifacts
         id: cache-restore
         uses: actions/cache/restore@v4
@@ -101,13 +103,28 @@ jobs:
             !.lake/packages/mathlib/.lake/build
           key: lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
           restore-keys: |
+            lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-
             lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
 
+      # For each module it compiles, Lake writes `<module>.setup.json`, the list of the module's whole
+      # import closure: several megabytes each, over 25 GB for the library and its dependencies. Only
+      # `lean` and then `leanir` read it, while compiling that module, and `leanir` writes the C file
+      # last. Setup files older than their C file are deleted during the build, which then fits the
+      # runner's disk; no later step reads them.
       - name: Build the library
         id: build
         shell: bash
         run: |
           set -o pipefail
+          prune_setup_files() {
+            find .lake/build/ir .lake/packages/*/.lake/build/ir -name '*.setup.json' 2>/dev/null |
+              while IFS= read -r setup; do
+                if [ "${setup%.setup.json}.c" -nt "$setup" ]; then rm -f "$setup"; fi
+              done || true
+          }
+          ( while sleep 60; do prune_setup_files; done ) > /dev/null 2>&1 &
+          pruner=$!
+          trap 'kill "$pruner" 2>/dev/null || true; prune_setup_files; df -h /' EXIT
           timeout 300m lake build 2>&1 | tee production-build.log
           if grep -E '^error|declaration uses .sorry|sorryAx' production-build.log; then
             echo "The library build must have no error and no incomplete proof."
@@ -132,4 +149,4 @@ jobs:
             .lake/build
             .lake/packages/*/.lake/build
             !.lake/packages/mathlib/.lake/build
-          key: lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          key: lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
