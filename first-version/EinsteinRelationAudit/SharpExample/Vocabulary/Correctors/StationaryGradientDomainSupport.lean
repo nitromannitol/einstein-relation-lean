@@ -16,24 +16,24 @@ the declarations of that module that the statement of
 open MeasureTheory
 namespace EinsteinRelation.Correctors
 noncomputable section
-private theorem inv_exp_two_mul_mul (L : ℝ) :
+theorem inv_exp_two_mul_mul (L : ℝ) :
     (Real.exp (2 * L) * L)⁻¹ = Real.exp (-2 * L) * L⁻¹ := by
   have h : Real.exp (-2 * L) = (Real.exp (2 * L))⁻¹ := by
     rw [← Real.exp_neg, neg_mul]
   rw [mul_inv, h]
-private theorem continuous_originMatrix {d : ℕ} :
+theorem continuous_originMatrix {d : ℕ} :
     Continuous (fun ω : FieldPair d => ω.1 (0 : Vec d)) :=
   (continuous_eval_const (0 : Vec d)).comp continuous_fst
 def matrixActionPair {d : ℕ}
     (p : Mat d × EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (p.1.mulVec p.2.ofLp)
-private theorem continuous_matrixActionPair {d : ℕ} :
+theorem continuous_matrixActionPair {d : ℕ} :
     Continuous (matrixActionPair (d := d)) := by
   exact (PiLp.continuous_toLp (p := 2) (β := fun _ : Fin d => ℝ)).comp
     (continuous_fst.matrix_mulVec
       ((PiLp.continuous_ofLp (p := 2) (β := fun _ : Fin d => ℝ)).comp
         continuous_snd))
-private theorem euclideanNorm_eq_toLp_norm_local {d : ℕ} (v : Vec d) :
+theorem euclideanNorm_eq_toLp_norm_local {d : ℕ} (v : Vec d) :
     euclideanNorm v = ‖(WithLp.toLp 2 v : EuclideanSpace ℝ (Fin d))‖ := by
   rw [EuclideanSpace.norm_eq]
   unfold euclideanNorm euclideanSq dot
@@ -42,7 +42,7 @@ private theorem euclideanNorm_eq_toLp_norm_local {d : ℕ} (v : Vec d) :
   intro i _
   rw [Real.norm_eq_abs, pow_two]
   exact (abs_mul_abs_self (v i)).symm
-private theorem matrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
+theorem matrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
     {M : Mat d} (hM : IsElliptic Λ (fun _ : Vec d => M))
     (u : EuclideanSpace ℝ (Fin d)) :
     ‖matrixActionPair (M, u)‖ ≤ Λ * ‖u‖ := by
@@ -53,14 +53,14 @@ private theorem matrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
     _ ≤ Λ * euclideanNorm u.ofLp := h
     _ = Λ * ‖u‖ := by
       rw [euclideanNorm_eq_toLp_norm_local]
-private theorem continuous_dot_mulVec_origin {d : ℕ} (ξ : Vec d) :
+theorem continuous_dot_mulVec_origin {d : ℕ} (ξ : Vec d) :
     Continuous (fun ω : FieldPair d => dot ξ ((ω.1 (0 : Vec d)).mulVec ξ)) := by
   have hmul : Continuous (fun M : Mat d => M.mulVec ξ) :=
     continuous_id.matrix_mulVec continuous_const
   show Continuous fun (ω : FieldPair d) => ∑ i, ξ i * ((ω.1 0).mulVec ξ) i
   exact continuous_finset_sum _ fun i _ =>
     continuous_const.mul ((continuous_apply i).comp (hmul.comp continuous_originMatrix))
-private theorem isClosed_isElliptic_origin {d : ℕ} (Λ : ℝ) :
+theorem isClosed_isElliptic_origin {d : ℕ} (Λ : ℝ) :
     IsClosed {ω : FieldPair d | IsElliptic Λ (fun _ => ω.1 (0 : Vec d))} := by
   have hset : {ω : FieldPair d | IsElliptic Λ (fun _ => ω.1 0)} =
       {ω | (ω.1 0).transpose = ω.1 0} ∩
@@ -73,7 +73,7 @@ private theorem isClosed_isElliptic_origin {d : ℕ} (Λ : ℝ) :
   · exact isClosed_eq (continuous_originMatrix.matrix_transpose) continuous_originMatrix
   · exact isClosed_le continuous_const (continuous_dot_mulVec_origin ξ)
   · exact isClosed_le (continuous_dot_mulVec_origin ξ) continuous_const
-private theorem reducedMatrixField_elliptic_of_regular {d : ℕ} {Λ₀ : ℝ}
+theorem reducedMatrixField_elliptic_of_regular {d : ℕ} {Λ₀ : ℝ}
     (hΛ₀ : 1 ≤ Λ₀) {ω : FieldPair d} (hω : IsRegular Λ₀ ω) :
     IsElliptic (Real.exp (2 * Λ₀) * Λ₀) (fun x => reducedMatrixField ω x) := by
   intro x
@@ -107,7 +107,7 @@ theorem ae_reducedEnvironmentLaw_origin_elliptic {d : ℕ} {Λ₀ r₀ : ℝ}
 def originMatrixActionFun {d : ℕ} {Q : Measure (FieldPair d)}
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) : FieldPair d → EuclideanSpace ℝ (Fin d) :=
   fun ω => matrixActionPair (ω.1 0, u ω)
-private theorem originMatrixAction_aestronglyMeasurable {d : ℕ}
+theorem originMatrixAction_aestronglyMeasurable {d : ℕ}
     {Q : Measure (FieldPair d)} (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     AEStronglyMeasurable (originMatrixActionFun u) Q := by
   letI : TopologicalSpace (Mat d) := Pi.topologicalSpace
@@ -135,17 +135,17 @@ noncomputable def originMatrixActionLp {d : ℕ} {Q : Measure (FieldPair d)}
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) : Lp (EuclideanSpace ℝ (Fin d)) 2 Q :=
   (originMatrixAction_memLp hΛ hEll u).toLp (originMatrixActionFun u)
-private theorem originMatrixActionLp_coeFn {d : ℕ} {Q : Measure (FieldPair d)}
+theorem originMatrixActionLp_coeFn {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     (fun ω => originMatrixActionLp hΛ hEll u ω) =ᵐ[Q] originMatrixActionFun u :=
   (originMatrixAction_memLp hΛ hEll u).coeFn_toLp
-private theorem matrixActionPair_add {d : ℕ} (M : Mat d)
+theorem matrixActionPair_add {d : ℕ} (M : Mat d)
     (u v : EuclideanSpace ℝ (Fin d)) :
     matrixActionPair (M, u + v) = matrixActionPair (M, u) + matrixActionPair (M, v) := by
   simp [matrixActionPair, Matrix.mulVec_add]
-private theorem matrixActionPair_smul {d : ℕ} (M : Mat d) (c : ℝ)
+theorem matrixActionPair_smul {d : ℕ} (M : Mat d) (c : ℝ)
     (u : EuclideanSpace ℝ (Fin d)) :
     matrixActionPair (M, c • u) = c • matrixActionPair (M, u) := by
   simp [matrixActionPair, Matrix.mulVec_smul]

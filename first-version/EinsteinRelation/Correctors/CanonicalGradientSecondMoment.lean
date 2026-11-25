@@ -12,11 +12,6 @@ open MeasureTheory
 
 namespace EinsteinRelation.Correctors
 
-private theorem euclideanSq_ofLp_eq_norm_sq {d : ℕ}
-    (u : EuclideanSpace ℝ (Fin d)) : euclideanSq u.ofLp = ‖u‖ ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq]
-  simp [euclideanSq, dot, Real.norm_eq_abs, pow_two]
-
 private theorem euclideanNorm_ofLp_eq_norm {d : ℕ}
     (u : EuclideanSpace ℝ (Fin d)) : euclideanNorm u.ofLp = ‖u‖ := by
   rw [euclideanNorm, euclideanSq_ofLp_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]

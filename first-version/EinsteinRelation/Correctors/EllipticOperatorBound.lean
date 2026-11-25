@@ -5,7 +5,7 @@ import Mathlib.Tactic.Ring
 
 namespace EinsteinRelation.Correctors
 
-private theorem dot_mulVec_comm_of_symm {d : ℕ} (A : Mat d) (hA : A.transpose = A)
+theorem dot_mulVec_comm_of_symm {d : ℕ} (A : Mat d) (hA : A.transpose = A)
     (x y : Vec d) : dot x (A.mulVec y) = dot (A.mulVec x) y := by
   change dotProduct x (A.mulVec y) = dotProduct (A.mulVec x) y
   rw [Matrix.dotProduct_mulVec, ← Matrix.vecMul_transpose, hA]

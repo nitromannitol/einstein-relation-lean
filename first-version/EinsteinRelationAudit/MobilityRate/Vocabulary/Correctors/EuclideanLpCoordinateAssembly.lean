@@ -9,7 +9,7 @@ open MeasureTheory
 namespace EinsteinRelation.Correctors
 /-- For `h` in `L^2(μ)` with values in a real inner product space, the squared `L^2` norm is the
 integral of the squared pointwise norm, for an arbitrary measure. -/
-private theorem norm_sq_eq_integral_norm_sq {Ω E : Type*} [MeasurableSpace Ω]
+theorem norm_sq_eq_integral_norm_sq {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] (μ : Measure Ω) (h : Lp E 2 μ) :
     ‖h‖ ^ 2 = ∫ ω, ‖h ω‖ ^ 2 ∂μ :=
   calc ‖h‖ ^ 2 = inner ℝ h h := (real_inner_self_eq_norm_sq h).symm

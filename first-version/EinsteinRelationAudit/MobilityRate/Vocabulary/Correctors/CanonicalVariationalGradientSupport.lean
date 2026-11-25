@@ -9,28 +9,16 @@ the declarations of that module that the statement of
 open MeasureTheory
 namespace EinsteinRelation.Correctors
 noncomputable section
-private theorem continuous_originMatrix {d : ℕ} :
-    Continuous (fun ω : FieldPair d => ω.1 (0 : Vec d)) :=
-  (continuous_eval_const (0 : Vec d)).comp continuous_fst
 def canonicalMatrixActionPair {d : ℕ}
     (p : Mat d × EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (p.1.mulVec p.2.ofLp)
-private theorem continuous_canonicalMatrixActionPair {d : ℕ} :
+theorem continuous_canonicalMatrixActionPair {d : ℕ} :
     Continuous (canonicalMatrixActionPair (d := d)) := by
   exact (PiLp.continuous_toLp (p := 2) (β := fun _ : Fin d => ℝ)).comp
     (continuous_fst.matrix_mulVec
       ((PiLp.continuous_ofLp (p := 2) (β := fun _ : Fin d => ℝ)).comp
         continuous_snd))
-private theorem euclideanNorm_eq_toLp_norm_local {d : ℕ} (v : Vec d) :
-    euclideanNorm v = ‖(WithLp.toLp 2 v : EuclideanSpace ℝ (Fin d))‖ := by
-  rw [EuclideanSpace.norm_eq]
-  unfold euclideanNorm euclideanSq dot
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [Real.norm_eq_abs, pow_two]
-  exact (abs_mul_abs_self (v i)).symm
-private theorem canonicalMatrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
+theorem canonicalMatrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
     {M : Mat d} (hM : IsElliptic Λ (fun _ : Vec d => M))
     (u : EuclideanSpace ℝ (Fin d)) :
     ‖canonicalMatrixActionPair (M, u)‖ ≤ Λ * ‖u‖ := by
@@ -44,7 +32,7 @@ private theorem canonicalMatrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 
 def canonicalOriginMatrixActionFun {d : ℕ} {Q : Measure (FieldPair d)}
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) : FieldPair d → EuclideanSpace ℝ (Fin d) :=
   fun ω => canonicalMatrixActionPair (ω.1 0, u ω)
-private theorem canonicalOriginMatrixAction_aestronglyMeasurable {d : ℕ}
+theorem canonicalOriginMatrixAction_aestronglyMeasurable {d : ℕ}
     {Q : Measure (FieldPair d)} (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     AEStronglyMeasurable (canonicalOriginMatrixActionFun u) Q := by
   letI : TopologicalSpace (Mat d) := Pi.topologicalSpace
@@ -59,7 +47,7 @@ private theorem canonicalOriginMatrixAction_aestronglyMeasurable {d : ℕ}
   apply continuous_canonicalMatrixActionPair.comp_aestronglyMeasurable
   exact (continuous_originMatrix.measurable.aestronglyMeasurable.prodMk
     (Lp.aestronglyMeasurable u))
-private theorem canonicalOriginMatrixAction_memLp {d : ℕ} {Q : Measure (FieldPair d)}
+theorem canonicalOriginMatrixAction_memLp {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
@@ -67,30 +55,30 @@ private theorem canonicalOriginMatrixAction_memLp {d : ℕ} {Q : Measure (FieldP
   apply (Lp.memLp u).of_le_mul (canonicalOriginMatrixAction_aestronglyMeasurable u)
   filter_upwards [hEll] with ω hω
   exact canonicalMatrixActionPair_norm_le hΛ hω (u ω)
-private noncomputable def canonicalOriginMatrixActionLp {d : ℕ} {Q : Measure (FieldPair d)}
+noncomputable def canonicalOriginMatrixActionLp {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) : Lp (EuclideanSpace ℝ (Fin d)) 2 Q :=
   (canonicalOriginMatrixAction_memLp hΛ hEll u).toLp (canonicalOriginMatrixActionFun u)
-private theorem canonicalOriginMatrixActionLp_coeFn {d : ℕ} {Q : Measure (FieldPair d)}
+theorem canonicalOriginMatrixActionLp_coeFn {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     (fun ω => canonicalOriginMatrixActionLp hΛ hEll u ω) =ᵐ[Q] canonicalOriginMatrixActionFun u :=
   (canonicalOriginMatrixAction_memLp hΛ hEll u).coeFn_toLp
-private noncomputable def canonicalOriginMatrixActionForQ {d : ℕ} {Λ₀ r₀ : ℝ}
+noncomputable def canonicalOriginMatrixActionForQ {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀)
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q)) :
     Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q) :=
   canonicalOriginMatrixActionLp
     (mul_pos (Real.exp_pos _) (lt_of_lt_of_le zero_lt_one Q.ellipticity_parameter))
     (ae_reducedEnvironmentLaw_origin_elliptic Q) u
-private theorem canonicalOriginMatrixActionForQ_eq_existing {d : ℕ} {Λ₀ r₀ : ℝ}
+theorem canonicalOriginMatrixActionForQ_eq_existing {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀)
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q)) :
     canonicalOriginMatrixActionForQ Q u = reducedOriginCoefficientAction Q u := by
   rfl
-private theorem reducedOriginCoefficientAction_coe_bridge {d : ℕ} {Λ₀ r₀ : ℝ}
+theorem reducedOriginCoefficientAction_coe_bridge {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀)
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q)) :
     (fun ω => reducedOriginCoefficientAction Q u ω) =ᵐ[reducedEnvironmentLaw Q]
@@ -106,15 +94,15 @@ theorem correctorEllipticityConstant_pos {d : ℕ} {Λ₀ r₀ : ℝ}
     (_Q : EnvironmentLaw d Λ₀ r₀) : 0 < correctorEllipticityConstant _Q := by
   unfold correctorEllipticityConstant
   exact mul_pos (Real.exp_pos _) (lt_of_lt_of_le zero_lt_one _Q.ellipticity_parameter)
-private theorem inner_canonicalMatrixActionPair_self_eq_dot {d : ℕ} (M : Mat d)
+theorem inner_canonicalMatrixActionPair_self_eq_dot {d : ℕ} (M : Mat d)
     (u : EuclideanSpace ℝ (Fin d)) :
     inner ℝ u (canonicalMatrixActionPair (M, u)) = dot u.ofLp (M.mulVec u.ofLp) := by
   simp [canonicalMatrixActionPair, dot, PiLp.inner_apply, RCLike.inner_apply, mul_comm]
-private theorem euclideanSq_ofLp_eq_norm_sq {d : ℕ}
+theorem euclideanSq_ofLp_eq_norm_sq {d : ℕ}
     (u : EuclideanSpace ℝ (Fin d)) : euclideanSq u.ofLp = ‖u‖ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
   simp [euclideanSq, dot, Real.norm_eq_abs, pow_two]
-private theorem norm_sq_eq_integral_norm_sq_corrector {d : ℕ}
+theorem norm_sq_eq_integral_norm_sq_corrector {d : ℕ}
     {Q : Measure (FieldPair d)} (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     ‖u‖ ^ 2 = ∫ ω, ‖u ω‖ ^ 2 ∂Q := by
   calc
