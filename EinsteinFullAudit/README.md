@@ -41,4 +41,4 @@ builds the library and the audit modules and runs the three pairs with the compa
 each solution with Lean's kernel and with NanoDa, both bundled with the pinned toolchain; it needs
 `bubblewrap`. The con-ron kernel, in its verified mode, declines every proof that uses an axiom beyond
 the standard three; it is not configured. The
-[comparator workflow](../.github/workflows/comparator.yml) runs the same check on every push to `main`.
+[comparator workflow](../.github/workflows/comparator.yml) runs the same check after each successful CI run on `main`, and on manual dispatch.
