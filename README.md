@@ -9,25 +9,13 @@ A Lean 4 formalization of the paper
 > [*Quantitative Einstein relation for reversible diffusions in a random environment*](https://arxiv.org/abs/2605.26082),
 > arXiv:2605.26082.
 
-All twenty-one numbered results of the paper are stated and proved in Lean, for every random
-environment that satisfies Assumptions 1.1 and 1.2 of the paper. The proofs have no `sorry` and use
-only the standard axioms. The results of other works that the proofs use are proved in Lean as well,
-so nothing beyond the setting of the paper is assumed.
-
-The paper's source, bibliography, figure and PDF are in [`paper/`](paper/).
-
-## Two versions of the paper
-
-The repository holds two formalizations. Each is a separate Lake project with its own toolchain and
-workflows.
-
-- **Current version** (this directory, Lean v4.35.0-rc2): the expansion of the velocity through the
-  critical order `d + 1` (Theorem 1.1) and every other numbered result. The rest of this file
-  describes it.
-- **First version** ([`first-version/`](first-version/), Lean v4.26.0): the first version of the
-  paper, whose main result is the quantitative Einstein relation `|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` and its
-  optimality. Its theorems take results from the literature as explicit hypotheses;
-  [`first-version/README.md`](first-version/README.md) lists them.
+A particle that diffuses in a stationary random medium and is pushed by a small constant force `λ`
+drifts at a velocity `ℓ_X(λ)`. The paper expands `ℓ_X(λ)` in powers of `λ` up to order `d + 1`, the
+first order at which a logarithm or an absolute power can appear. To first order this gives the
+quantitative Einstein relation: the mobility `ℓ_X(λ)/λ` is within `Cλ` of `Σ_X e₁`, where `Σ_X` is
+the diffusivity of the unforced particle. All twenty-one numbered results are proved in Lean for
+every medium satisfying the paper's two assumptions, with no `sorry`, only the standard axioms and
+no other hypothesis.
 
 ## The paper
 
@@ -52,7 +40,7 @@ The *structural data* are `𝒟 = (d, Λ₀, r₀, (Λ_k)_{k ≥ 1})`.
 
 Without force, the particle satisfies an invariance principle: `εX⁰(ε⁻²t)` converges to a Brownian
 motion with a deterministic covariance matrix `Σ_X`, the *diffusivity*. For `λ ≠ 0` the particle has
-a deterministic *velocity* `ℓ_X(λ) = lim X^λ(t)/t`. The *Einstein relation* says that the mobility
+a deterministic *velocity* `ℓ_X(λ) = lim X^λ(t)/t`. The *Einstein relation* says that the *mobility*
 `ℓ_X(λ)/λ` tends to `Σ_X e₁` as `λ → 0`. The paper expands the velocity in `λ` up to the first
 order at which the expansion stops being a polynomial.
 
@@ -128,50 +116,45 @@ How to read the statements:
 
 <a id="literature-inputs"></a>
 
-## Results of other works
+The proofs also use results of four other works. Each is stated in
+[`EinsteinFull/External/`](EinsteinFull/External/), with its source, and proved in Lean:
 
-The proofs use results of four works: AKM, S. Armstrong, T. Kuusi and J.-C. Mourrat, *Quantitative
-Stochastic Homogenization and Large-Scale Regularity*, Springer, 2019; GMP, N. Gantert, P. Mathieu
-and A. Piatnitski, Comm. Pure Appl. Math. 65 (2012), 187–228; DFGW, A. De Masi, P. A. Ferrari,
-S. Goldstein and W. D. Wick, J. Stat. Phys. 55 (1989), 787–855; and Bass, R. F. Bass, *Diffusions
-and Elliptic Operators*, Springer, 1997. Each result is stated in
-[`EinsteinFull/External/`](EinsteinFull/External/), with its source in the docstring, and proved in
-Lean. The last seven are proved from the formalization of the book of Armstrong, Kuusi and Mourrat
-in [Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
-a pinned dependency; the others are proved here.
+- the invariance principle of De Masi, Ferrari, Goldstein and Wick (J. Stat. Phys. 55, 1989),
+  Theorem 2.2;
+- the velocity and the regeneration tail of Gantert, Mathieu and Piatnitski (Comm. Pure Appl.
+  Math. 65, 2012), Section 2.3, Lemma 5.8 and Proposition 5.9;
+- the well-posedness of the martingale problem, Bass, *Diffusions and Elliptic Operators*
+  (Springer, 1997), Chapter VI, Theorem 4.3;
+- bounds on the correctors, white noise and coarse-grained energies from Armstrong, Kuusi and
+  Mourrat, *Quantitative Stochastic Homogenization and Large-Scale Regularity* (Springer, 2019):
+  Theorem 4.1, Lemmas 3.17, 5.24, 5.29 and 6.1, Propositions 5.14 and 6.2, and (4.126) and (5.85).
 
-| Source | Lean theorem | Content |
-| --- | --- | --- |
-| DFGW, Theorem 2.2 | `EinsteinFull.External.dfgw_invariance` | The invariance principle for the unforced diffusion. |
-| GMP, Section 2.3 and Proposition 5.9 | `EinsteinFull.External.gmp_velocity` | The deterministic velocity, with positive component along the force. |
-| GMP, Lemma 5.8 | `EinsteinFull.External.gantert_regeneration_tail_holds` | The no-return bound and the exponential tail of the first regeneration time. |
-| Bass, Chapter VI, Theorem 4.3 | `EinsteinFull.External.bass_continuous_elliptic_well_posed` | Well-posedness of the martingale problem with a continuous elliptic diffusion matrix and a bounded drift. |
-| AKM, Lemma 3.17, Lemma 6.1 and Proposition 6.2 | `EinsteinFull.External.akm_sublinear_correctors` | Sublinearity of the correctors, existence of the flux corrector and its oscillation bound. |
-| AKM, Proposition 5.14 | `EinsteinFull.External.akm_white_noise_exists` | Existence of scalar white noise. |
-| AKM, Theorem 4.1, (4.2) | `EinsteinFull.External.akm_averaged_corrector` | Spatial averages of the corrector gradient on the scale `r` are `O_1(C r^{−d/2})`. |
-| AKM, Lemma 5.24 | `EinsteinFull.External.akm_coarsened_coefficient_estimates` | Bounds on the coarsened coefficients and the flux defect. |
-| AKM, (5.85) | `EinsteinFull.External.akm_localized_energy` | Localization of the energy `J₁`. |
-| AKM, (4.126) | `EinsteinFull.External.akm_negative_sobolev` | Negative Sobolev bounds on the corrector gradient and the centered flux. |
-| AKM, Lemma 5.29 (i) | `EinsteinFull.External.akm_block_clt` | The centered block averages of the localized energy over a cube of side `R` are `O_s(C R^{−d/2})`. |
-| AKM, Lemma 5.29 (ii) | `EinsteinFull.External.akm_block_boundary` | Over a boundary layer of width `R^β`, they are `O_s(C R^{−d/2−(1−β)/2})`. |
-| AKM, Lemma 5.29 (iii) | `EinsteinFull.External.akm_block_change` | Changing the inner scale from `R^η` to `r` changes them by `O_s(C R^{−d/2−ε})`. |
-
-Some of these are stated in the form that the proofs use. For example, four results of AKM are
-stated with stochastic exponent `s = 1`, where the book has every `0 < s < 2`. [`CORRESPONDENCE.md`](CORRESPONDENCE.md) records each such difference and each place
-where a Lean proof departs from the source.
+The results from Theorem 4.1, Lemmas 5.24 and 5.29, (4.126) and (5.85) of that book are proved from
+its formalization in
+[Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
+a pinned dependency; the others are proved here. Some are stated in the form that the proofs use,
+for example with stochastic exponent `s = 1` where the book has every `0 < s < 2`.
+[`CORRESPONDENCE.md`](CORRESPONDENCE.md) records each such difference and each place where a Lean
+proof departs from its source.
 
 ## Corrections
 
-The Lean statements follow the paper in [`paper/main.tex`](paper/main.tex).
+The Lean statements follow the paper as written in [`paper/main.tex`](paper/main.tex).
 
-The formalization found an error in a cited work. The energy bound (4.4) of AKM, Theorem 4.1, fails as
-printed, with its constant chosen before the law, for a planar law of unit range of dependence. The
-paper cites (4.4) for moment bounds in the proof of Proposition 5.1. Those bounds are true, and the
-Lean proof obtains them from the bound (4.2) instead. [`CORRESPONDENCE.md`](CORRESPONDENCE.md) gives
-the counterexample.
+The formalization found an error in a cited work: the energy bound (4.4) of Theorem 4.1 of
+Armstrong, Kuusi and Mourrat fails as printed for a planar law of unit range of dependence, and
+[`CORRESPONDENCE.md`](CORRESPONDENCE.md) gives the counterexample. The paper cites (4.4) for true
+moment bounds in the proof of Proposition 5.1, and the Lean proof obtains them from the bound (4.2)
+instead.
 
 ## Scope
 
+- **Two versions.** This directory formalizes the current version of the paper (Lean v4.35.0-rc2).
+  [`first-version/`](first-version/) is a separate Lake project (Lean v4.26.0) with its own
+  workflows. It formalizes the first version of the paper, whose main result is the quantitative
+  Einstein relation `|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` and its optimality. Its theorems take results from
+  the literature as explicit hypotheses, which [`first-version/README.md`](first-version/README.md)
+  lists.
 - **The diffusion.** The diffusion is specified by its martingale problem, and no stochastic
   differential equation appears. The statements do not assert that the velocity and the diffusivity
   exist; they hold for every velocity and diffusivity with the defining limit properties.
