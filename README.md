@@ -1,303 +1,209 @@
 # Quantitative Einstein relation for reversible diffusions in a random environment
 
-A machine-checked **Lean 4** formalization of the paper
-
-> Ahmed Bou-Rabee and Ruizhe Xu,
-> *Quantitative Einstein relation for reversible diffusions in a random environment*
-> (arXiv:2605.26082).
-
-The paper's source, bibliography, figure and compiled PDF are included under
-[`paper/`](paper/). Every numbered result of the paper, twenty-one in all, is proved **for every
-random environment that satisfies the paper's Assumptions 1.1 and 1.2**. The results of the
-literature that the proofs use are proved as well (see [Literature inputs](#literature-inputs)): the
-axiom report of every numbered result lists `propext`, `Classical.choice` and `Quot.sound`, and
-nothing else, and the library contains no `sorry`.
-
-The development is built on [mathlib](https://github.com/leanprover-community/mathlib4) and on the
-public libraries [MarkovProcess](https://github.com/scottnarmstrong/MarkovProcess),
-[CoarseGraining](https://github.com/scottnarmstrong/CoarseGraining),
-[HighContrastHomogenization](https://github.com/scottnarmstrong/HighContrastHomogenization),
-[EllipticRegularityLean](https://github.com/scottnarmstrong/EllipticRegularityLean),
-[SuperdiffusionCLT](https://github.com/scottnarmstrong/SuperdiffusionCLT),
-[subdiffusive-process](https://github.com/nitromannitol/subdiffusive-process) and
-[Lattice-Probability](https://github.com/nitromannitol/Lattice-Probability), and on the formalization of
-the book of Armstrong, Kuusi and Mourrat in the private repository
-[Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization).
-
 [![CI](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/build.yml)
 [![Comparator audit](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/comparator.yml/badge.svg?branch=main)](https://github.com/nitromannitol/einstein-relation-lean/actions/workflows/comparator.yml)
 
+A Lean 4 formalization of the paper
+
+> Ahmed Bou-Rabee and Ruizhe Xu,
+> [*Quantitative Einstein relation for reversible diffusions in a random environment*](https://arxiv.org/abs/2605.26082),
+> arXiv:2605.26082.
+
+All twenty-one numbered results of the paper are stated and proved in Lean, for every random
+environment that satisfies Assumptions 1.1 and 1.2 of the paper. The proofs have no `sorry` and use
+only the standard axioms. The results of other works that the proofs use are proved in Lean as well,
+so nothing beyond the setting of the paper is assumed.
+
+The paper's source, bibliography, figure and PDF are in [`paper/`](paper/).
+
 ## Two versions of the paper
 
-The repository holds two formalizations, each a self-contained Lake project with its own toolchain
-and its own workflows.
+The repository holds two formalizations. Each is a separate Lake project with its own toolchain and
+workflows.
 
-- **Current version** (this directory, Lean v4.35.0-rc2): the uniform small-force expansion of the
-  velocity through the critical order `d + 1` (Theorem 1.1), with every numbered result of the
-  paper, described in the rest of this file.
-- **First version** ([`first-version/`](first-version/), Lean v4.26.0): the formalization of the
-  first version of the paper, whose main result is the quantitative Einstein relation to first
-  order, `|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` (Theorem 1.2), together with its optimality; its manuscript,
-  statements and literature inputs are described in
-  [`first-version/README.md`](first-version/README.md).
+- **Current version** (this directory, Lean v4.35.0-rc2): the expansion of the velocity through the
+  critical order `d + 1` (Theorem 1.1) and every other numbered result. The rest of this file
+  describes it.
+- **First version** ([`first-version/`](first-version/), Lean v4.26.0): the first version of the
+  paper, whose main result is the quantitative Einstein relation `|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` and its
+  optimality. Its theorems take results from the literature as explicit hypotheses;
+  [`first-version/README.md`](first-version/README.md) lists them.
 
-## What is proved
+## The paper
 
-The paper studies a reversible diffusion `X` in a random environment `(a₀, V)` on `ℝᵈ`, `d ≥ 2`,
-pushed by a signed force `λ ∈ ℝ` in the direction `e₁`. Its generator is
+A particle diffuses in a random medium in `ℝᵈ`, `d ≥ 2`. The medium is a random symmetric matrix
+field `a₀` and a random potential `V`. Without force, the particle is the reversible diffusion with
+generator
 
-> `𝓛^λ f = ½ e^{2V} ∇·(e^{−2V} a₀ ∇f) + λ a₀ e₁·∇f`.
+> `𝓛⁰ f = ½ e^{2V} ∇·(e^{−2V} a₀ ∇f)`.
 
-For `λ ≠ 0` the diffusion has a deterministic velocity `ℓ_X(λ) = lim X(t)/t`; without force it
-satisfies an invariance principle with a deterministic diffusivity matrix `Σ_X`. The main result is a
-uniform expansion of the velocity in the force, up to and including the critical order `d + 1`:
+A force `λ ∈ ℝ` in the direction `e₁` adds the drift `λ a₀ e₁`, giving the generator
+`𝓛^λ f = 𝓛⁰ f + λ a₀ e₁·∇f`. Write `X^λ` for this diffusion started at the origin.
 
-**Theorem 1.1 (`t:expansion`).** For every `d ≥ 2` and every structural data set `𝒟` there are
-`C < ∞` and `λ_* ∈ (0, e⁻¹]` such that every law satisfying Assumptions 1.1 and 1.2 has
-deterministic vectors `b₁, …, b_{d+1}, c` with `b₁ = Σ_X e₁`, `Σⱼ |bⱼ| + |c| ≤ C` and, for
-`0 < |λ| ≤ λ_*`,
+The hypotheses on the medium are the following.
 
-> `|ℓ_X(λ) − Σ_{j=1}^{d+1} bⱼ λʲ − c S_d(λ)| ≤ C |λ|^{d+1} ω(|λ|)`,
+- **Assumption 1.1.** Almost surely, `a₀` is symmetric with `Λ₀⁻¹|ξ|² ≤ ξ·a₀(x)ξ ≤ Λ₀|ξ|²`,
+  `|V| ≤ Λ₀`, and `a₀` and `V` are `Λ₀`-Lipschitz. The law of `(a₀, V)` is invariant under
+  translations, and its restrictions to two sets at distance more than `r₀` are independent.
+- **Assumption 1.2.** Almost surely, `a₀` and `V` are smooth, and their derivatives of order `k` are
+  bounded by deterministic constants `Λ_k`.
 
-where `S_d(λ) = λ^{d+1} log(1/|λ|)` for even `d`, `S_d(λ) = λ|λ|ᵈ` for odd `d`, and
-`ω(s) = exp(−√(log(1/s)))`.
+The *structural data* are `𝒟 = (d, Λ₀, r₀, (Λ_k)_{k ≥ 1})`.
 
-Its first-order consequence is the quantitative Einstein relation
-`|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` (Theorem 1.2), and Proposition 7.1 shows that the order is optimal.
-The model is stated precisely in [Standing assumptions and scope](#standing-assumptions-and-scope).
+Without force, the particle satisfies an invariance principle: `εX⁰(ε⁻²t)` converges to a Brownian
+motion with a deterministic covariance matrix `Σ_X`, the *diffusivity*. For `λ ≠ 0` the particle has
+a deterministic *velocity* `ℓ_X(λ) = lim X^λ(t)/t`. The *Einstein relation* says that the mobility
+`ℓ_X(λ)/λ` tends to `Σ_X e₁` as `λ → 0`. The paper expands the velocity in `λ` up to the first
+order at which the expansion stops being a polynomial.
 
-Each numbered result is stated, with its paper label and number, in its own file under
-[`EinsteinFull/Frozen/`](EinsteinFull/Frozen/), and is proved there from the provider in
-[`EinsteinFull/Proofs/`](EinsteinFull/Proofs/).
-[`EinsteinFull/MainTheorems.lean`](EinsteinFull/MainTheorems.lean) imports all of them.
+Let `ω(s) = exp(−√(log(1/s)))`, and let `S_d(λ) = λ^{d+1} log(1/|λ|)` for even `d` and
+`S_d(λ) = λ|λ|ᵈ` for odd `d`.
+
+**Theorem 1.1.** For every `d ≥ 2` and structural data `𝒟` there are `C < ∞` and
+`λ_* ∈ (0, e⁻¹]` with the following property. Every law satisfying Assumptions 1.1 and 1.2 has
+deterministic vectors `b₁, …, b_{d+1}, c` with `b₁ = Σ_X e₁` and `Σⱼ |bⱼ| + |c| ≤ C`, such that for
+`0 < |λ| ≤ λ_*`
+
+> `|ℓ_X(λ) − Σ_{j=1}^{d+1} bⱼ λʲ − c S_d(λ)| ≤ C |λ|^{d+1} ω(|λ|)`.
+
+**Theorem 1.2.** Under Assumptions 1.1 and 1.2 there are `C` and `λ_* > 0`, depending only on `𝒟`,
+such that `|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` for `0 < λ ≤ λ_*`.
+
+**Proposition 7.1.** The order of Theorem 1.2 is optimal. For every `d ≥ 2` there are smooth
+environments satisfying both assumptions and `c₀ > 0` with
+`((ℓ_X(λ)/λ − Σ_X e₁)·e₁)/λ → c₀` as `λ ↓ 0`.
+
+## The main theorems in Lean
+
+Each numbered result is stated in its own file under [`EinsteinFull/Frozen/`](EinsteinFull/Frozen/),
+and [`EinsteinFull/MainTheorems.lean`](EinsteinFull/MainTheorems.lean) imports all of them. Their only
+hypotheses are the setting of the paper.
+
+| Paper | Lean declaration | File |
+| --- | --- | --- |
+| Theorem 1.1 | `EinsteinFull.Frozen.uniform_small_force_expansion` | [`UniformSmallForceExpansion.lean`](EinsteinFull/Frozen/UniformSmallForceExpansion.lean) |
+| Theorem 1.2 | `EinsteinFull.Frozen.mobility_rate` | [`MobilityRate.lean`](EinsteinFull/Frozen/MobilityRate.lean) |
+| Proposition 7.1 | `EinsteinFull.Frozen.sharp_example` | [`SharpExample.lean`](EinsteinFull/Frozen/SharpExample.lean) |
+
+How to read the statements:
+
+- A law satisfying Assumption 1.1 is a structure `EinsteinRelation.EnvironmentLaw d Λ₀ r₀`.
+  Assumption 1.2 is `EinsteinFull.HasSmoothBounds D Q`, and the structural data `𝒟` are
+  `EinsteinFull.StructuralData d`.
+- The diffusion is given by its martingale problem. A family `P` of path laws satisfies
+  `EinsteinFull.IsSignedPhysicalFamily` when, for every force `λ` and almost every environment, the
+  law started at the origin solves the martingale problem of `𝓛^λ`.
+- The diffusivity and the velocity are defined by their limit properties, `HasDiffusivity` and
+  `HasQuenchedVelocity`. The theorems hold for every such family `P`, every diffusivity and every
+  velocity.
+- The constants `C` and `λ_*` are chosen from `𝒟` before the law. In Theorem 1.1 the coefficients
+  `bⱼ` and `c` are chosen from the law before the diffusion and the force. The term `S_d(λ)` is
+  `EinsteinFull.criticalVelocityTerm`, and `ω` is `EinsteinFull.expansionModulus`.
+
+## All numbered results
 
 | Paper | Lean declaration | Content |
 | --- | --- | --- |
-| Theorem 1.1 (`t:expansion`) | `EinsteinFull.Frozen.uniform_small_force_expansion` | The uniform expansion of the velocity through order `d + 1`, with the critical term `c S_d(λ)` and error `C\|λ\|^{d+1} ω(\|λ\|)`. |
-| Theorem 1.2 (`t.main`) | `EinsteinFull.Frozen.mobility_rate` | The quantitative Einstein relation `\|ℓ_X(λ)/λ − Σ_X e₁\| ≤ Cλ`. |
-| Proposition 2.1 (`p:response`) | `EinsteinFull.Frozen.response` | Exact response: the resolvent averages `ν_{λ,s}` and the velocity through time correlations of local fields. |
-| Lemma 3.1 (`rt:factorization`) | `EinsteinFull.Frozen.environmental_factorization` | Environmental factorization at the first regeneration time. |
-| Lemma 3.2 (`rt:renewal`) | `EinsteinFull.Frozen.uniform_lattice_renewal` | The uniform lattice renewal estimate and exponential moments of the regeneration times. |
-| Proposition 3.3 (`rt:local-mixing`) | `EinsteinFull.Frozen.local_mixing` | Growing-support covariance mixing: `\|𝔼[F P_t^λ G]\| ≤ C e^{CA − cλ²t} ‖F‖_p ‖G‖_p` for fields measurable in `B_{A/\|λ\|}`. |
-| Proposition 3.4 (`p:tail`) | `EinsteinFull.Frozen.correlation_tail` | Exponential tail of the time correlations of the commutator and the clock. |
-| Proposition 4.1 (`p:gauge`) | `EinsteinFull.Frozen.gauge` | The unitary gauge `U_λ f = e^{λx₁} f` and the conjugated forced generator. |
-| Proposition 4.2 (`p:scalar`) | `EinsteinFull.Frozen.forced_scalar_decay` | Forced scalar decay in `Lᵖ`, `2 ≤ p < ∞`. |
-| Lemma 4.3 (`l:forced-local`) | `EinsteinFull.Frozen.forced_local_estimates` | Local estimates with force for the evolved endpoints. |
-| Lemma 4.4 (`l:forced-flux`) | `EinsteinFull.Frozen.forced_weak_flux` | The centered weak flux of the forced solution. |
-| Proposition 5.1 (`p:covariance`) | `EinsteinFull.Frozen.covariance_scaling` | The joint covariance of the commutator and the clock: white-noise limit with a power rate. |
-| Proposition 6.1 (`h:forced`) | `EinsteinFull.Frozen.forced_comparison` | Forced comparison with the homogeneous drift–diffusion. |
-| Proposition 6.2 (`p:late`) | `EinsteinFull.Frozen.late_force_replacement` | Late force replacement. |
-| Lemma 6.3 (`l:finite-xi`) | `EinsteinFull.Frozen.finite_time_unforced_commutator` | The finite-time unforced commutator. |
-| Lemma 6.4 (`l:late-propagation`) | `EinsteinFull.Frozen.late_homogeneous_propagation` | Late homogeneous propagation. |
-| Proposition 6.5 (`p:endpoint-comparison`) | `EinsteinFull.Frozen.endpoint_comparison` | Endpoint comparison at the late intermediate time. |
-| Proposition 6.6 (`p:profile`) | `EinsteinFull.Frozen.correlation_profile` | The Gaussian profile `t^{−1−d/2}(u₀ + u₂z²)e^{−γz²}` of the correlations, `z = λ√t`. |
-| Proposition 6.7 (`p:integration`) | `EinsteinFull.Frozen.kernel_integration` | Integration of the correlation kernel: the ordinary coefficients and the critical term. |
-| Proposition 7.1 (`sharp.example`) | `EinsteinFull.Frozen.sharp_example` | Smooth environments for which `((ℓ_X(λ)/λ − Σ_X e₁)·e₁)/λ → c₀ > 0`. |
-| Lemma A.1 (`app:factorization`) | `EinsteinFull.Frozen.regeneration_factorization` | Regeneration factorization for supports growing on the scale `\|λ\|⁻¹`. |
+| Theorem 1.1 | `EinsteinFull.Frozen.uniform_small_force_expansion` | The expansion of the velocity through order `d + 1`, with the critical term `c S_d(λ)` and error `C\|λ\|^{d+1} ω(\|λ\|)`. |
+| Theorem 1.2 | `EinsteinFull.Frozen.mobility_rate` | The quantitative Einstein relation `\|ℓ_X(λ)/λ − Σ_X e₁\| ≤ Cλ`. |
+| Proposition 2.1 | `EinsteinFull.Frozen.response` | Exact response: the resolvent averages `ν_{λ,s}` and the velocity through time correlations of local fields. |
+| Lemma 3.1 | `EinsteinFull.Frozen.environmental_factorization` | Environmental factorization at the first regeneration time. |
+| Lemma 3.2 | `EinsteinFull.Frozen.uniform_lattice_renewal` | The uniform lattice renewal estimate and exponential moments of the regeneration times. |
+| Proposition 3.3 | `EinsteinFull.Frozen.local_mixing` | Covariance mixing: `\|𝔼[F P_t^λ G]\| ≤ C e^{CA − cλ²t} ‖F‖_p ‖G‖_p` for fields measurable in `B_{A/\|λ\|}`. |
+| Proposition 3.4 | `EinsteinFull.Frozen.correlation_tail` | Exponential tail of the time correlations of the commutator and the clock. |
+| Proposition 4.1 | `EinsteinFull.Frozen.gauge` | The unitary gauge `U_λ f = e^{λx₁} f` and the conjugated forced generator. |
+| Proposition 4.2 | `EinsteinFull.Frozen.forced_scalar_decay` | Decay of forced scalar fields in `Lᵖ`, `2 ≤ p < ∞`. |
+| Lemma 4.3 | `EinsteinFull.Frozen.forced_local_estimates` | Local estimates with force for the evolved endpoints. |
+| Lemma 4.4 | `EinsteinFull.Frozen.forced_weak_flux` | The centered weak flux of the forced solution. |
+| Proposition 5.1 | `EinsteinFull.Frozen.covariance_scaling` | The joint covariance of the commutator and the clock: a white-noise limit with a power rate. |
+| Proposition 6.1 | `EinsteinFull.Frozen.forced_comparison` | Comparison with the homogeneous drift–diffusion under force. |
+| Proposition 6.2 | `EinsteinFull.Frozen.late_force_replacement` | Late force replacement. |
+| Lemma 6.3 | `EinsteinFull.Frozen.finite_time_unforced_commutator` | The finite-time unforced commutator. |
+| Lemma 6.4 | `EinsteinFull.Frozen.late_homogeneous_propagation` | Late homogeneous propagation. |
+| Proposition 6.5 | `EinsteinFull.Frozen.endpoint_comparison` | Endpoint comparison at the late intermediate time. |
+| Proposition 6.6 | `EinsteinFull.Frozen.correlation_profile` | The Gaussian profile `t^{−1−d/2}(u₀ + u₂z²)e^{−γz²}` of the correlations, `z = λ√t`. |
+| Proposition 6.7 | `EinsteinFull.Frozen.kernel_integration` | Integration of the correlation kernel: the ordinary coefficients and the critical term. |
+| Proposition 7.1 | `EinsteinFull.Frozen.sharp_example` | Smooth environments for which `((ℓ_X(λ)/λ − Σ_X e₁)·e₁)/λ → c₀ > 0`. |
+| Lemma A.1 | `EinsteinFull.Frozen.regeneration_factorization` | Regeneration factorization for supports growing on the scale `\|λ\|⁻¹`. |
 
-## Standing assumptions and scope
+<a id="literature-inputs"></a>
 
-1. **Every theorem is about every law.** An environment law is a structure
-   `EinsteinRelation.EnvironmentLaw d Λ₀ r₀`: a probability measure on pairs `(a₀, V)` of
-   continuous fields satisfying (S1)–(S5) of Assumption 1.1, namely symmetric uniform ellipticity
-   with constant `Λ₀`, `|V| ≤ Λ₀`, `Λ₀`-Lipschitz regularity, stationarity, and finite range of
-   dependence `r₀`. Assumption 1.2 is `EinsteinFull.HasSmoothBounds D Q`: almost surely, `a₀` and
-   `V` are smooth with `‖∇ᵏa₀‖_∞ + ‖∇ᵏV‖_∞ ≤ Λ_k` for every `k ≥ 1`. The structural data `𝒟` of
-   the paper are `EinsteinFull.StructuralData d`. The results of Sections 3–6 are stated, as in
-   the paper, under both assumptions.
-2. **Axioms and incomplete proofs.** The library contains no `axiom`, no `sorry`, no `admit`
-   and no `native_decide`. The axiom reports of the numbered results contain only `propext`,
-   `Classical.choice` and `Quot.sound`. Each result of the literature that the proofs use is stated
-   in `EinsteinFull/External/`, was checked against its source in an independent model review, and
-   is proved (see [Literature inputs](#literature-inputs)).
-3. **The formal diffusion.** The diffusion is specified by its martingale problem: a family of
-   quenched path laws `P` is admissible (`IsSignedPhysicalFamily`) when, for every force `λ` and
-   almost every environment, the law started at the origin solves the martingale problem of
-   `𝓛^λ`. The velocity and the diffusivity are defined by their limit properties
-   (`HasQuenchedVelocity`, `HasDiffusivity`). The theorems hold for every admissible family, every
-   velocity and every diffusivity with these properties; the existence of the velocity and of the
-   diffusivity, which the paper cites from the literature, is not asserted by the statements. No
-   stochastic differential equation appears.
-4. **Order of quantifiers.** The constants of Theorems 1.1 and 1.2 are chosen from the structural
-   data before the law; in Theorem 1.1 the coefficients `bⱼ` and `c` are chosen from the law
-   before the diffusion and the force.
-5. **Norms and conventions.** Vectors and matrices are measured in the Euclidean norm and the
-   Euclidean operator norm. Lean's real-valued definitions are total (division by zero,
-   `Real.log 0` and non-integrable integrals have conventional values), so analytic statements
-   carry their positivity, integrability and measurability hypotheses explicitly.
+## Results of other works
 
-## Literature inputs
+The proofs use results of four works: AKM, S. Armstrong, T. Kuusi and J.-C. Mourrat, *Quantitative
+Stochastic Homogenization and Large-Scale Regularity*, Springer, 2019; GMP, N. Gantert, P. Mathieu
+and A. Piatnitski, Comm. Pure Appl. Math. 65 (2012), 187–228; DFGW, A. De Masi, P. A. Ferrari,
+S. Goldstein and W. D. Wick, J. Stat. Phys. 55 (1989), 787–855; and Bass, R. F. Bass, *Diffusions
+and Elliptic Operators*, Springer, 1997. Each result is stated in
+[`EinsteinFull/External/`](EinsteinFull/External/), with its source in the docstring, and proved in
+Lean. The last seven are proved from the formalization of the book of Armstrong, Kuusi and Mourrat
+in [Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
+a pinned dependency; the others are proved here.
 
-Every result of the literature that the proofs of the numbered results use is stated in
-`EinsteinFull/External/`, with the pinpoint references in its docstring, and proved; no numbered
-result depends on a result of the literature stated as an axiom. The sections below describe the
-proofs and their departures from the sources, which are also recorded in
-[`CORRESPONDENCE.md`](CORRESPONDENCE.md).
+| Source | Lean theorem | Content |
+| --- | --- | --- |
+| DFGW, Theorem 2.2 | `EinsteinFull.External.dfgw_invariance` | The invariance principle for the unforced diffusion. |
+| GMP, Section 2.3 and Proposition 5.9 | `EinsteinFull.External.gmp_velocity` | The deterministic velocity, with positive component along the force. |
+| GMP, Lemma 5.8 | `EinsteinFull.External.gantert_regeneration_tail_holds` | The no-return bound and the exponential tail of the first regeneration time. |
+| Bass, Chapter VI, Theorem 4.3 | `EinsteinFull.External.bass_continuous_elliptic_well_posed` | Well-posedness of the martingale problem with a continuous elliptic diffusion matrix and a bounded drift. |
+| AKM, Lemma 3.17, Lemma 6.1 and Proposition 6.2 | `EinsteinFull.External.akm_sublinear_correctors` | Sublinearity of the correctors, existence of the flux corrector and its oscillation bound. |
+| AKM, Proposition 5.14 | `EinsteinFull.External.akm_white_noise_exists` | Existence of scalar white noise. |
+| AKM, Theorem 4.1, (4.2) | `EinsteinFull.External.akm_averaged_corrector` | Spatial averages of the corrector gradient on the scale `r` are `O_1(C r^{−d/2})`. |
+| AKM, Lemma 5.24 | `EinsteinFull.External.akm_coarsened_coefficient_estimates` | Bounds on the coarsened coefficients and the flux defect. |
+| AKM, (5.85) | `EinsteinFull.External.akm_localized_energy` | Localization of the energy `J₁`. |
+| AKM, (4.126) | `EinsteinFull.External.akm_negative_sobolev` | Negative Sobolev bounds on the corrector gradient and the centered flux. |
+| AKM, Lemma 5.29 (i) | `EinsteinFull.External.akm_block_clt` | The centered block averages of the localized energy over a cube of side `R` are `O_s(C R^{−d/2})`. |
+| AKM, Lemma 5.29 (ii) | `EinsteinFull.External.akm_block_boundary` | Over a boundary layer of width `R^β`, they are `O_s(C R^{−d/2−(1−β)/2})`. |
+| AKM, Lemma 5.29 (iii) | `EinsteinFull.External.akm_block_change` | Changing the inner scale from `R^η` to `r` changes them by `O_s(C R^{−d/2−ε})`. |
 
-AKM: S. Armstrong, T. Kuusi and J.-C. Mourrat, *Quantitative Stochastic Homogenization and Large-Scale
-Regularity*, Grundlehren 352, Springer, 2019. GMP: N. Gantert, P. Mathieu and A. Piatnitski, *Einstein
-relation for reversible diffusions in a random environment*, Comm. Pure Appl. Math. 65 (2012), 187–228.
-DFGW: A. De Masi, P. A. Ferrari, S. Goldstein and W. D. Wick, *An invariance principle for reversible Markov
-processes*, J. Stat. Phys. 55 (1989), 787–855. Bass: R. F. Bass, *Diffusions and Elliptic Operators*,
-Springer, 1997. The library declares no axiom. Scalar white-noise existence (AKM, Proposition
-5.14) is proved in `EinsteinFull/WhiteNoise/Existence.lean` and supplied to Proposition 7.1 by
-`EinsteinFull.WhiteNoise.akmWhiteNoiseExistence`.
+Some of these are stated in the form that the proofs use. For example, four results of AKM are
+stated with stochastic exponent `s = 1`, where the book has every `0 < s < 2`. [`CORRESPONDENCE.md`](CORRESPONDENCE.md) records each such difference and each place
+where a Lean proof departs from the source.
 
-Seven results of AKM are proved from the formalization of the book in
-[Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
-a pinned git dependency: the theorems `EinsteinFull.External.akm_averaged_corrector` (Theorem 4.1,
-(4.2)), `akm_block_clt`, `akm_block_boundary` and `akm_block_change` (Lemma 5.29 (i), (ii) and
-(iii)), `akm_coarsened_coefficient_estimates` (Definition 5.23 and Lemma 5.24, (5.63)–(5.64)),
-`akm_localized_energy` ((5.85), with Section 4.4 and Theorem 4.6 (iv)) and `akm_negative_sobolev`
-((4.126) after Theorem 4.24) are proved from the frozen statements `QSH.Frozen.averagedCorrectorGradient`,
-`QSH.Frozen.blockCLT`, `QSH.Frozen.blockBoundary`, `QSH.Frozen.blockChange`,
-`QSH.Frozen.coarsenedCoefficientEstimates`, `QSH.Frozen.localizedEnergy` and
-`QSH.Frozen.negativeSobolevCorrector` of that library, proved there by
-`QSH.averagedCorrectorGradient_holds` and the six theorems after it in `Ch05/Sec04/FrozenProved.lean`.
-The bridges are in `EinsteinFull/Homogenization/AKMFrozenBridge.lean` and
-`EinsteinFull/Homogenization/AKMFrozenBlockBridge.lean`;
-`EinsteinFull/Homogenization/QSHIdentification.lean` identifies the two spaces of coefficient fields
-by a measurable equivalence and transports the laws, the stochastic bounds, the correctors, the
-homogenized matrix, the energy `J₁`, the coarsened coefficients, the minimizing local fields of the
-localization and the blocks. The statements of Lemma 5.29 here are about the localization selected
-from (5.85); the library proves Lemma 5.29 for every localization with the error bound of (5.85).
+## Corrections
 
-Four of these statements are the forms of the book's results that the proofs use, not the printed
-ones (see [`CORRESPONDENCE.md`](CORRESPONDENCE.md)). Theorem 4.1, (4.2), Lemma 5.24 and (4.126) are
-stated with the stochastic exponent `s = 1`, where the book has every `0 < s < 2`. The bounds of
-Lemma 5.24 and the bound on the localization error in (5.85) are stochastic bounds for almost surely
-measurable random variables (AKM, Remark 5.17), because `J₁` agrees with its finite-dimensional
-form (4.12) only almost surely. Of Theorem 4.1 only the bound (4.2) is used. The energy bound (4.4)
-is not used: as printed, with its constant chosen before the law, it fails for a planar law of unit
-range of dependence.
+The Lean statements follow the paper in [`paper/main.tex`](paper/main.tex).
 
-The invariance principle of DFGW, Theorem 2.2 with Remarks 1 and 3, on the space of continuous
-trajectories as stated in `EinsteinFull/External/Draft/DFGWInvarianceV2.lean`, is proved:
-`EinsteinFull.External.dfgw_invariance` is a theorem, proved by
-`EinsteinFull.External.DFGW.dfgw_invariance_holds` in
-`EinsteinFull/External/DFGW/DFGWInvarianceProof.lean`, from the results in `EinsteinFull/External/DFGW/`.
-The proof follows the source's Kipnis–Varadhan martingale approximation and martingale central limit
-theorem, and departs from the source in the proof of tightness. Instead of the source's argument in
-the Skorokhod space, tightness is proved in the space of continuous paths by a block criterion:
-Doob's inequality and uniform integrability of the normalized martingale increments control the
-martingale, and the maximal inequality of the source's Lemma 2.6 is used only for the resolvent
-boundary term of the martingale approximation. Since the paths and the Brownian limit are
-continuous, convergence against bounded continuous functionals of continuous paths gives the
-convergence against the Skorokhod tests of the statement.
+The formalization found an error in a cited work. The energy bound (4.4) of AKM, Theorem 4.1, fails as
+printed, with its constant chosen before the law, for a planar law of unit range of dependence. The
+paper cites (4.4) for moment bounds in the proof of Proposition 5.1. Those bounds are true, and the
+Lean proof obtains them from the bound (4.2) instead. [`CORRESPONDENCE.md`](CORRESPONDENCE.md) gives
+the counterexample.
 
-Lemma 5.8 of GMP, the no-return bound (5.20) and the exponential tail (5.22) of the first
-regeneration time of the split coupling of Section 7, is proved:
-`EinsteinFull.External.gantert_regeneration_tail_holds` in
-`EinsteinFull/Regeneration/GantertRegenerationTailProof.lean`, used in the proofs of the numbered
-results. The proof follows
-the source: the positive slab-exit estimate of GMP Lemma 4.3 for the reduced zero-potential
-diffusion (`EinsteinFull.Regeneration.gmp_positive_slab_exit`), and from it the no-return bound and
-the exponential moment (5.26) of the first regeneration endpoint. It departs from the source in two
-places. The source's proof of Lemma 4.3 uses that the slab-exit probability solves the
-boundary-value problem (4.3)–(4.4); here this is proved: Dynkin's formula at the exit time for a
-smooth compactly supported payoff and the limit of the zero-boundary resolvents as the rate vanishes
-show that the exit payoff is, after translation and rescaling by the force, a Sobolev solution of
-the weighted divergence-form equation in the slab, and the strong Feller property and a barrier
-argument show that it is continuous inside the slab and at its boundary. The source obtains (5.26)
-from the argument of Shen, Theorem 4.9 (L. Shen, *On ballistic diffusions in random environment*,
-Ann. Inst. H. Poincaré Probab. Statist. 39 (2003), 839–876); here that argument is carried out with
-constants uniform in the environment law and the force, using a uniform exponential moment of the
-maximal displacement over one regeneration interval of length `λ⁻²`.
+## Scope
 
-The law of large numbers of GMP, Section 2.3 and Proposition 5.9, a deterministic quenched velocity
-of the physical diffusion with positive component along the force, is proved:
-`EinsteinFull.External.gmp_velocity` is a theorem, proved by
-`EinsteinFull.External.gmp_velocity_holds` in `EinsteinFull/Regeneration/GMPVelocityProof.lean`.
-The proof follows the source, which regenerates the physical process itself (GMP, Theorem 5.6, after
-Shen, Theorem 2.5). The physical diffusion carries the split coupling of Proposition 5.4; the
-regeneration tails of Lemma 5.8 hold for it, by the proof for the reduced diffusion carried over in
-`EinsteinFull/PhysicalRegeneration/`; under the law conditioned on no return the regeneration
-records have one law, the duration and displacement of the first cycle are independent of the next
-record, and the first regeneration time and the maximal displacement over the first cycle are
-integrable. The later cycle durations and displacements are then pairwise independent and
-identically distributed, and the strong law of large numbers gives the velocity, whose component
-along the force is positive. Where the source invokes the ergodic theorem, the proof uses this
-strong law, and the remainder of an incomplete cycle is controlled by Borel–Cantelli from the
-identical laws of the cycle maxima. The physical diffusion is constructed from every starting point
-from the well-posedness of its martingale problem, `bass_continuous_elliptic_well_posed`, which the
-four numbered results that used `gmp_velocity` already use.
+- **The diffusion.** The diffusion is specified by its martingale problem, and no stochastic
+  differential equation appears. The statements do not assert that the velocity and the diffusivity
+  exist; they hold for every velocity and diffusivity with the defining limit properties.
+- **Sections 3 to 6.** Their results are stated, as in the paper, under both assumptions.
+- **Norms.** Vectors and matrices are measured in the Euclidean norm and the Euclidean operator norm.
+- **Total functions.** Lean's real-valued definitions are total: division by zero, `Real.log 0` and
+  non-integrable integrals have conventional values. So the analytic statements carry their
+  positivity, integrability and measurability hypotheses explicitly.
 
-The well-posedness of the martingale problem with a continuous symmetric uniformly elliptic
-diffusion matrix and a bounded measurable drift, Bass, Chapter VI, Theorem 4.3, is proved:
-`EinsteinFull.External.bass_continuous_elliptic_well_posed` is a theorem, proved from
-`EinsteinFull.StroockVaradhan.existsUnique_solvesMartingaleProblem_elliptic` in
-`EinsteinFull/StroockVaradhan/EllipticWellPosed.lean` through the completion of the path space and
-the measurable path equivalence of `EinsteinFull/Calculus/C8BassFiltrationCompletion.lean`. The
-proof follows D. W. Stroock and S. R. S. Varadhan, *Multidimensional Diffusion Processes*,
-Chapters 6 and 7, without stochastic integrals. Solutions are determined by their one-dimensional
-marginals (Theorem 6.2.3). For a diffusion matrix uniformly close to the identity, uniqueness is the
-perturbation argument of Section 7.1, with the Calderón–Zygmund estimate for the resolvent of the
-Laplacian taken from `EllipticRegularityLean`; a linear change of variables carries it to matrices
-close to a constant positive definite matrix. It is localized as in Theorem 6.6.1: the path is cut
-at successive exit times from a countable cover of small balls, using the concatenation of
-Theorem 6.1.2 and the restart at stopping times of Theorem 6.1.3, and the cutting times tend to
-infinity along every path. Existence is a weak limit of Euler schemes, tight by Kolmogorov's
-criterion. The proof departs from the source for the measurable drift: the source passes from the
-continuous case to a measurable drift by the Cameron–Martin–Girsanov formula (Section 6.4); here
-the drift is approximated by uniformly continuous drifts, and the limit is controlled by Krylov's
-estimate, proved near the identity from the same resolvent bounds and localized to every ball by
-splitting the discounted occupation at the hitting time of a half ball and the exit time of the
-ball. The departure is recorded in [`CORRESPONDENCE.md`](CORRESPONDENCE.md).
+## Checking the proofs
 
-The sublinearity of the correctors, AKM Lemma 3.17 (the oscillation part of (3.85), and (3.86)) for
-source correctors, with the existence of the flux corrector (Lemma 6.1) and the oscillation bound
-(6.13) of Proposition 6.2, as stated in `EinsteinFull/External/Draft/AKMSublinearCorrectorsV2.lean`,
-is proved: `EinsteinFull.External.akm_sublinear_correctors` is a theorem, proved by
-`EinsteinFull.External.akmSublinearCorrectorsStmtV2_holds` in
-`EinsteinFull/Homogenization/SourceCorrectorSublinear.lean`, from the results in
-`EinsteinFull/Homogenization/`. The proof departs from the source in its quantitative input. In
-place of the theory of AKM, Chapters 2 and 3, it uses Theorem C of S. Armstrong, T. Kuusi and A.
-Loher, *Homogenization at a polynomial scale in high contrast* (arXiv:2609.27647), proved as
-`HCPoly.uniform_homogenization` in HighContrastHomogenization. The dilation `x ↦ 2x` turns the range
-of dependence of the source law into the unit range of that theorem; by its Liouville
-classification, the dilated source corrector is the corrector of the dilated coefficient up to a
-constant, and the oscillation and energy bounds of the corrector at the scales above a fixed
-multiple of the homogenization scale, and the pairing bounds of the flux `a(e + ∇φ) − āe` at the
-scales above twice that scale, are transferred by the dilation.
-The homogenized matrix is bounded by identifying `āu · w` with mean fluxes on large cubes. The flux
-corrector of Lemma 6.1 is the explicit `L²_loc` limit of the truncations of the heat formula (6.7),
-selected along the indices at which they are `2⁻ᵏ`-Cauchy, so that it depends measurably on the
-coefficient field; the truncations converge in `L²` on every ball, at small times by the identity
-`Σᵢⱼ ‖∂ᵢ∂ⱼu‖₂² = ‖Δu‖₂²`, without the Fourier transform, at large times by the decay of the heat
-Hessians of the flux, and for the potential by the Poincaré inequality. The bound (6.13) follows
-from the energy and pairing bounds of the flux, the latter with decay exponent `κ` at the scales
-above `R₀`, by splitting the heat formula at the times `λr²` and `r²`, with `λ = (r/R₀)^(−2ϑ)` and
-`ϑ = κ/(3 + d/2)`; it holds for every flux corrector, since the potential of each one differs from
-the selected potential by a constant in each entry. The random radius is `(B X₀)^(2d/(d+s))`, where
-`X₀` is the homogenization scale of Theorem C and `B` is a constant, and the exponent `β` of the
-statement is formed from the exponents of Theorem C, not from those of AKM, Chapters 2 and 3.
-
-## Guarantees
-
-- **No `sorry`.** The library has none. The three comparator challenges under
-  [`EinsteinFullAudit/`](EinsteinFullAudit/) each contain one intentional statement-level `sorry`,
-  which the corresponding solution proves.
-- **Axioms.** The axiom report of each of the twenty-one numbered results lists `propext`,
-  `Classical.choice` and `Quot.sound`, and nothing else.
-  [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints the reports and
-  `scripts/check_axioms.py` fails on any other axiom, on `sorryAx`, or on a missing report.
-- **Builds.** `lake build` of this tree compiled 17,409 jobs with no errors.
-- **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 are restated in
-  [`EinsteinFullAudit/`](EinsteinFullAudit/) using mathlib alone, one challenge per result. A shared
-  vocabulary restates, under their library names, every definition that the statements use. Each
-  solution proves its restatement from the library, and
-  [leanprover/comparator](https://github.com/leanprover/comparator) checks that the statement is
-  proved with only the permitted axioms (the three standard ones), that every definition agrees with
-  the library's, and replays the proof through independent implementations of the Lean kernel. See
+- **No `sorry`.** The library has none, and it declares no `axiom`. Each of the three comparator
+  challenges under [`EinsteinFullAudit/`](EinsteinFullAudit/) contains one intentional `sorry`, which
+  the matching solution proves.
+- **Standard axioms only.** [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints
+  the axioms of the twenty-one numbered results. [`scripts/check_axioms.py`](scripts/check_axioms.py)
+  fails on any axiom other than `propext`, `Classical.choice` and `Quot.sound`, on `sorryAx`, and on a
+  missing report.
+- **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 each have a
+  comparator pair in [`EinsteinFullAudit/`](EinsteinFullAudit/). The challenge restates the result
+  using mathlib alone, with a shared vocabulary that restates every definition the statement uses
+  under its library name. The solution proves it from the library.
+  [leanprover/comparator](https://github.com/leanprover/comparator) checks that the statements and
+  every definition agree, that only the standard axioms are used, and replays the proof through
+  independent implementations of the Lean kernel. See
   [`EinsteinFullAudit/README.md`](EinsteinFullAudit/README.md).
-- **Pinned toolchain and dependencies.** Lean and mathlib `v4.35.0-rc2`; the libraries above at the
-  exact revisions recorded in [`lake-manifest.json`](lake-manifest.json).
-- **The paper is part of the repository**, in [`paper/`](paper/).
+- **Continuous integration.** The **CI** workflow builds the library and checks the axiom reports.
+  The **Comparator audit** workflow runs the three pairs after each successful CI run on `main`. The
+  first version has its own two workflows.
 
-## Size
-
-The library contains 3,279 Lean files with 794,065 physical lines, on top of mathlib and the
-libraries above. The comparator sources are counted separately.
+The library has 3,279 Lean files with 794,065 lines (`EinsteinFull/`, `EinsteinFull.lean` and
+`vendor/`), built on mathlib and the libraries below.
 
 ## Building
 
@@ -310,8 +216,16 @@ lake build
 ```
 
 The source dependencies have no prebuilt cache, so the first build compiles them as well as the
-library. Fetching Quantitative-Stochastic-Homogenization needs read access to that private
-repository.
+library. They are public repositories, pinned in [`lake-manifest.json`](lake-manifest.json):
+
+- [MarkovProcess](https://github.com/scottnarmstrong/MarkovProcess) at `666cda029098a1106914fc9fa7abd1727573284a`;
+- [CoarseGraining](https://github.com/scottnarmstrong/CoarseGraining) at `310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be`;
+- [HighContrastHomogenization](https://github.com/scottnarmstrong/HighContrastHomogenization) at `7a13dbcd8d6609264a713373f5c69ceeac870472`;
+- [EllipticRegularityLean](https://github.com/scottnarmstrong/EllipticRegularityLean) at `1e29da02bcc6e3c2359a5b8e0559e76d02ec4002`;
+- [SuperdiffusionCLT](https://github.com/scottnarmstrong/SuperdiffusionCLT) at `86a3370af08834e804bbb307b6f10e9157036dbe`;
+- [subdiffusive-process](https://github.com/nitromannitol/subdiffusive-process) at `4c6b8fa60357a07fd5713e5104a6cc70f8e432dc`;
+- [Lattice-Probability](https://github.com/nitromannitol/Lattice-Probability) at `721505023bc12a20241c73449ec33339fcf4555f`;
+- [Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization) at `8ffd2793799b2ce352ff91cbe1eaaa1343197822`.
 
 To reproduce the axiom reports:
 
@@ -334,38 +248,24 @@ three pairs locally with the tools bundled with the pinned Lean toolchain:
 This needs `bubblewrap` and, on Linux, a memory-mapping limit of at least 131072
 (`sudo sysctl -w vm.max_map_count=262144`). Logs are kept under `.lake/comparator-logs/`.
 
-There are two continuous-integration workflows: **CI** builds the library and checks the axiom
-reports; **Comparator audit** checks the three challenge/solution pairs.
-
 ## Repository layout
 
 ```text
-EinsteinFull.lean               the root module
+EinsteinFull.lean          the root module
 EinsteinFull/
-  MainTheorems.lean             imports the twenty-one numbered results
-  Frozen/                       the statements of the numbered results and the definitions they use
-  Proofs/                       the proof of each numbered result, composed from the steps below
-  Closures/                     the composition of the proof steps, in dependency order
-  Blueprint/                    one Lean proposition per step of the proofs in the paper, and its proof
-  Calculus/, Work/              supporting theory: semigroups, heat kernels, correctors, couplings
-  Regeneration/                 the regeneration construction, its renewal structure and the
-                                proofs of GMP Lemma 5.8 and Proposition 5.9
-  PhysicalRegeneration/         the regeneration construction for the physical diffusion
-  External/                     the statements of the literature inputs and their proofs, and in
-                                DFGW/ the proof of the DFGW invariance principle
-  StroockVaradhan/              the proof of Bass, Chapter VI, Theorem 4.3, after Stroock and
-                                Varadhan
-  Homogenization/               the proof of AKM Lemma 3.17, Lemma 6.1 and Proposition 6.2,
-                                further lemmas on the laws of AKM that this proof does not use,
-                                and the bridge to the formalization of the book of AKM
-vendor/EinsteinRelation/        the blueprint library: environments, diffusions, generators
-EinsteinFullAudit/              the axiom report and the mathlib-only comparator pairs, with their
-                                vocabulary
-paper/                          the paper: source, bibliography, figure, PDF
-CORRESPONDENCE.md               where a literature input departs from its printed source
-scripts/                        axiom check and comparator runner
-.github/workflows/              build and comparator workflows of both versions
-first-version/                  the first version: a separate Lake project (Lean v4.26.0)
+  MainTheorems.lean        imports the twenty-one numbered results
+  Frozen/                  the statements of the numbered results and the definitions they use
+  Proofs/                  the proofs of the numbered results
+  External/                the results of other works that the proofs use, and their proofs
+  Blueprint/, Closures/    the steps of the proofs in the paper and their composition
+  Calculus/, Work/, Regeneration/, PhysicalRegeneration/, StroockVaradhan/, Homogenization/,
+  WhiteNoise/              supporting theory
+vendor/EinsteinRelation/   the shared library: environments, diffusions, generators
+EinsteinFullAudit/         the axiom report and the comparator pairs, with their vocabulary
+paper/                     the paper: source, bibliography, figure, PDF
+CORRESPONDENCE.md          where a result of another work is stated or proved differently from its source
+scripts/                   the axiom check and the comparator runner
+first-version/             the first version: a separate Lake project (Lean v4.26.0)
 ```
 
 ## How this was built
