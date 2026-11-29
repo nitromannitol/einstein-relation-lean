@@ -1,5 +1,5 @@
 import EinsteinFull.External.DFGW.ScaleTransfer
-import LatticeProb.Prob.PathModulusContinuity
+import LatticeProb.Prob.MarkovAndConditionalLaws.PathModulusContinuity
 
 /-! # Tightness of the diffusively rescaled path laws
 

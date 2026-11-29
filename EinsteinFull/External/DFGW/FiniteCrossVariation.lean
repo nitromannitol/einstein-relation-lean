@@ -1,5 +1,5 @@
 import EinsteinFull.External.DFGW.MartingaleFloorCrossVariation
-import LatticeProb.Bonanno.ReflectedGMS.Limit.MultiTimeCharFunFromIncrements
+import LatticeProb.Walk.ReflectedGMS.Limit.MultiTimeCharFunFromIncrements
 
 /-! # Finite sums of martingale cross-variations
 

@@ -207,7 +207,7 @@ library. They are public repositories, pinned in [`lake-manifest.json`](lake-man
 - [EllipticRegularityLean](https://github.com/scottnarmstrong/EllipticRegularityLean) at `1e29da02bcc6e3c2359a5b8e0559e76d02ec4002`;
 - [SuperdiffusionCLT](https://github.com/scottnarmstrong/SuperdiffusionCLT) at `86a3370af08834e804bbb307b6f10e9157036dbe`;
 - [subdiffusive-process](https://github.com/nitromannitol/subdiffusive-process) at `4c6b8fa60357a07fd5713e5104a6cc70f8e432dc`;
-- [Lattice-Probability](https://github.com/nitromannitol/Lattice-Probability) at `721505023bc12a20241c73449ec33339fcf4555f`;
+- [Lattice-Probability](https://github.com/nitromannitol/Lattice-Probability) at `4813e841be22ce80bb1ad2d24ba606a63eb98b8a`;
 - [Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization) at `8ffd2793799b2ce352ff91cbe1eaaa1343197822`.
 
 To reproduce the axiom reports:

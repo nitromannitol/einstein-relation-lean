@@ -12,7 +12,7 @@ require «MarkovProcess» from git
 
 -- Reusable probability results, including martingale limit theorems.
 require «lattice-probability» from git
-  "https://github.com/nitromannitol/Lattice-Probability.git" @ "721505023bc12a20241c73449ec33339fcf4555f"
+  "https://github.com/nitromannitol/Lattice-Probability.git" @ "4813e841be22ce80bb1ad2d24ba606a63eb98b8a"
 
 -- The coarse-graining library of Armstrong and Kuusi (library name `Homogenization`).
 require «CoarseGraining» from git
