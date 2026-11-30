@@ -1,12 +1,13 @@
 import EinsteinFull
 
-/-! The axiom report of every numbered result; `scripts/check_axioms.py` checks it. -/
+/-! The axiom report of every numbered result and the strengthened renewal theorem; `scripts/check_axioms.py` checks it. -/
 
 #print axioms EinsteinFull.Frozen.uniform_small_force_expansion
 #print axioms EinsteinFull.Frozen.mobility_rate
 #print axioms EinsteinFull.Frozen.response
 #print axioms EinsteinFull.Frozen.environmental_factorization
 #print axioms EinsteinFull.Frozen.uniform_lattice_renewal
+#print axioms EinsteinFull.Proofs.uniform_lattice_renewal_with_summability
 #print axioms EinsteinFull.Frozen.local_mixing
 #print axioms EinsteinFull.Frozen.correlation_tail
 #print axioms EinsteinFull.Frozen.gauge

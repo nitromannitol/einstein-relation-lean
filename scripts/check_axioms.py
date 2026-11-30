@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require one axiom report for each of the twenty-one numbered results, listing the three standard axioms and
+"""Require one axiom report for each of the twenty-one numbered results and the strengthened renewal theorem, listing the three standard axioms and
 otherwise only the literature inputs of the README. Usage: check_axioms.py <log of EinsteinFullAudit/Axioms.lean>"""
 import pathlib
 import re
@@ -8,7 +8,8 @@ import sys
 expected = {
     'EinsteinFull.Frozen.uniform_small_force_expansion', 'EinsteinFull.Frozen.mobility_rate',
     'EinsteinFull.Frozen.response', 'EinsteinFull.Frozen.environmental_factorization',
-    'EinsteinFull.Frozen.uniform_lattice_renewal', 'EinsteinFull.Frozen.local_mixing',
+    'EinsteinFull.Frozen.uniform_lattice_renewal', 'EinsteinFull.Proofs.uniform_lattice_renewal_with_summability',
+    'EinsteinFull.Frozen.local_mixing',
     'EinsteinFull.Frozen.correlation_tail', 'EinsteinFull.Frozen.gauge', 'EinsteinFull.Frozen.forced_scalar_decay',
     'EinsteinFull.Frozen.forced_local_estimates', 'EinsteinFull.Frozen.forced_weak_flux',
     'EinsteinFull.Frozen.covariance_scaling', 'EinsteinFull.Frozen.forced_comparison',
@@ -31,10 +32,11 @@ for theorem, axioms in reports:
     if theorem not in expected or theorem in seen:
         raise SystemExit('Unexpected or duplicate axiom report: ' + theorem)
     actual = {a.strip() for a in axioms.split(',')}
-    if not standard <= actual or not actual <= standard | literature:
-        raise SystemExit('Unexpected axioms for ' + theorem + ': ' + ', '.join(sorted(actual - standard - literature)))
+    permitted = standard if theorem == 'EinsteinFull.Proofs.uniform_lattice_renewal_with_summability' else standard | literature
+    if not standard <= actual or not actual <= permitted:
+        raise SystemExit('Unexpected axioms for ' + theorem + ': ' + ', '.join(sorted(actual - permitted)))
     seen.add(theorem); used |= actual - standard
 if seen != expected:
     raise SystemExit('Missing axiom reports: ' + ', '.join(sorted(expected - seen)))
-print(f'All {len(expected)} numbered results use exactly propext, Classical.choice, Quot.sound and literature '
+print(f'All {len(expected)} audited results use exactly propext, Classical.choice, Quot.sound and literature '
       f'inputs ({len(used)} of the {len(literature)} listed).')

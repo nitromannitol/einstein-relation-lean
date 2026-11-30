@@ -96,7 +96,7 @@ How to read the statements:
 | Theorem 1.2 | `EinsteinFull.Frozen.mobility_rate` | The quantitative Einstein relation `\|ℓ_X(λ)/λ − Σ_X e₁\| ≤ Cλ`. |
 | Proposition 2.1 | `EinsteinFull.Frozen.response` | Exact response: the resolvent averages `ν_{λ,s}` and the velocity through time correlations of local fields. |
 | Lemma 3.1 | `EinsteinFull.Frozen.environmental_factorization` | Environmental factorization at the first regeneration time. |
-| Lemma 3.2 | `EinsteinFull.Frozen.uniform_lattice_renewal` | The uniform lattice renewal estimate and exponential moments of the regeneration times. |
+| Lemma 3.2 | `EinsteinFull.Proofs.uniform_lattice_renewal_with_summability` | The uniform lattice renewal estimate, exponential moments of the regeneration times, and convergence of the defining series with mean at least two. |
 | Proposition 3.3 | `EinsteinFull.Frozen.local_mixing` | Covariance mixing: `\|𝔼[F P_t^λ G]\| ≤ C e^{CA − cλ²t} ‖F‖_p ‖G‖_p` for fields measurable in `B_{A/\|λ\|}`. |
 | Proposition 3.4 | `EinsteinFull.Frozen.correlation_tail` | Exponential tail of the time correlations of the commutator and the clock. |
 | Proposition 4.1 | `EinsteinFull.Frozen.gauge` | The unitary gauge `U_λ f = e^{λx₁} f` and the conjugated forced generator. |
@@ -170,7 +170,7 @@ instead.
   challenges under [`EinsteinFullAudit/`](EinsteinFullAudit/) contains one intentional `sorry`, which
   the matching solution proves.
 - **Standard axioms only.** [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints
-  the axioms of the twenty-one numbered results. [`scripts/check_axioms.py`](scripts/check_axioms.py)
+  the axioms of the twenty-one numbered results and the strengthened renewal theorem. [`scripts/check_axioms.py`](scripts/check_axioms.py)
   fails on any axiom other than `propext`, `Classical.choice` and `Quot.sound`, on `sorryAx`, and on a
   missing report.
 - **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 each have a
