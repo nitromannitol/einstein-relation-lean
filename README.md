@@ -114,28 +114,9 @@ How to read the statements:
 | Proposition 7.1 | `EinsteinFull.Frozen.sharp_example` | Smooth environments for which `((ℓ_X(λ)/λ − Σ_X e₁)·e₁)/λ → c₀ > 0`. |
 | Lemma A.1 | `EinsteinFull.Frozen.regeneration_factorization` | Regeneration factorization for supports growing on the scale `\|λ\|⁻¹`. |
 
-<a id="literature-inputs"></a>
-
-The proofs also use results of four other works. Each is stated in
-[`EinsteinFull/External/`](EinsteinFull/External/), with its source, and proved in Lean:
-
-- the invariance principle of De Masi, Ferrari, Goldstein and Wick (J. Stat. Phys. 55, 1989),
-  Theorem 2.2;
-- the velocity and the regeneration tail of Gantert, Mathieu and Piatnitski (Comm. Pure Appl.
-  Math. 65, 2012), Section 2.3, Lemma 5.8 and Proposition 5.9;
-- the well-posedness of the martingale problem, Bass, *Diffusions and Elliptic Operators*
-  (Springer, 1997), Chapter VI, Theorem 4.3;
-- bounds on the correctors, white noise and coarse-grained energies from Armstrong, Kuusi and
-  Mourrat, *Quantitative Stochastic Homogenization and Large-Scale Regularity* (Springer, 2019):
-  Theorem 4.1, Lemmas 3.17, 5.24, 5.29 and 6.1, Propositions 5.14 and 6.2, and (4.126) and (5.85).
-
-The results from Theorem 4.1, Lemmas 5.24 and 5.29, (4.126) and (5.85) of that book are proved from
-its formalization in
-[Quantitative-Stochastic-Homogenization](https://github.com/nitromannitol/Quantitative-Stochastic-Homogenization),
-a pinned dependency; the others are proved here. Some are stated in the form that the proofs use,
-for example with stochastic exponent `s = 1` where the book has every `0 < s < 2`.
-[`CORRESPONDENCE.md`](CORRESPONDENCE.md) records each such difference and each place where a Lean
-proof departs from its source.
+The proofs also use results of De Masi, Ferrari, Goldstein and Wick, of Gantert, Mathieu and Piatnitski,
+of Bass, and of Armstrong, Kuusi and Mourrat. All are proved in [`EinsteinFull/External/`](EinsteinFull/External/),
+and [`CORRESPONDENCE.md`](CORRESPONDENCE.md) records where a proof differs from its source.
 
 ## Corrections
 

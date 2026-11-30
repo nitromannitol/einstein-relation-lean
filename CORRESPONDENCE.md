@@ -2,7 +2,7 @@
 
 This file records where a literature input of the library departs from the printed statement of
 its source, and where a proved input is proved by a route other than the source's. The inputs are
-described in the [README](README.md#literature-inputs) and stated in `EinsteinFull/External/`.
+stated in `EinsteinFull/External/`.
 
 ## The formalization of the book of Armstrong, Kuusi and Mourrat
 
