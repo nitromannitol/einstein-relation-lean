@@ -284,11 +284,12 @@ review:
   notes: >-
     Every proof is checked by the Lean kernel. Each statement was frozen before its proof was
     attempted, and was accepted once it elaborated and a model that had not written it compared it
-    with the manuscript, trying to find a mismatch. Each literature input was checked against the
-    cited theorem or equation in the source by a model that had not written it; the inputs remain
-    assumptions. The authors fixed the scope and the policy for literature inputs; they did not review
-    every Lean statement themselves. The statements of Theorems 1.1 and 1.2 and Proposition 7.1, and
-    of the literature inputs they use, are also checked against self-contained challenge files by the
+    with the manuscript, trying to find a mismatch. Each result of the literature that the proofs use
+    was checked against the cited theorem or equation in the source by a model that had not written
+    it. All of these results are proved, in this repository or in a pinned dependency, so no result
+    rests on an assumed literature input. The authors fixed the scope and the policy for literature
+    inputs; they did not review every Lean statement themselves. The statements of Theorems 1.1 and
+    1.2 and Proposition 7.1 are also checked against self-contained challenge files by the
     comparator. This is an agent review, not external peer review.
 
 acknowledgements: >-
