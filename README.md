@@ -9,13 +9,9 @@ A Lean 4 formalization of the paper
 > [*Quantitative Einstein relation for reversible diffusions in a random environment*](https://arxiv.org/abs/2605.26082),
 > arXiv:2605.26082.
 
-A particle that diffuses in a stationary random medium and is pushed by a small constant force `λ`
-drifts at a velocity `ℓ_X(λ)`. The paper expands `ℓ_X(λ)` in powers of `λ` up to order `d + 1`, the
-first order at which a logarithm or an absolute power can appear. To first order this gives the
-quantitative Einstein relation: the mobility `ℓ_X(λ)/λ` is within `Cλ` of `Σ_X e₁`, where `Σ_X` is
-the diffusivity of the unforced particle. All twenty-one numbered results are proved in Lean for
-every medium satisfying the paper's two assumptions, with no `sorry`, only the standard axioms and
-no other hypothesis.
+A reversible diffusion in a stationary random medium acquires a velocity under a small constant force $\lambda$.
+The Einstein relation identifies the linear term in the velocity with the diffusivity of the unforced particle. The paper gives the expansion through order $d+1$.
+Lean proves all twenty-one numbered results. The paper assumes a uniformly elliptic coefficient field and bounded potential with a finite range of dependence, and uniform bounds on their derivatives.
 
 ## The paper
 
