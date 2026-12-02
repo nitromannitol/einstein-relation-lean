@@ -1,2 +1,4 @@
 import EinsteinFull.MainTheorems
 import EinsteinFull.Proofs.UniformLatticeRenewalSummability
+import EinsteinFull.Proofs.CanonicalLocalMixing
+import EinsteinFull.Proofs.PhysicalEinsteinFamily

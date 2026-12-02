@@ -69,6 +69,11 @@ hypotheses are the setting of the paper.
 | Theorem 1.2 | `EinsteinFull.Frozen.mobility_rate` | [`MobilityRate.lean`](EinsteinFull/Frozen/MobilityRate.lean) |
 | Proposition 7.1 | `EinsteinFull.Frozen.sharp_example` | [`SharpExample.lean`](EinsteinFull/Frozen/SharpExample.lean) |
 
+The companion [`exists_physical_einstein_family`](EinsteinFull/Proofs/PhysicalEinsteinFamily.lean)
+constructs one signed physical diffusion family for each smooth environment law. Its unforced
+diffusivity and quenched velocities give the expansion and mobility bounds on the same family,
+including the mobility estimate at negative force.
+
 How to read the statements:
 
 - A law satisfying Assumption 1.1 is a structure `EinsteinRelation.EnvironmentLaw d Λ₀ r₀`.
@@ -109,6 +114,17 @@ How to read the statements:
 | Proposition 6.7 | `EinsteinFull.Frozen.kernel_integration` | Integration of the correlation kernel: the ordinary coefficients and the critical term. |
 | Proposition 7.1 | `EinsteinFull.Frozen.sharp_example` | Smooth environments for which `((ℓ_X(λ)/λ − Σ_X e₁)·e₁)/λ → c₀ > 0`. |
 | Lemma A.1 | `EinsteinFull.Frozen.regeneration_factorization` | Regeneration factorization for supports growing on the scale `\|λ\|⁻¹`. |
+
+The reduced regeneration results use Assumption 1.1. The companion for Lemma A.1 is
+`EinsteinFull.Proofs.exists_reduced_regeneration_factorization_of_environmentLaw`. It supplies the
+split coupling, positive no-return probability, and both factorization identities on the same laws.
+For Lemma 3.1, `EinsteinFull.Proofs.environmental_factorization_of_environmentLaw` gives the
+first-slice identity and a local version of the restricted past kernel for each terminal point.
+For Lemma 3.2, `EinsteinFull.Proofs.uniform_lattice_renewal_of_environmentLaw` supplies the coupling,
+the exponential bounds, and convergence of both defining series, with mean at least two.
+For Proposition 3.3, `EinsteinFull.Proofs.forced_evolution_local_mixing_of_environmentLaw`
+gives growing-support covariance mixing for the canonical reduced evolution under Assumption 1.1.
+The constant in the decay rate is uniform in the support radius.
 
 The proofs also use results of De Masi, Ferrari, Goldstein and Wick, of Gantert, Mathieu and Piatnitski,
 of Bass, and of Armstrong, Kuusi and Mourrat. All are proved in [`EinsteinFull/External/`](EinsteinFull/External/),

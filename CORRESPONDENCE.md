@@ -180,3 +180,21 @@ splitting the discounted occupation integral at the hitting time of the half bal
 of the ball, where the expectation of `exp(-λτ)` is bounded away from `1`. The estimate holds
 uniformly over all solutions, which gives uniqueness for the measurable drift and existence as a
 limit point. The theorem proved is the one printed.
+
+## Environmental factorization under Assumption 1.1
+
+In [Lemma 3.1](paper/main.tex#L329) the restricted prebridge kernel is stated to be measurable in
+the half-space ending at `y₁ − 4R`. For each fixed terminal point and bounded history test, the Lean
+theorem supplies a half-space-measurable version of the restricted integral, equal to the integral
+under the supplied coupling almost everywhere under the environment law. The exceptional set
+may depend on the terminal point and test. This suffices for the annealed and conditioned
+factorization identities.
+
+## The physical family for Theorems 1.1 and 1.2
+
+The physical companion uses one signed family with the prescribed origin martingale problems.
+For each force the martingale problem and velocity are stated with respect to the environment law.
+The unforced diffusivity is the reduced homogenized covariance divided by the mean of the
+inverse-clock density. The formula includes integrability and strict positivity of this mean.
+The signed expansion implies the mobility estimate for both signs by division by the force and
+the bounds on the higher-order and critical terms.
