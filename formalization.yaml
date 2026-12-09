@@ -37,7 +37,7 @@ sources:
     relationship: "formalizes"
     location: "paper/"
     note: "arXiv:2605.26082. Its source, bibliography, figure and compiled PDF are included under paper/."
-    license: "authors' copyright; publication licence not yet chosen"
+    license: "Apache-2.0"
     author_endorsement: "participated"
   - title: "Quantitative Stochastic Homogenization and Large-Scale Regularity"
     authors: ["Scott Armstrong", "Tuomo Kuusi", "Jean-Christophe Mourrat"]

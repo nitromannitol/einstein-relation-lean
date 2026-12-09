@@ -385,6 +385,5 @@ formalization, use [`CITATION.cff`](CITATION.cff).
 
 ## License
 
-The Lean development is licensed under the Apache License 2.0; see [`LICENSE`](../LICENSE).
-The paper in [`paper/`](paper/) is included with its authors' permission; its publication
-licence is not set by this software licence.
+The Lean library, software, documentation and included paper are distributed under the
+[Apache License 2.0](../LICENSE). Cited third-party works and dependencies retain their own licenses.
