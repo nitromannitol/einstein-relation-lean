@@ -22,7 +22,7 @@ open EinsteinRelation
 
 /-- The exponential weight of the time divided by the grid step is the weight of the time multiplied
 by the square of the force. -/
-theorem expTime_div_regenDelta {d : ℕ} (hd : 2 ≤ d) {lam : ℝ} (hlam : 0 < lam) (l a : ℝ)
+theorem expTime_regenerationTime_div_regenDelta {d : ℕ} (hd : 2 ≤ d) {lam : ℝ} (hlam : 0 < lam) (l a : ℝ)
     (z : Regeneration.CoupledSample d) :
     expTime a (regenerationTime hd lam l 1 z /
         (Regeneration.Renewal.regenDelta lam : ℝ≥0∞)) =
@@ -80,7 +80,7 @@ theorem exists_regeneration_moment_threshold (d : ℕ) (hd : 2 ≤ d) (D : Struc
     · refine le_trans (ENNReal.ofReal_le_ofReal ?_) hno
       rw [one_div]
       exact inv_anti₀ two_pos (le_max_right _ _)
-    · simp only [expTime_div_regenDelta hd h₀]
+    · simp only [expTime_regenerationTime_div_regenDelta hd h₀]
       rw [regenerationConditionedLaw_eq_cond] at hsum
       exact hsum.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))
 
