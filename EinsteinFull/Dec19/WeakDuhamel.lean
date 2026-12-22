@@ -1,4 +1,5 @@
 import EinsteinFull.Dec19.FieldComparisonFlux
+import EinsteinFull.Dec19.WeakDuhamelIntegrable
 import EinsteinFull.Calculus.C3SmoothedDuhamelClosureSupport
 import EinsteinFull.Calculus.GaussianModelTestScalingSupport
 import EinsteinFull.Closures.RootClosuresS3
@@ -189,5 +190,40 @@ theorem weak_duhamel_identity {d : ℕ} (hd : 2 ≤ d) (D : StructuralData d)
     refine c3Norm_le_of_endpointPairing_bound Q _ le_rfl fun g => ?_
     rw [duhamel_pairing_eq, hpair g, norm_zero, zero_mul]
   exact sub_eq_zero.mp hzero
+
+/-- The weak variation-of-constants formula: the source is integrable in time and its
+integral is the difference between the endpoint field and the Gaussian evolution of its
+initial value. -/
+theorem weak_duhamel {d : ℕ} (hd : 2 ≤ d) (D : StructuralData d)
+    (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)) (hobs : IsObservationTriple Q hQ β a μ)
+    (P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q))
+    (hPair : IsEvolutionPair hd Q P Pdag) (ν : EndpointIndex d) (ζ : ℂ)
+    (G J : ℝ≥0 → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (hflux : ∀ t : ℝ≥0, 0 < (t : ℝ) → IsEndpointWeakFlux hd Q ν ζ a
+      (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) (G t) (J t))
+    (T : ℝ) (hT : 0 < T)
+    (B : ℝ) (hB : ∀ t : ℝ≥0, 0 < (t : ℝ) → (t : ℝ) ≤ T → ∀ (j : Fin d) (s : ℝ≥0),
+      ‖gaussianSemigroup hd Q s (centeredComplexLp Q (J t j))‖ ≤ B)
+    (S : ℝ → Lp ℂ 2 (reducedLaw Q))
+    (hS : ∀ r : ℝ, 0 < r → ∀ hr : r < T, S r =
+      (1 / 2 : ℂ) • ∑ j : Fin d,
+          homogeneousDerivativeAverage Q ⟨0, by omega⟩ (T - r) (sub_pos.mpr hr)
+            ((endpointDriftSign ν : ℂ) * ζ) 1 (fun _ => j)
+            (centeredComplexLp Q (J r.toNNReal j)) +
+        c4EndpointSourceCoefficient ν ζ •
+          homogeneousAverage Q ⟨0, by omega⟩ (T - r) (sub_pos.mpr hr)
+            ((endpointDriftSign ν : ℂ) * ζ)
+            (centeredComplexLp Q (J r.toNNReal ⟨0, by omega⟩))) :
+    IntegrableOn S (Ioo 0 T) ∧
+      indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ T.toNNReal -
+          homogeneousGaussianEvolution Q ⟨0, by omega⟩ ((endpointDriftSign ν : ℂ) * ζ)
+            T.toNNReal (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ 0) =
+        ∫ r in Ioo (0 : ℝ) T, S r := by
+  have hint : IntegrableOn S (Ioo 0 T) :=
+    weak_duhamel_integrableOn hd D Q hQ β a μ hobs P Pdag hPair ν ζ G J hflux T hT B hB S hS
+  exact ⟨hint, weak_duhamel_identity hd D Q hQ β a μ hobs P Pdag hPair ν ζ G J hflux T hT S hS
+    hint⟩
 
 end EinsteinFull.Dec19
