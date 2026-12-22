@@ -288,7 +288,7 @@ theorem exists_local_approx_truncatedObservation (d : ℕ) (hd : 2 ≤ d) (D : S
     exact one_le_mul_of_one_le_of_one_le hC₀ (Real.one_le_sqrt.2 hτ)
   have h0mem : (0 : Vec d) ∈ {x : Vec d | euclideanNorm x < ρ} := by
     have : euclideanNorm (0 : Vec d) = 0 := by simp [euclideanNorm, euclideanSq, dot]
-    rw [mem_setOf_eq, this]
+    rw [Set.mem_ofPred_eq, this]
     exact lt_of_lt_of_le one_pos hρ1
   set E := Real.exp (-(c * ρ ^ 2 / (τ : ℝ))) with hE
   have hE0 : 0 ≤ E := Real.exp_nonneg _
