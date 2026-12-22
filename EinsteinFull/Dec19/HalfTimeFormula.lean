@@ -1,6 +1,7 @@
 import EinsteinFull.Frozen.IndexedEndpoint
 import EinsteinFull.Blueprint.G3.Proofs.W2Queue0430
 import EinsteinFull.Calculus.ComplexTransposeSupport
+import EinsteinFull.Blueprint.Roots.Proofs.CLTExpansionRoot
 
 /-!
 # The correlations as pairings of two fields at half time
@@ -45,5 +46,22 @@ theorem exists_complexTransposeSemigroup {d : ℕ} {Λ₀ r₀ : ℝ} (Q : Envir
       IsComplexTransposeSemigroup Q P Pdag :=
   ⟨fun t => complexL2Transpose (reducedLaw Q) (P t),
     fun t f g => integral_complexL2Transpose (reducedLaw Q) (P t) f g⟩
+
+/-- The drift, coefficient and clock observations and the joint observation of a smooth
+environment law exist. -/
+theorem exists_reducedObservations {d : ℕ} (D : StructuralData d)
+    (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q) :
+    ∃ (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+      (μ : Lp ℂ 2 (reducedLaw Q)) (Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q)),
+      IsReducedDriftObservation Q hQ β ∧ IsReducedCoefficientObservation Q a ∧
+        IsReducedClockObservation Q μ ∧ IsJointObservation Q Z :=
+  Blueprint.tExpansion_observations D Q hQ
+
+/-- The joint observation of a smooth environment law exists. -/
+theorem exists_isJointObservation {d : ℕ} {D : StructuralData d}
+    {Q : EnvironmentLaw d D.ellipticity D.dependenceRange} (hQ : HasSmoothBounds D Q) :
+    ∃ Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q), IsJointObservation Q Z := by
+  obtain ⟨_, _, _, Z, _, _, _, hZ⟩ := exists_reducedObservations D Q hQ
+  exact ⟨Z, hZ⟩
 
 end EinsteinFull
