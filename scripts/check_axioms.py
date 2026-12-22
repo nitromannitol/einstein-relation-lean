@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Require one axiom report for each of the twenty-one numbered results and the regeneration, mixing and physical diffusion companions, listing the three standard axioms and
-otherwise only the literature inputs of the README. Usage: check_axioms.py <log of EinsteinFullAudit/Axioms.lean>"""
+"""Require one axiom report for each of the twenty-one numbered results, the regeneration, mixing and physical diffusion companions and every theorem of
+EinsteinFull/Dec19/Closing.lean, listing the three standard axioms and otherwise only the literature inputs of the README. Usage: check_axioms.py <log of EinsteinFullAudit/Axioms.lean>"""
 import pathlib
 import re
 import sys
@@ -38,6 +38,21 @@ expected = {
     'EinsteinFull.Proofs.hasDiffusivity_unforced_physical',
     'EinsteinFull.Proofs.exists_signed_physical_velocity_family',
     'EinsteinFull.Proofs.exists_physical_einstein_family',
+    # The results of the revised version.
+    'EinsteinFull.Dec19.Closing.velocityExpansion', 'EinsteinFull.Dec19.Closing.mobilityRate',
+    'EinsteinFull.Dec19.Closing.pathFormula', 'EinsteinFull.Dec19.Closing.correlationRepresentation',
+    'EinsteinFull.Dec19.Closing.correlationProfile', 'EinsteinFull.Dec19.Closing.correlationTail',
+    'EinsteinFull.Dec19.Closing.correlationIntegralExpansion',
+    'EinsteinFull.Dec19.Closing.evolvedFieldAnalytic', 'EinsteinFull.Dec19.Closing.smoothedFieldDecay',
+    'EinsteinFull.Dec19.Closing.smoothedFluxDecay', 'EinsteinFull.Dec19.Closing.fieldComparison',
+    'EinsteinFull.Dec19.Closing.smoothedFluxDecay_and_fieldComparison',
+    'EinsteinFull.Dec19.Closing.covarianceScaling', 'EinsteinFull.Dec19.Closing.localizedSolution',
+    'EinsteinFull.Dec19.Closing.localEnergy', 'EinsteinFull.Dec19.Closing.gaussianOscillation',
+    'EinsteinFull.Dec19.Closing.averagedFlux', 'EinsteinFull.Dec19.Closing.localMixing',
+    'EinsteinFull.Dec19.Closing.regenerationStructure',
+    'EinsteinFull.Dec19.Closing.regenerationFactorization', 'EinsteinFull.Dec19.Closing.renewal',
+    'EinsteinFull.Dec19.Closing.sharpExample', 'EinsteinFull.Dec19.Closing.leadingTestFunctionBound',
+    'EinsteinFull.Dec19.Closing.leadingFieldRescaling', 'EinsteinFull.Dec19.Closing.leadingProfileForm',
 }
 standard = {'propext', 'Classical.choice', 'Quot.sound'}
 # The literature inputs of the README, each stated in EinsteinFull/External/; the comparator

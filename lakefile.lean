@@ -45,10 +45,11 @@ lean_lib EinsteinRelation where
   srcDir := "vendor/EinsteinRelation"
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩]
 
--- The root module and its imports, and every module of `EinsteinFull/Homogenization/`.
+-- The root module and its imports, and every module of `EinsteinFull/Homogenization/` and
+-- `EinsteinFull/Dec19/`.
 @[default_target]
 lean_lib EinsteinFull where
-  globs := #[.one `EinsteinFull, .submodules `EinsteinFull.Homogenization]
+  globs := #[.one `EinsteinFull, .submodules `EinsteinFull.Homogenization, .submodules `EinsteinFull.Dec19]
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩]
 
 lean_lib EinsteinFullAudit where

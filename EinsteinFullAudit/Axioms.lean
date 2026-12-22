@@ -1,6 +1,7 @@
 import EinsteinFull
+import EinsteinFull.Dec19.Closing
 
-/-! The axiom report of every numbered result and the regeneration, mixing and physical diffusion companions; `scripts/check_axioms.py` checks it. -/
+/-! The axiom report of every numbered result and the regeneration, mixing and physical diffusion companions, and of every theorem of `EinsteinFull.Dec19.Closing`; `scripts/check_axioms.py` checks it. -/
 
 #print axioms EinsteinFull.Frozen.uniform_small_force_expansion
 #print axioms EinsteinFull.Frozen.mobility_rate
@@ -46,3 +47,31 @@ import EinsteinFull
 #print axioms EinsteinFull.Proofs.hasDiffusivity_unforced_physical
 #print axioms EinsteinFull.Proofs.exists_signed_physical_velocity_family
 #print axioms EinsteinFull.Proofs.exists_physical_einstein_family
+
+/-! The results of the revised version. -/
+
+#print axioms EinsteinFull.Dec19.Closing.velocityExpansion
+#print axioms EinsteinFull.Dec19.Closing.mobilityRate
+#print axioms EinsteinFull.Dec19.Closing.pathFormula
+#print axioms EinsteinFull.Dec19.Closing.correlationRepresentation
+#print axioms EinsteinFull.Dec19.Closing.correlationProfile
+#print axioms EinsteinFull.Dec19.Closing.correlationTail
+#print axioms EinsteinFull.Dec19.Closing.correlationIntegralExpansion
+#print axioms EinsteinFull.Dec19.Closing.evolvedFieldAnalytic
+#print axioms EinsteinFull.Dec19.Closing.smoothedFieldDecay
+#print axioms EinsteinFull.Dec19.Closing.smoothedFluxDecay
+#print axioms EinsteinFull.Dec19.Closing.fieldComparison
+#print axioms EinsteinFull.Dec19.Closing.smoothedFluxDecay_and_fieldComparison
+#print axioms EinsteinFull.Dec19.Closing.covarianceScaling
+#print axioms EinsteinFull.Dec19.Closing.localizedSolution
+#print axioms EinsteinFull.Dec19.Closing.localEnergy
+#print axioms EinsteinFull.Dec19.Closing.gaussianOscillation
+#print axioms EinsteinFull.Dec19.Closing.averagedFlux
+#print axioms EinsteinFull.Dec19.Closing.localMixing
+#print axioms EinsteinFull.Dec19.Closing.regenerationStructure
+#print axioms EinsteinFull.Dec19.Closing.regenerationFactorization
+#print axioms EinsteinFull.Dec19.Closing.renewal
+#print axioms EinsteinFull.Dec19.Closing.sharpExample
+#print axioms EinsteinFull.Dec19.Closing.leadingTestFunctionBound
+#print axioms EinsteinFull.Dec19.Closing.leadingFieldRescaling
+#print axioms EinsteinFull.Dec19.Closing.leadingProfileForm

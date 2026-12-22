@@ -27,9 +27,10 @@ and does not prove it. A result is proved when there is a theorem whose type is 
 
 Every numbered result of the revised version has such a theorem, and
 [`Closing.lean`](EinsteinFull/Dec19/Closing.lean) lists them in the order of the paper. The new files
-are not part of the default target; `lake build EinsteinFull.Dec19.Closing` builds all these
-theorems. [`ClosingAudit.lean`](EinsteinFull/Dec19/ClosingAudit.lean) checks when it is built that
-they use no axioms other than `propext`, `Classical.choice` and `Quot.sound`.
+are part of the default target; `lake build EinsteinFull.Dec19.Closing` builds these theorems and
+what they need. [`ClosingAudit.lean`](EinsteinFull/Dec19/ClosingAudit.lean) checks when it is built
+that they use no axioms other than `propext`, `Classical.choice` and `Quot.sound`. The axiom report
+in [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) contains them too.
 
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
