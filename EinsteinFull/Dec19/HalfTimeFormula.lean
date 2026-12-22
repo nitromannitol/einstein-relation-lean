@@ -2,6 +2,7 @@ import EinsteinFull.Frozen.IndexedEndpoint
 import EinsteinFull.Blueprint.G3.Proofs.W2Queue0430
 import EinsteinFull.Calculus.ComplexTransposeSupport
 import EinsteinFull.Blueprint.Roots.Proofs.CLTExpansionRoot
+import EinsteinFull.Work.W3.AnisotropicGaussianSupport
 
 /-!
 # The correlations as pairings of two fields at half time
@@ -63,5 +64,85 @@ theorem exists_isJointObservation {d : ℕ} {D : StructuralData d}
     ∃ Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q), IsJointObservation Q Z := by
   obtain ⟨_, _, _, Z, _, _, _, hZ⟩ := exists_reducedObservations D Q hQ
   exact ⟨Z, hZ⟩
+
+/-- Bounds for the homogenized matrix, its inverse and its determinant that depend only on the
+dimension and the structural data. -/
+theorem exists_homogenizedCoefficient_bounds {d : ℕ} (D : StructuralData d) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ Q : EnvironmentLaw d D.ellipticity D.dependenceRange,
+        (∀ j k : Fin d, |homogenizedCoefficient Q j k| ≤ C) ∧
+        (∀ j k : Fin d, |(homogenizedCoefficient Q)⁻¹ j k| ≤ C) ∧
+        c ≤ (homogenizedCoefficient Q).det ∧ (homogenizedCoefficient Q).det ≤ C := by
+  set L := sourceReducedBound D.ellipticity with hLdef
+  have hL : 0 < L := by
+    rw [hLdef]
+    unfold sourceReducedBound
+    apply mul_pos (Real.exp_pos _)
+    nlinarith [D.one_le_ellipticity, sq_nonneg D.ellipticity]
+  refine ⟨L⁻¹ ^ d, max L (d.factorial * L ^ d), pow_pos (inv_pos.2 hL) d,
+    lt_of_lt_of_le hL (le_max_left _ _), fun Q => ?_⟩
+  set A := homogenizedCoefficient Q with hA
+  have hpd : A.PosDef := posDef_homogenizedCoefficient Q
+  have hlow (x : Vec d) : L⁻¹ * ∑ j, x j * x j ≤ ∑ j, x j * A.mulVec x j :=
+    EinsteinRelation.homogenizedMatrix_quadratic_lower Q x
+  have hentry (j k : Fin d) : |A j k| ≤ L := by
+    have h := EinsteinRelation.homogenizedMatrix_euclideanNorm_mulVec_unitVector_le Q k
+    have hcol : A.mulVec (unitVector k) j = A j k := by
+      simp [Matrix.mulVec, dotProduct, unitVector, Pi.single_apply]
+    refine le_trans ?_ h
+    change _ ≤ Real.sqrt (∑ m, A.mulVec (unitVector k) m * A.mulVec (unitVector k) m)
+    refine Real.abs_le_sqrt ?_
+    rw [← hcol, pow_two]
+    exact Finset.single_le_sum (f := fun m => A.mulVec (unitVector k) m * A.mulVec (unitVector k) m)
+      (fun m _ => mul_self_nonneg _) (Finset.mem_univ j)
+  have hinv (j k : Fin d) : |A⁻¹ j k| ≤ L := by
+    set y : Vec d := A⁻¹.mulVec (unitVector k) with hy
+    have hyj (m : Fin d) : y m = A⁻¹ m k := by
+      simp [hy, unitVector]
+    have hAy : A.mulVec y = unitVector k := by
+      rw [hy, Matrix.mulVec_mulVec,
+        Matrix.mul_nonsing_inv A (isUnit_iff_ne_zero.2 hpd.det_pos.ne'), Matrix.one_mulVec]
+    have hsum : L⁻¹ * ∑ m, y m * y m ≤ y k := by
+      refine (hlow y).trans (le_of_eq ?_)
+      simp [hAy, unitVector, Pi.single_apply]
+    have hsum' : ∑ m, y m * y m ≤ L * y k := (inv_mul_le_iff₀ hL).1 hsum
+    have hone (m : Fin d) : y m * y m ≤ ∑ n, y n * y n :=
+      Finset.single_le_sum (f := fun n => y n * y n) (fun n _ => mul_self_nonneg _)
+        (Finset.mem_univ m)
+    have hk : y k ≤ L := by
+      nlinarith [(hone k).trans hsum']
+    have hk0 : 0 ≤ y k :=
+      le_trans (mul_nonneg (inv_nonneg.2 hL.le)
+        (Finset.sum_nonneg fun m _ => mul_self_nonneg _)) hsum
+    have hj : y j * y j ≤ L * L :=
+      ((hone j).trans hsum').trans (mul_le_mul_of_nonneg_left hk hL.le)
+    rw [← hyj]
+    exact abs_le_of_sq_le_sq (by rw [pow_two, pow_two]; exact hj) hL.le
+  have hdetlow : L⁻¹ ^ d ≤ A.det := by
+    have hH : A.IsHermitian := hpd.1
+    have heig (m : Fin d) : L⁻¹ ≤ hH.eigenvalues m := by
+      set v : Vec d := ⇑(hH.eigenvectorBasis m) with hv
+      have hnorm : ∑ j, v j * v j = 1 := by
+        have h1 : ‖hH.eigenvectorBasis m‖ ^ 2 = 1 := by
+          rw [hH.eigenvectorBasis.orthonormal.1 m, one_pow]
+        rw [EuclideanSpace.norm_sq_eq] at h1
+        rw [← h1]
+        exact Finset.sum_congr rfl fun j _ => by rw [Real.norm_eq_abs, sq_abs, pow_two]
+      have h2 : hH.eigenvalues m = ∑ j, v j * A.mulVec v j := by
+        rw [hH.eigenvalues_eq m]
+        rfl
+      rw [h2]
+      simpa only [hnorm, mul_one] using hlow v
+    rw [hH.det_eq_prod_eigenvalues]
+    simp only [RCLike.ofReal_real_eq_id, id_eq]
+    calc L⁻¹ ^ d = ∏ _m : Fin d, L⁻¹ := by simp
+      _ ≤ ∏ m : Fin d, hH.eigenvalues m :=
+        Finset.prod_le_prod₀ (fun _ _ => (inv_pos.2 hL).le) fun m _ => heig m
+  have hdetup : A.det ≤ d.factorial * L ^ d := by
+    have h := Matrix.det_le (A := A) (abv := AbsoluteValue.abs) (x := L) hentry
+    rw [Fintype.card_fin, nsmul_eq_mul] at h
+    exact (le_abs_self _).trans h
+  exact ⟨fun j k => (hentry j k).trans (le_max_left _ _),
+    fun j k => (hinv j k).trans (le_max_left _ _), hdetlow, hdetup.trans (le_max_right _ _)⟩
 
 end EinsteinFull
