@@ -1,0 +1,39 @@
+import EinsteinFull.Frozen.IndexedEndpoint
+import EinsteinFull.Blueprint.G3.Proofs.W2Queue0430
+
+/-!
+# The correlations as pairings of two fields at half time
+
+For every complex force and every time, each correlation is the bilinear pairing of the transposed
+field at half the time with the velocity or clock field at half the time, and the transposed field
+has mean zero.
+-/
+
+open MeasureTheory
+open scoped NNReal
+
+namespace EinsteinFull
+
+open EinsteinRelation
+
+/-- The half-time formula for the velocity and clock correlations, with no restriction on the
+complex force or the time, together with the vanishing mean of the transposed field. -/
+theorem correlation_half_time {d : ℕ} (hd : 2 ≤ d) {D : StructuralData d}
+    {Q : EnvironmentLaw d D.ellipticity D.dependenceRange} {hQ : HasSmoothBounds D Q}
+    {β : Fin d → Lp ℂ 2 (reducedLaw Q)} (hβ : IsReducedDriftObservation Q hQ β)
+    (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q)) (μ : Lp ℂ 2 (reducedLaw Q)) (ζ : ℂ)
+    {P Pdag : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)}
+    (hP : IsComplexEnvironmentSemigroup Q ⟨0, by omega⟩ ζ P)
+    (hPdag : IsComplexTransposeSemigroup Q P Pdag) (t : ℝ≥0) :
+    (∀ i : Fin d, velocityCorrelation Q ⟨0, by omega⟩ i ζ P β a t =
+      ∫ ω, indexedEndpoint hd Q (.inr true) ζ P Pdag β a μ (t / 2) ω *
+        indexedEndpoint hd Q (.inl i) ζ P Pdag β a μ (t / 2) ω ∂reducedLaw Q) ∧
+    clockCorrelation Q ⟨0, by omega⟩ ζ P β μ t =
+      (∫ ω, indexedEndpoint hd Q (.inr true) ζ P Pdag β a μ (t / 2) ω *
+        indexedEndpoint hd Q (.inr false) ζ P Pdag β a μ (t / 2) ω ∂reducedLaw Q) ∧
+    (∫ ω, indexedEndpoint hd Q (.inr true) ζ P Pdag β a μ (t / 2) ω ∂reducedLaw Q) = 0 := by
+  have h := Blueprint.w2Pairing_correlations a μ hβ ⟨0, by omega⟩ ζ hP hPdag (t / 2)
+  rw [mul_div_cancel₀ t (two_ne_zero)] at h
+  exact ⟨h.2.1, h.2.2, h.1⟩
+
+end EinsteinFull
