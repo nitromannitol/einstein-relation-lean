@@ -1,5 +1,6 @@
 import EinsteinFull.Dec19.Statements
 import EinsteinFull.Dec19.FluxCrudeBound
+import EinsteinFull.Dec19.FluxFirstBound
 import EinsteinFull.Dec19.WeakFluxExistence
 
 /-!
@@ -304,5 +305,27 @@ theorem smoothedFluxDecay_of_flux_bounds
     gcongr
   · rw [min_eq_right hab]
     exact hsecond
+
+/-- The decay of the averaged centered flux follows from the bound for the averages at late
+times and small forces. -/
+theorem smoothedFluxDecay_of_window_bound
+    (hwindow : ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
+      ∃ (ε η t₀ C : ℝ) (L : ℕ), 0 < ε ∧ 0 < η ∧ 1 ≤ t₀ ∧ 0 < C ∧
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+        (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+        (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+      ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+        IsEvolutionPair hd Q P Pdag →
+      ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 1 → ∀ t : ℝ≥0, t₀ ≤ (t : ℝ) →
+        ‖ζ‖ * Real.sqrt (t : ℝ) ≤ (t : ℝ) ^ η →
+      ∀ G J : Fin d → Lp ℂ 2 (reducedLaw Q),
+        IsEndpointWeakFlux hd Q ν ζ a
+          (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G J →
+      ∀ s : ℝ, 1 ≤ s → ∀ hs : 0 < s, ∀ j : Fin d,
+        ‖gaussianAverage hd Q s hs (centeredComplexLp Q (J j))‖ ≤
+          C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) * (t : ℝ) ^ (-1 - ε) *
+            s ^ (-(d : ℝ) / 4) * (1 + (t : ℝ) / s) ^ L) :
+    SmoothedFluxDecayStatement :=
+  smoothedFluxDecay_of_flux_bounds smoothedFlux_first_bound hwindow
 
 end EinsteinFull.Dec19
