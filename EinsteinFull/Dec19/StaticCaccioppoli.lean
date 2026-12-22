@@ -1,5 +1,6 @@
 import EinsteinFull.Dec19.LocalizedEvolution
 import EinsteinFull.Dec19.WeightedEnergyDifference
+import EinsteinFull.Dec19.TransposeGradientInequality
 import EinsteinFull.Work.W6.PhysicalLocalEnergySupport
 
 /-!
@@ -301,30 +302,9 @@ theorem static_caccioppoli_difference (d : ℕ) (hd : 1 ≤ d) (Λ : ℝ) (hΛ :
   filter_upwards [ae_all_iff.2 fun j => Lp.coeFn_sub (G j) (G' j)] with y hy
   exact Finset.sum_congr rfl fun j _ => by rw [hy j, Pi.sub_apply]
 
-/-- The gradient on the unit ball of an element of the domain of the adjoint generator, from the
-energy inequality with the gradient kept. -/
+/-- The gradient on the unit ball of an element of the domain of the adjoint generator. -/
 theorem static_caccioppoli_transpose (d : ℕ) (Λ : ℝ) (hΛ : 1 ≤ Λ) (χ : C(Vec d, ℝ))
-    (hχ : IsUnitCutoff χ)
-    (energy : ∀ (a : Vec d → Mat d) (hEll : IsElliptic Λ a)
-      (hc : ∀ j k, Continuous (fun x => a x j k)) (i : Fin d) (ζ : ℂ)
-      (U : Set (Vec d)) (φ : Vec d → ℝ), ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ →
-      Function.support φ ⊆ U →
-      ∀ (u V : Lp ℂ 2 (volume : Measure (Vec d)))
-        (G : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-      IsPhysicalH1Graph volume (Or.inl rfl) u G →
-      (∀ (v : Lp ℂ 2 (volume : Measure (Vec d)))
-        (J : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-        IsPhysicalH1Graph volume (Or.inl rfl) v J →
-        (∀ᵐ x ∂volume, x ∉ U → v x = 0) →
-        (∫ x, v x * V x) + physicalBilinearForm volume a
-          (memLp_complex_elliptic_entry volume a Λ (zero_lt_one.trans_le hΛ) hEll hc)
-            i 0 0 v J u G -
-          ζ * (∫ x, u x * (∑ j, (a x j i : ℂ) * J j x)) = 0) →
-      (Λ⁻¹ / 8) * (∫ x, φ x ^ 2 * (∑ j, ‖G j x‖ ^ 2)) ≤
-        -(∫ x, (φ x : ℂ) ^ 2 * star (u x) * V x).re +
-        (2 * (d : ℝ) * ((d : ℝ) + 1) * Λ ^ 3 + (d : ℝ) * (2 * Λ ^ 3 + Λ)) *
-          ∫ x, (‖ζ‖ ^ 2 * φ x ^ 2 +
-            (∑ j, (coordinateDerivative j φ x) ^ 2)) * ‖u x‖ ^ 2) :
+    (hχ : IsUnitCutoff χ) :
     ∃ C : ℝ, 0 < C ∧
     ∀ (a : Vec d → Mat d), IsElliptic Λ a → (∀ j k, Continuous (fun x => a x j k)) →
     ∀ (i : Fin d) (ζ : ℂ), ‖ζ‖ ≤ 4 →
@@ -343,7 +323,8 @@ theorem static_caccioppoli_transpose (d : ℕ) (Λ : ℝ) (hΛ : 1 ≤ Λ) (χ :
   refine ⟨C, hC, fun a hEll hc i ζ hζ u V huV x₀ M hM hu hV => ?_⟩
   obtain ⟨G, hG, hweak⟩ := huV
   refine ⟨G, hG, h ζ hζ u V G x₀ M hM hu hV fun φ hφ hφc hφU =>
-    energy a hEll hc i ζ (openBall x₀ 2) φ hφ hφc hφU u V G hG fun v J hv _ => ?_⟩
+    transpose_cutoff_gradient_inequality a Λ hΛ0 hEll hc i ζ (openBall x₀ 2) φ hφ hφc hφU u V G hG
+      fun v J hv _ => ?_⟩
   have hform : physicalBilinearForm volume a
       (memLp_complex_elliptic_entry volume a Λ hΛ0 hEll hc) i 0 0 v J u G =
       (1 / 2 : ℂ) * ∫ y, ∑ j, ∑ k, (a y k j : ℂ) * G k y * J j y := by
