@@ -22,8 +22,8 @@ open EinsteinRelation
 
 /-- The exponential weight of the time divided by the grid step is the weight of the time multiplied
 by the square of the force. -/
-theorem expTime_regenerationTime_div_regenDelta {d : ℕ} (hd : 2 ≤ d) {lam : ℝ} (hlam : 0 < lam) (l a : ℝ)
-    (z : Regeneration.CoupledSample d) :
+theorem expTime_regenerationTime_div_regenDelta {d : ℕ} (hd : 2 ≤ d) {lam : ℝ} (hlam : 0 < lam)
+    (l a : ℝ) (z : Regeneration.CoupledSample d) :
     expTime a (regenerationTime hd lam l 1 z /
         (Regeneration.Renewal.regenDelta lam : ℝ≥0∞)) =
       Work.W5.regenerationExponentialWeight hd lam l a 1 z := by
