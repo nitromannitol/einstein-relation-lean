@@ -145,4 +145,69 @@ theorem exists_homogenizedCoefficient_bounds {d : ℕ} (D : StructuralData d) :
   exact ⟨fun j k => (hentry j k).trans (le_max_left _ _),
     fun j k => (hinv j k).trans (le_max_left _ _), hdetlow, hdetup.trans (le_max_right _ _)⟩
 
+/-- The value of the homogenized Gaussian kernel at the origin at time one. -/
+theorem homogenizedGaussianKernel_one_apply_zero {d : ℕ} {Λ₀ r₀ : ℝ}
+    (Q : EnvironmentLaw d Λ₀ r₀) (i : Fin d) (ζ : ℂ) :
+    homogenizedGaussianKernel Q i 1 one_pos ζ 0 =
+      (((2 * Real.pi) ^ (-(d : ℝ) / 2) / Real.sqrt (homogenizedCoefficient Q).det : ℝ) : ℂ) *
+        Complex.exp (-(((homogenizedCoefficient Q) i i : ℂ) / 2) * ζ ^ 2) := by
+  have hdet : IsUnit (homogenizedCoefficient Q).det :=
+    isUnit_iff_ne_zero.2 (det_homogenizedCoefficient_pos Q).ne'
+  have hq := quadratic_gaussianShift (homogenizedCoefficient Q) hdet i (-1)
+  simp only [neg_neg, one_smul, neg_one_sq, one_mul] at hq
+  set A := homogenizedCoefficient Q with hA
+  set v := A.mulVec (unitVector i) with hv
+  have hsum : (∑ j : Fin d, ∑ k : Fin d,
+      (-(ζ * (v j : ℂ))) * ((A⁻¹) j k : ℂ) * (-(ζ * (v k : ℂ)))) = ζ ^ 2 * (A i i : ℂ) := by
+    rw [← hq]
+    push_cast
+    simp only [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
+  unfold homogenizedGaussianKernel
+  simp only [← hA, ← hv, Pi.zero_apply, Complex.ofReal_zero, Complex.ofReal_one, mul_one,
+    zero_sub]
+  rw [hsum]
+  congr 2
+  ring
+
+/-- Two-sided bounds for the homogenized Gaussian kernel at the origin at time one that depend
+only on the dimension and the structural data. -/
+theorem exists_homogenizedGaussianKernel_one_apply_zero_bounds {d : ℕ} (D : StructuralData d) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (i : Fin d) (ζ : ℂ),
+        c * Real.exp (-C * ‖ζ‖ ^ 2) ≤ ‖homogenizedGaussianKernel Q i 1 one_pos ζ 0‖ ∧
+          ‖homogenizedGaussianKernel Q i 1 one_pos ζ 0‖ ≤ C * Real.exp (C * ‖ζ‖ ^ 2) := by
+  obtain ⟨c, C, hc, hC, h⟩ := exists_homogenizedCoefficient_bounds D
+  set p : ℝ := (2 * Real.pi) ^ (-(d : ℝ) / 2) with hp
+  have hp0 : 0 < p := Real.rpow_pos_of_pos (by positivity) _
+  refine ⟨p / Real.sqrt C, max (p / Real.sqrt c) C, div_pos hp0 (Real.sqrt_pos.2 hC),
+    lt_of_lt_of_le hC (le_max_right _ _), fun Q i ζ => ?_⟩
+  obtain ⟨hentry, _, hlow, hup⟩ := h Q
+  have hdet : 0 < (homogenizedCoefficient Q).det := det_homogenizedCoefficient_pos Q
+  set a : ℝ := homogenizedCoefficient Q i i with ha
+  have haC : |a| ≤ C := hentry i i
+  have hexp : |(-((a : ℂ) / 2) * ζ ^ 2).re| ≤ C * ‖ζ‖ ^ 2 := by
+    refine (Complex.abs_re_le_norm _).trans ?_
+    rw [norm_mul, norm_neg, norm_div, Complex.norm_real, Real.norm_eq_abs, norm_pow,
+      RCLike.norm_ofNat]
+    refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+    linarith [abs_nonneg a]
+  have hK : ‖homogenizedGaussianKernel Q i 1 one_pos ζ 0‖ =
+      p / Real.sqrt (homogenizedCoefficient Q).det *
+        Real.exp ((-((a : ℂ) / 2) * ζ ^ 2).re) := by
+    rw [homogenizedGaussianKernel_one_apply_zero, norm_mul, Complex.norm_real, Complex.norm_exp,
+      Real.norm_eq_abs, abs_of_pos (div_pos hp0 (Real.sqrt_pos.2 hdet))]
+  have hCC : C * ‖ζ‖ ^ 2 ≤ max (p / Real.sqrt c) C * ‖ζ‖ ^ 2 :=
+    mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _)
+  rw [hK]
+  constructor
+  · refine mul_le_mul (div_le_div_of_nonneg_left hp0.le (Real.sqrt_pos.2 hdet)
+      (Real.sqrt_le_sqrt hup)) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
+      (div_nonneg hp0.le (Real.sqrt_nonneg _))
+    linarith [neg_le_of_abs_le hexp]
+  · refine mul_le_mul ((div_le_div_of_nonneg_left hp0.le (Real.sqrt_pos.2 hc)
+      (Real.sqrt_le_sqrt hlow)).trans (le_max_left _ _))
+      (Real.exp_le_exp.2 ((le_of_abs_le hexp).trans hCC)) (Real.exp_pos _).le
+      (le_trans hC.le (le_max_right _ _))
+
 end EinsteinFull
