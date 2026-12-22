@@ -27,9 +27,8 @@ and does not prove it. A result is proved when there is a theorem whose type is 
 The new files are not part of the default target. For example, `lake build EinsteinFull.Dec19.Closing`
 builds the expansion of the velocity from the results that it still assumes.
 
-These six are only stated so far: `CorrelationTailStatement`, `SmoothedFluxDecayStatement`,
-`FieldComparisonStatement`, `CovarianceScalingStatement`, `LocalizedSolutionStatement` and
-`AveragedFluxStatement`. The theorems of `Root.lean`, `Closing.lean`, `VelocityFamilyCorollary.lean`,
+These four are only stated so far: `CorrelationTailStatement`, `FieldComparisonStatement`,
+`LocalizedSolutionStatement` and `AveragedFluxStatement`. The theorems of `Root.lean`, `Closing.lean`, `VelocityFamilyCorollary.lean`,
 `CorrelationProfileFromFields.lean` and `CorrelationTailFromLocalMixing.lean` have statements of
 `Statements.lean` as hypotheses; they show how the results follow from each other.
 
