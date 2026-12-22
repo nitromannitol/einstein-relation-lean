@@ -4,6 +4,7 @@ import EinsteinFull.Frozen.CriticalVelocityTerm
 import EinsteinFull.Frozen.ExpansionModulus
 import EinsteinFull.Frozen.SignedPhysicalFamily
 import EinsteinFull.Frozen.ReducedClockRate
+import EinsteinFull.Frozen.ComplexLocalObservation
 import Mathlib.Probability.IdentDistrib
 
 /-!
@@ -191,5 +192,98 @@ def RenewalMomentStatement : Prop :=
       (∫⁻ ωz, expTime c (regenerationTime hd lam r₁ j ωz.2 /
         (Regeneration.Renewal.regenDelta lam : ℝ≥0∞)) ∂noReturnLaw hd Q lam r₁ K) ≤
       ENNReal.ofReal (C ^ j)
+
+/-- For every sufficiently large `r₁` there is a coupling, and for every coupling the generating
+function of the tail of the first regeneration time converges and is analytic near the closed disc
+of radius `1 + ρ`, and its absolute value is bounded below there. The numbers `ρ` and `c` do not
+depend on the law and on the force. -/
+def RenewalGeneratingFunctionStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
+  ∃ rStar : ℝ, 0 < rStar ∧ D.dependenceRange < 2 * rStar ∧ ∀ r₁ : ℝ, rStar ≤ r₁ →
+  (∃ δ₀ : ℝ, 0 < δ₀ ∧ δ₀ < 1 ∧ RegenerationCouplingExists hd D r₁ δ₀) ∧
+  ∀ δ₀ : ℝ, 0 < δ₀ → δ₀ < 1 → ∃ (ρ c : ℝ), 0 < ρ ∧ 0 < c ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange), HasSmoothBounds D Q →
+  ∀ (lam : ℝ) (h₀ : 0 < lam) (h₁ : lam ≤ 1)
+    (Y : QuenchedPathLaws d) (K : Regeneration.CoupledQuenchedLaws d),
+    IsRegenerationCoupling hd Q lam r₁ δ₀ h₀.le h₁ Y K →
+    AnalyticOnNhd ℂ (tailGeneratingFunction hd Q lam r₁ K) (Metric.closedBall 0 (1 + ρ)) ∧
+    ∀ z : ℂ, ‖z‖ ≤ 1 + ρ →
+      Summable (fun n : ℕ => ‖(regenerationTail hd Q lam r₁ K n : ℂ) * z ^ n‖) ∧
+      c ≤ ‖tailGeneratingFunction hd Q lam r₁ K z‖
+
+/-- Both results on the distribution of the regeneration times. -/
+def RenewalStatement : Prop :=
+  RenewalMomentStatement ∧ RenewalGeneratingFunctionStatement
+
+/-- Factorization at a regeneration time. On the event that the `k`-th regeneration time is `n` grid
+steps, the environment to the right of the path, the path after this time and the Bernoulli variables
+after this time are independent of the environment to the left and of the history up to one grid step
+before, and they have the law of the same record at time zero conditioned on no return. The identity
+holds under the annealed law and under the annealed law conditioned on no return. -/
+def RegenerationFactorizationStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
+  ∃ rStar : ℝ, 0 < rStar ∧ D.dependenceRange < 2 * rStar ∧ ∀ r₁ : ℝ, rStar ≤ r₁ →
+  (∃ δ₀ : ℝ, 0 < δ₀ ∧ δ₀ < 1 ∧ RegenerationCouplingExists hd D r₁ δ₀) ∧
+  ∀ δ₀ : ℝ, 0 < δ₀ → δ₀ < 1 →
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange), HasSmoothBounds D Q →
+  ∀ (lam : ℝ) (h₀ : 0 < lam) (h₁ : lam ≤ 1)
+    (Y : QuenchedPathLaws d) (K : Regeneration.CoupledQuenchedLaws d),
+    IsRegenerationCoupling hd Q lam r₁ δ₀ h₀.le h₁ Y K →
+  ∀ k : ℕ, 1 ≤ k → ∀ n : ℕ, 2 * k ≤ n →
+  ∀ F : FieldPair d → ℝ,
+    Measurable[localSigma {x : Vec d | x (firstDir hd) ≤ (10 * (k : ℝ) - 4) * (r₁ / lam)}] F →
+    Regeneration.BoundedRealTest F →
+  ∀ H : Regeneration.CoupledSample d → ℝ,
+    Measurable[Regeneration.finiteHistorySigma (Regeneration.Renewal.regenDelta lam) (n - 1)] H →
+    Regeneration.BoundedRealTest H →
+  ∀ Φ : Regeneration.FutureState d (Regeneration.Renewal.forceCoord hd) (r₁ / lam) → ℝ,
+    Measurable Φ → Regeneration.BoundedRealTest Φ →
+  ∀ μ ∈ ({annealedLaw Q K, noReturnLaw hd Q lam r₁ K} :
+      Set (Measure (FieldPair d × Regeneration.CoupledSample d))),
+    (∫ ωz in {ωz | regenerationTime hd lam r₁ k ωz.2 =
+        (((n : ℝ≥0) * Regeneration.Renewal.regenDelta lam : ℝ≥0) : ℝ≥0∞)},
+      F ωz.1 * H ωz.2 * Φ (regenerationRecord hd lam r₁ k ωz) ∂μ) =
+    (∫ ωz in {ωz | regenerationTime hd lam r₁ k ωz.2 =
+        (((n : ℝ≥0) * Regeneration.Renewal.regenDelta lam : ℝ≥0) : ℝ≥0∞)},
+      F ωz.1 * H ωz.2 ∂μ) *
+    ∫ ωz, Φ (regenerationRecord hd lam r₁ 0 ωz) ∂noReturnLaw hd Q lam r₁ K
+
+/-! ## Mixing -/
+
+/-- Exponential decay of the correlations of two observables that are local in a ball of radius
+`L / |lam|`, on the time scale `lam⁻²`. -/
+def LocalMixingStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
+  ∃ (p c C : ℝ), 2 ≤ p ∧ 0 < c ∧ 0 < C ∧
+  ∀ Q : EnvironmentLaw d D.ellipticity D.dependenceRange, HasSmoothBounds D Q →
+  ∀ lam : ℝ, 0 < |lam| → |lam| ≤ 1 →
+  ∀ P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsComplexEnvironmentSemigroup Q (firstDir hd) (lam : ℂ) P →
+  ∀ L : ℝ, 1 ≤ L → ∀ F G : Lp ℂ 2 (reducedLaw Q),
+    IsComplexLocalObservation Q (L / |lam|) F → IsComplexLocalObservation Q (L / |lam|) G →
+    MemLp (F : FieldPair d → ℂ) (ENNReal.ofReal p) (reducedLaw Q) →
+    MemLp (G : FieldPair d → ℂ) (ENNReal.ofReal p) (reducedLaw Q) →
+    (∫ ω, F ω ∂reducedLaw Q) = 0 → ∀ s : ℝ≥0,
+    ‖∫ ω, F ω * P s G ω ∂reducedLaw Q‖ ≤
+      C * Real.exp (C * L - c * lam ^ 2 * (s : ℝ)) *
+        (eLpNorm (F : FieldPair d → ℂ) (ENNReal.ofReal p) (reducedLaw Q)).toReal *
+        (eLpNorm (G : FieldPair d → ℂ) (ENNReal.ofReal p) (reducedLaw Q)).toReal
+
+/-! ## Optimality -/
+
+/-- In every dimension there is a law with smooth bounds for which the first component of the
+velocity divided by the force differs from its limit by a positive multiple of the force, up to a
+smaller error. -/
+def SharpExampleStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d),
+  ∃ (D : StructuralData d) (Q : EnvironmentLaw d D.ellipticity D.dependenceRange),
+    HasSmoothBounds D Q ∧ ∃ c₀ : ℝ, 0 < c₀ ∧
+    ∀ P : DiffusionFamily d, IsSignedPhysicalFamily (firstDir hd) Q P →
+    ∀ covariance : Mat d, HasDiffusivity Q.measure (originLaw (P 0)) covariance →
+    ∀ velocity : ℝ → Vec d,
+      (∀ lam : ℝ, 0 < lam → HasQuenchedVelocity Q.measure (originLaw (P lam)) (velocity lam)) →
+      Tendsto (fun lam : ℝ =>
+        dot (lam⁻¹ • velocity lam - covariance.mulVec (unitVector (firstDir hd)))
+          (unitVector (firstDir hd)) / lam) (𝓝[>] (0 : ℝ)) (𝓝 c₀)
 
 end EinsteinFull.Dec19

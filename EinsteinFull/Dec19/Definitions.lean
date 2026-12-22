@@ -115,4 +115,17 @@ def RegenerationCouplingExists {d : ℕ} (hd : 2 ≤ d) (D : StructuralData d) (
     ∃ (Y : QuenchedPathLaws d) (K : Regeneration.CoupledQuenchedLaws d),
       IsRegenerationCoupling hd Q lam r₁ δ₀ h₀.le h₁ Y K
 
+/-- The probability, conditioned on no return, that the first regeneration time exceeds `n` grid
+steps. -/
+noncomputable def regenerationTail {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (lam r₁ : ℝ) (K : Regeneration.CoupledQuenchedLaws d) (n : ℕ) : ℝ :=
+  (noReturnLaw hd Q lam r₁ K).real {ωz |
+    (((n : ℝ≥0) * Regeneration.Renewal.regenDelta lam : ℝ≥0) : ℝ≥0∞) <
+      regenerationTime hd lam r₁ 1 ωz.2}
+
+/-- The generating function of the numbers `regenerationTail`. -/
+noncomputable def tailGeneratingFunction {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ}
+    (Q : EnvironmentLaw d Λ₀ r₀) (lam r₁ : ℝ) (K : Regeneration.CoupledQuenchedLaws d) (z : ℂ) : ℂ :=
+  ∑' n : ℕ, (regenerationTail hd Q lam r₁ K n : ℂ) * z ^ n
+
 end EinsteinFull.Dec19
