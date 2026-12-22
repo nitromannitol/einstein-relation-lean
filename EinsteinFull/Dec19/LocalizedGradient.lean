@@ -1,5 +1,6 @@
 import EinsteinFull.Dec19.StaticCaccioppoli
 import EinsteinFull.Dec19.LocalizedDerivatives
+import EinsteinFull.Dec19.SmoothGeneratorPairs
 
 /-!
 # Sup and gradient bounds for the evolution of the localized field
@@ -69,21 +70,7 @@ theorem hasCompactSupport_datumExcess_localized (hd : 2 ≤ d) (ν : EndpointInd
 /-- Sup bound and gradient bound on unit balls for the evolution of a smooth field whose datum has
 compact support. -/
 theorem spatial_evolution_gradient (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ : 1 ≤ Λ) (M : ℕ → ℝ) (F : ℝ)
-    (χ : C(Vec d, ℝ)) (hχ : IsUnitCutoff χ)
-    (pairs : ∀ (a : Vec d → Mat d), (∀ j k, ContDiff ℝ (⊤ : ℕ∞) (fun x => a x j k)) →
-      ∀ (i : Fin d) (ζ : ℂ) (g : Vec d → ℂ), ContDiff ℝ (⊤ : ℕ∞) g → HasCompactSupport g →
-      ∃ u V W : Lp ℂ 2 (volume : Measure (Vec d)),
-        (u : Vec d → ℂ) =ᵐ[volume] g ∧
-        (V : Vec d → ℂ) =ᵐ[volume] (fun x =>
-          (1 / 2 : ℂ) * (∑ j, fderiv ℝ
-              (fun y => ∑ k, (a y j k : ℂ) * fderiv ℝ g y (unitVector k)) x (unitVector j)) +
-            ζ * ∑ j, (a x j i : ℂ) * fderiv ℝ g x (unitVector j)) ∧
-        (W : Vec d → ℂ) =ᵐ[volume] (fun x =>
-          (1 / 2 : ℂ) * (∑ j, fderiv ℝ
-              (fun y => ∑ k, (a y k j : ℂ) * fderiv ℝ g y (unitVector k)) x (unitVector j)) -
-            ζ * ∑ j, fderiv ℝ (fun y => (a y j i : ℂ) * g y) x (unitVector j)) ∧
-        IsPhysicalComplexGeneratorPair a i ζ u V ∧
-        IsPhysicalComplexTransposeGeneratorPair a i ζ u W) :
+    (χ : C(Vec d, ℝ)) (hχ : IsUnitCutoff χ) :
     ∃ C : ℝ, 0 < C ∧
     ∀ b : FieldPair d, IsElliptic Λ b.1 → IsSmoothWithBounds M b →
       (∀ y i j, |b.1 y i j| ≤ F) → (∀ y, |b.2 y| ≤ F) →
@@ -91,9 +78,9 @@ theorem spatial_evolution_gradient (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ : 1 
     ∀ w : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d)), IsSpatialEvolution hd b ν ζ w →
     ∀ t : ℝ≥0,
       (∀ᵐ y ∂volume, ‖w t y‖ ≤ C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ))) ∧
-      ∀ x₀ : Vec d, ∃ G : Fin d → Lp ℂ 2 (volume : Measure (Vec d)),
+      ∃ G : Fin d → Lp ℂ 2 (volume : Measure (Vec d)),
         IsPhysicalH1Graph volume (Or.inl rfl) (w t) G ∧
-        Real.sqrt (∫ y in openBall x₀ 1, ∑ j, ‖G j y‖ ^ 2) ≤
+        ∀ x₀ : Vec d, Real.sqrt (∫ y in openBall x₀ 1, ∑ j, ‖G j y‖ ^ 2) ≤
           C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) := by
   obtain ⟨CF, hCF, hfwd⟩ := forward_bounded_data d hd Λ hΛ
   obtain ⟨CT, hCT, htr⟩ := transpose_bounded_data d hd Λ hΛ
@@ -126,7 +113,8 @@ theorem spatial_evolution_gradient (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ : 1 
   have hader : ∀ j k, DerivBound 1 H (fun z => b.1 z j k) := fun j k =>
     (hder.1 j k).mono (by norm_num) le_rfl
   obtain ⟨u, V, W, hu, hV, hW, hpair, hpairT⟩ :=
-    pairs (fun y => b.1 y) (fun j k => hsm.1.1 j k) (firstDir hd) ζ _ hdat.1 hcs
+    physical_generator_pairs_of_smooth_compact (fun y => b.1 y) (fun j k => hsm.1.1 j k)
+      (firstDir hd) ζ _ hdat.1 hcs
   have hug : u = g := Lp.ext (hu.trans hg'.symm)
   rw [hug] at hpair hpairT
   have hgb : ∀ᵐ y ∂volume, ‖g y‖ ≤ B := by
@@ -220,11 +208,71 @@ theorem spatial_evolution_gradient (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ : 1 
     · obtain ⟨G, hG, hint⟩ := hcac' _ hell hac (firstDir hd) ζ hζ _ _
         (transposeGeneratorPair_semigroup hSd hpairT t) x₀ N hN hb1 hb2
       exact ⟨G, hG, hint.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))⟩
+  have hone : ∀ v : Lp ℂ 2 (volume : Measure (Vec d)),
+      ((∀ᵐ y ∂volume, ‖v y‖ ≤ C * Real.exp (C * z)) ∧
+        ∀ x₀ : Vec d, ∃ G : Fin d → Lp ℂ 2 (volume : Measure (Vec d)),
+          IsPhysicalH1Graph volume (Or.inl rfl) v G ∧
+          Real.sqrt (∫ y in openBall x₀ 1, ∑ j, ‖G j y‖ ^ 2) ≤ C * Real.exp (C * z)) →
+      (∀ᵐ y ∂volume, ‖v y‖ ≤ C * Real.exp (C * z)) ∧
+        ∃ G : Fin d → Lp ℂ 2 (volume : Measure (Vec d)),
+          IsPhysicalH1Graph volume (Or.inl rfl) v G ∧
+          ∀ x₀ : Vec d, Real.sqrt (∫ y in openBall x₀ 1, ∑ j, ‖G j y‖ ^ 2) ≤
+            C * Real.exp (C * z) := by
+    intro v hv
+    obtain ⟨G, hG, -⟩ := hv.2 0
+    refine ⟨hv.1, G, hG, fun x₀ => ?_⟩
+    obtain ⟨G', hG', hb⟩ := hv.2 x₀
+    rwa [physicalH1Graph_gradient_unique volume (Or.inl rfl) v G G' hG hG']
   rw [hwt t]
   rcases ν with i | q
-  · exact hforward
+  · exact hone _ hforward
   · cases q
-    · exact hforward
-    · exact htranspose
+    · exact hone _ hforward
+    · exact hone _ htranspose
+
+/-- The localized solution: it exists, its value at the centre is measurable for the field in the
+ball of radius `2ρ`, and the value and the gradient on the unit ball are bounded. -/
+theorem localized_solution_bounds (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (χ : C(Vec d, ℝ))
+    (hχ : IsUnitCutoff χ) :
+    ∃ C : ℝ, 0 < C ∧
+    ∀ Q : EnvironmentLaw d D.ellipticity D.dependenceRange, HasSmoothBounds D Q →
+    ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 4 → ∀ t : ℝ≥0, ∀ ρ : ℝ, 1 ≤ ρ → ∀ x : Vec d,
+      ∃ value : FieldPair d → ℂ,
+        @Measurable _ _ (localSigma (openBall x (2 * ρ))) inferInstance value ∧
+        ∀ᵐ ω ∂reducedLaw Q, ∃ (w : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d)))
+          (Gw : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
+          IsSpatialEvolution hd (localizedPair χ ρ x ω) ν ζ w ∧
+          IsPhysicalH1Graph volume (Or.inl rfl) (w t) Gw ∧
+          HasPointValue (fun y => initialDatumAtInfinity hd ν ζ + w t y) x (value ω) ∧
+          ‖value ω‖ + Real.sqrt (∫ y in openBall x 1, ∑ j, ‖Gw j y‖ ^ 2) ≤
+            C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) := by
+  obtain ⟨Λ, F₀, M, hΛ, hF₀, hae⟩ := reducedLaw_ae_bounds d D
+  obtain ⟨M', hM'⟩ := localizedPair_smooth hχ M F₀
+  obtain ⟨C₁, hC₁, hpoint⟩ := localized_point_value d hd D χ hχ
+  obtain ⟨C₂, hC₂, hgrad⟩ := spatial_evolution_gradient d hd Λ hΛ M' (F₀ + 1) χ hχ
+  refine ⟨C₁ + C₂, add_pos hC₁ hC₂, fun Q hQ ν ζ hζ t ρ hρ x => ?_⟩
+  obtain ⟨value, hvm, hv⟩ := hpoint Q hQ ν ζ hζ t ρ hρ x
+  refine ⟨value, hvm, ?_⟩
+  filter_upwards [hv, hae Q hQ] with ω hω ⟨hell, hsm, ha, hμ⟩
+  obtain ⟨w, hw, hval, -, hvb⟩ := hω
+  have hρ0 : 0 < ρ := zero_lt_one.trans_le hρ
+  have hb := localizedPair_entry_bound hχ hF₀ ha hμ ρ x
+  obtain ⟨-, G, hG, hGb⟩ := hgrad _ (localizedPair_elliptic hχ hΛ hell ρ x)
+    (hM' ω hsm ha hμ ρ hρ x) hb.1 hb.2 ν ζ hζ
+    (hasCompactSupport_datumExcess_localized hd ν ζ hχ hρ0 x ω) w hw t
+  refine ⟨w, G, hw, hG, hval, ?_⟩
+  have hz : 0 ≤ ‖ζ‖ ^ 2 * (t : ℝ) := mul_nonneg (sq_nonneg _) t.coe_nonneg
+  have hexp : ∀ r : ℝ, r ≤ C₁ + C₂ →
+      Real.exp (r * ‖ζ‖ ^ 2 * (t : ℝ)) ≤ Real.exp ((C₁ + C₂) * ‖ζ‖ ^ 2 * (t : ℝ)) := by
+    intro r hr
+    rw [mul_assoc, mul_assoc]
+    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hr hz)
+  rw [add_mul]
+  exact add_le_add
+    (hvb.trans (mul_le_mul_of_nonneg_left (hexp C₁ (le_add_of_nonneg_right hC₂.le)) hC₁.le))
+    ((hGb x).trans (mul_le_mul_of_nonneg_left (hexp C₂ (le_add_of_nonneg_left hC₁.le)) hC₂.le))
 
 end EinsteinFull.Dec19
+
+#print axioms EinsteinFull.Dec19.spatial_evolution_gradient
+#print axioms EinsteinFull.Dec19.localized_solution_bounds
