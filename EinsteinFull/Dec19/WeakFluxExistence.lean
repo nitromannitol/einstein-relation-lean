@@ -130,7 +130,7 @@ private theorem coordinateIterate_eq_jet {f : Vec d → ℝ}
     rw [he]
     exact fderiv_continuousMultilinear_apply_const_apply
       (hf.differentiable_iteratedFDeriv (m := cs.length) (by
-        exact WithTop.coe_lt_coe.mpr (ENat.coe_lt_top _)) x) _ _
+        exact WithTop.coe_lt_coe.mpr (ENat.natCast_lt_top _)) x) _ _
 
 private theorem euclideanNorm_unit_coordinate (k : Fin d) :
     euclideanNorm (unitVector k) = 1 := by
