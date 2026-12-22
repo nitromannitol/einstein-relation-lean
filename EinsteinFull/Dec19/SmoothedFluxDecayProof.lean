@@ -1,6 +1,7 @@
 import EinsteinFull.Dec19.Statements
 import EinsteinFull.Dec19.FluxCrudeBound
 import EinsteinFull.Dec19.FluxFirstBound
+import EinsteinFull.Dec19.FluxWindowBound
 import EinsteinFull.Dec19.WeakFluxExistence
 
 /-!
@@ -327,5 +328,11 @@ theorem smoothedFluxDecay_of_window_bound
             s ^ (-(d : ℝ) / 4) * (1 + (t : ℝ) / s) ^ L) :
     SmoothedFluxDecayStatement :=
   smoothedFluxDecay_of_flux_bounds smoothedFlux_first_bound hwindow
+
+/-- Decay of the averaged centered flux of the evolved fields: it is bounded by
+`(1 + t)⁻¹` times the smaller of `(1 + t) ^ (-d / 4)` and
+`(1 + t) ^ (-δ) * (1 + s) ^ (-d / 4)`, with `δ` depending on the structural data only. -/
+theorem smoothedFluxDecay_proved : SmoothedFluxDecayStatement :=
+  smoothedFluxDecay_of_window_bound smoothedFlux_window_bound
 
 end EinsteinFull.Dec19
