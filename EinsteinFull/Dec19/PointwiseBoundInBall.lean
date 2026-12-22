@@ -1,15 +1,18 @@
-import EinsteinFull.Dec19.RescaledLocalBound
+import EinsteinFull.Dec19.SmallBallLocalBound
 
 /-!
-# Pointwise bound for a solution with zero data in a ball
+# Pointwise bound in a ball without a power of the time
 
 A solution of the forward equation, or of its transpose, in a ball of radius `ρ`
-with zero initial data there and bounded by `K` is, at distance less than `ρ/8`
-from the centre, bounded by `C K exp (C ‖ζ‖² t - c ρ² / t)`. The constants depend
-only on the dimension and the ellipticity, and no power of `t` appears.
+with zero initial data there and `|w| ≤ K` up to time `t`, satisfies in the ball
+of radius `ρ/8` around the same point
 
-The weighted `L²` estimate in the ball is combined with the local maximum
-principle on parabolic cylinders of size at most `√t`.
+  `‖w t y‖ ≤ C K exp (C ‖ζ‖² t - c ρ² / t)`,
+
+with `C` and `c` depending only on the dimension and the ellipticity constant.
+The weighted energy estimate in the ball gives the Gaussian factor in `L²`, and
+the local maximum principle on balls of radius at most `√t` turns it into a
+pointwise bound.
 -/
 
 open MeasureTheory Set Filter
@@ -22,408 +25,415 @@ open EinsteinRelation
 
 variable {d : ℕ}
 
-/-- A continuous function times an integrable function on the unit cylinder. -/
-private theorem integrableOn_cylinder_continuous_mul (g f : Vec d × ℝ → ℂ)
-    (hg : Continuous g)
-    (hf : IntegrableOn f (PDE.euclideanBall (0 : Vec d) 1 ×ˢ Ioc (-1 : ℝ) 0)) :
-    IntegrableOn (fun z => g z * f z)
-      (PDE.euclideanBall (0 : Vec d) 1 ×ˢ Ioc (-1 : ℝ) 0) := by
-  obtain ⟨M, hM⟩ := ((PDE.isCompact_euclideanClosedBall (0 : Vec d) zero_le_one).prod
-    (isCompact_Icc (a := (-1 : ℝ)) (b := 0))).exists_bound_of_continuousOn hg.continuousOn
-  refine Integrable.bdd_mul (c := M) hf hg.aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem (((PDE.isOpen_euclideanBall (0 : Vec d) 1).measurableSet).prod
-    measurableSet_Ioc)] with z hz
-  exact hM z ⟨PDE.euclideanBall_subset_euclideanClosedBall _ _ hz.1, Ioc_subset_Icc_self hz.2⟩
+private theorem continuous_euclideanNorm_sub (x₀ : Vec d) :
+    Continuous fun y : Vec d => euclideanNorm (y - x₀) := by
+  simp only [euclideanNorm_eq_norm_toLp]
+  exact ((PiLp.continuous_toLp 2 _).comp (continuous_id.sub continuous_const)).norm
 
-/-- A continuous function times an integrable function on the unit ball. -/
-private theorem integrableOn_unitBall_continuous_mul (g f : Vec d → ℂ)
-    (hg : Continuous g) (hf : IntegrableOn f (PDE.euclideanBall (0 : Vec d) 1)) :
-    IntegrableOn (fun x => g x * f x) (PDE.euclideanBall (0 : Vec d) 1) := by
-  obtain ⟨M, hM⟩ := (PDE.isCompact_euclideanClosedBall (0 : Vec d) zero_le_one
-    ).exists_bound_of_continuousOn hg.continuousOn
-  refine Integrable.bdd_mul (c := M) hf hg.aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem (PDE.isOpen_euclideanBall (0 : Vec d) 1).measurableSet]
-    with x hx
-  exact hM x (PDE.euclideanBall_subset_euclideanClosedBall _ _ hx)
+private theorem euclideanNorm_sub_le_add (x y z : Vec d) :
+    euclideanNorm (x - z) ≤ euclideanNorm (x - y) + euclideanNorm (y - z) := by
+  simp only [euclideanNorm_eq_norm_toLp, WithLp.toLp_sub]
+  exact norm_sub_le_norm_sub_add_norm_sub _ _ _
 
-/-- The bilinear form with vanishing zeroth order term and twist. -/
-private theorem physicalBilinearForm_zero_zero (a : Vec d → Mat d)
-    (ha : ∀ j k, MemLp (fun x => (a x j k : ℂ)) ∞ volume) (i : Fin d)
-    (v : Lp ℂ 2 (volume : Measure (Vec d)))
-    (J : Fin d → Lp ℂ 2 (volume : Measure (Vec d)))
-    (u : Lp ℂ 2 (volume : Measure (Vec d)))
-    (G : Fin d → Lp ℂ 2 (volume : Measure (Vec d))) (f : Fin d → Vec d → ℂ)
-    (hf : ∀ j, (fun y => J j y) =ᵐ[volume] f j) :
-    physicalBilinearForm volume a ha i 0 0 v J u G =
-      (1 / 2 : ℂ) * ∫ y, ∑ j, ∑ k, (a y j k : ℂ) * G k y * f j y := by
-  unfold physicalBilinearForm
-  simp only [Complex.ofReal_zero, zero_mul, zero_add, sub_zero]
-  congr 1
-  refine integral_congr_ae ?_
-  filter_upwards [ae_all_iff.mpr hf] with y hy
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
-  rw [hy j]
-  ring
-
-/-- The test function, its spatial derivatives, the weak graph which they form,
-and the support property, for one time slice of a moved test function. -/
-private theorem exists_moved_slice_graph (y₀ : Vec d) {r : ℝ} (hr : 0 < r)
-    (ψ : PDE.ParTestFunction (PDE.euclideanBall (0 : Vec d) 1) (interior (Ioc (-1 : ℝ) 0)))
-    (τ : ℝ) :
-    ∃ (v : Lp ℂ 2 (volume : Measure (Vec d)))
-      (J : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-      IsPhysicalH1Graph volume (Or.inl rfl) v J ∧
-      (∀ᵐ y ∂volume, y ∉ PDE.euclideanBall y₀ r → v y = 0) ∧
-      (fun y => v y) =ᵐ[volume] (fun y => (movedTest y₀ r ψ.toFun (y, τ) : ℂ)) ∧
-      (∀ j, (fun y => J j y) =ᵐ[volume] fun y =>
-        (coordinateDerivative j (fun y => movedTest y₀ r ψ.toFun (y, τ)) y : ℂ)) := by
-  set Φ := movedTest y₀ r ψ.toFun with hΦ
-  have hΦd : ContDiff ℝ 1 Φ := contDiff_movedTest y₀ r ψ.contDiff
-  have hΦc : HasCompactSupport Φ := hasCompactSupport_movedTest y₀ hr.ne' ψ.hasCompactSupport
-  have hslice : ContDiff ℝ 1 fun y : Vec d => Φ (y, τ) :=
-    hΦd.comp (contDiff_id.prodMk contDiff_const)
-  have hcd : ∀ (j : Fin d) (y : Vec d), coordinateDerivative j (fun y => Φ (y, τ)) y =
-      fderiv ℝ Φ (y, τ) (unitVector j, 0) := by
-    intro j y
-    have h := ((hΦd.differentiable one_ne_zero) (y, τ)).hasFDerivAt.comp y
-      (hasFDerivAt_prodMk_left (𝕜 := ℝ) y τ)
-    change fderiv ℝ (Φ ∘ fun y => (y, τ)) y (unitVector j) = _
-    rw [h.fderiv]
-    rfl
-  have hgc : ∀ j : Fin d, Continuous fun p => fderiv ℝ Φ p (unitVector j, 0) := fun j =>
-    (hΦd.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  have hgs : ∀ j : Fin d, HasCompactSupport fun p => fderiv ℝ Φ p (unitVector j, 0) :=
-    fun j => hΦc.fderiv_apply (𝕜 := ℝ) (unitVector j, 0)
-  set v : Lp ℂ 2 (volume : Measure (Vec d)) :=
-    (memLp_two_time_slice Φ hΦd.continuous hΦc τ).toLp _ with hv
-  set J : Fin d → Lp ℂ 2 (volume : Measure (Vec d)) := fun j =>
-    (memLp_two_time_slice (fun p => fderiv ℝ Φ p (unitVector j, 0)) (hgc j) (hgs j) τ).toLp _
-    with hJ
-  have hvr : (fun y => v y) =ᵐ[volume] fun y => (Φ (y, τ) : ℂ) := MemLp.coeFn_toLp _
-  have hJr : ∀ j, (fun y => J j y) =ᵐ[volume]
-      fun y => (coordinateDerivative j (fun y => Φ (y, τ)) y : ℂ) := by
-    intro j
-    simp only [hcd]
-    exact MemLp.coeFn_toLp _
-  refine ⟨v, J, physicalH1Graph_of_contDiff _ hslice v J hvr hJr, ?_, hvr, hJr⟩
-  filter_upwards [hvr] with y hy hyB
-  have hn : r⁻¹ • (y - y₀) ∉ PDE.euclideanBall (0 : Vec d) 1 := by
-    intro hc
-    have := (affine_mem_euclideanBall_iff y₀ (r⁻¹ • (y - y₀)) hr).mpr hc
-    rw [smul_inv_smul₀ hr.ne', add_sub_cancel] at this
-    exact hyB this
-  rw [hy, hΦ]
-  simp only [movedTest]
-  rw [(parTest_eq_zero_of_notMem ψ _ τ (Or.inl hn)).1, Complex.ofReal_zero]
-
-/-- Passing a bound on the unit cylinder back to the ball of radius `r`. -/
-private theorem ae_ball_of_ae_unitBall (y₀ : Vec d) {r : ℝ} (hr : 0 < r)
-    (f : Vec d → ℂ) (B : ℝ) (u : Vec d → ℂ)
-    (hu : ∀ᵐ x ∂volume.restrict (PDE.euclideanBall (0 : Vec d) 1), u x = f (y₀ + r • x))
-    (h : ∀ᵐ x ∂volume.restrict (PDE.euclideanBall (0 : Vec d) (3 / 16)), ‖u x‖ ≤ B) :
-    ∀ᵐ y ∂volume, y ∈ PDE.euclideanBall y₀ (3 * r / 16) → ‖f y‖ ≤ B := by
-  rw [ae_restrict_iff' (PDE.isOpen_euclideanBall _ _).measurableSet] at hu h
-  have hq := quasiMeasurePreserving_affine (-(r⁻¹ • y₀)) (inv_ne_zero hr.ne')
-  filter_upwards [hq.ae hu, hq.ae h] with y h1 h2 hy
-  have he : -(r⁻¹ • y₀) + r⁻¹ • y = r⁻¹ • (y - y₀) := by
-    rw [smul_sub]
-    abel
-  have hback : y₀ + r • (-(r⁻¹ • y₀) + r⁻¹ • y) = y := by
-    rw [he, smul_inv_smul₀ hr.ne', add_sub_cancel]
-  have h316 : -(r⁻¹ • y₀) + r⁻¹ • y ∈ PDE.euclideanBall (0 : Vec d) (3 / 16) := by
-    rw [mem_euclideanBall_iff_euclideanNorm_lt _ _ (by norm_num), sub_zero, he,
-      euclideanNorm_smul_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_lt_iff₀ hr]
-    rw [mem_euclideanBall_iff_euclideanNorm_lt _ _ (by positivity)] at hy
+/-- The arithmetic of the pointwise bound: the volume factor of the local maximum
+principle on balls of radius `r`, applied to the weighted energy bound, costs
+only a multiple of `‖ζ‖² t` and half of the Gaussian. -/
+private theorem pointwise_bound_arithmetic (d : ℕ) (hd : 2 ≤ d) (C₁ c₀ z r ρ t K : ℝ)
+    (hC₁ : 0 < C₁) (hc₀ : 1 ≤ c₀) (hz : 0 ≤ z) (hr : 0 < r) (hρ : 0 < ρ) (ht : 0 < t)
+    (hsr : √t / r ≤ c₀ + √t * z) :
+    (r ^ d)⁻¹ * (C₁ * t * ρ ^ (d - 2) * K ^ 2 *
+        Real.exp (C₁ * z ^ 2 * t - ρ ^ 2 / (16 * C₁ * t))) ≤
+      C₁ * ((c₀ * Real.exp (1 / 4)) ^ d * Real.exp (8 * C₁ * (d : ℝ) ^ 2)) * K ^ 2 *
+        Real.exp ((C₁ + d) * z ^ 2 * t - ρ ^ 2 / (32 * C₁ * t)) := by
+  set S : ℝ := √t with hS
+  have hS0 : 0 < S := Real.sqrt_pos.mpr ht
+  have hSt : S ^ 2 = t := Real.sq_sqrt ht.le
+  set X : ℝ := ρ / S with hX
+  have hX0 : 0 < X := div_pos hρ hS0
+  have hX2 : X ^ 2 = ρ ^ 2 / t := by rw [hX, div_pow, hSt]
+  have hsplit : (r ^ d)⁻¹ * (t * ρ ^ (d - 2)) = (S / r) ^ d * X ^ (d - 2) := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hd
+    rw [Nat.add_sub_cancel_left, ← hSt, hX, div_pow, div_pow, pow_add S]
+    have hSn : S ^ n ≠ 0 := pow_ne_zero _ hS0.ne'
+    have hrn : r ^ (2 + n) ≠ 0 := pow_ne_zero _ hr.ne'
+    field_simp
+  have h1 : S / r ≤ c₀ * Real.exp ((S * z) ^ 2 + 1 / 4) := by
+    have h2 : c₀ + S * z ≤ c₀ * (1 + S * z) := by
+      nlinarith [mul_nonneg (sub_nonneg.mpr hc₀) (mul_nonneg hS0.le hz)]
+    have h3 : 1 + S * z ≤ Real.exp ((S * z) ^ 2 + 1 / 4) := by
+      have h4 := Real.add_one_le_exp (S * z)
+      have h5 : S * z ≤ (S * z) ^ 2 + 1 / 4 := by nlinarith [sq_nonneg (S * z - 1 / 2)]
+      have h6 := Real.exp_le_exp.mpr h5
+      linarith
+    exact hsr.trans (h2.trans (mul_le_mul_of_nonneg_left h3 (by linarith)))
+  have h7 : (S / r) ^ d ≤ (c₀ * Real.exp (1 / 4)) ^ d * Real.exp ((d : ℝ) * z ^ 2 * t) := by
+    refine (pow_le_pow_left₀ (div_nonneg hS0.le hr.le) h1 d).trans (le_of_eq ?_)
+    rw [Real.exp_add, mul_comm (Real.exp ((S * z) ^ 2)), ← mul_assoc, mul_pow,
+      ← Real.exp_nat_mul ((S * z) ^ 2), mul_pow S z, hSt]
+    congr 2
+    ring
+  have h8 : X ^ (d - 2) ≤
+      Real.exp (8 * C₁ * (d : ℝ) ^ 2) * Real.exp (ρ ^ 2 / (32 * C₁ * t)) := by
+    have h9 : X ≤ Real.exp X := by linarith [Real.add_one_le_exp X]
+    have h10 : X ^ (d - 2) ≤ Real.exp ((d : ℝ) * X) := by
+      refine (pow_le_pow_left₀ hX0.le h9 _).trans ?_
+      rw [← Real.exp_nat_mul]
+      refine Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right ?_ hX0.le)
+      exact_mod_cast Nat.sub_le d 2
+    refine h10.trans ?_
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.mpr ?_
+    have h11 : ρ ^ 2 / (32 * C₁ * t) = X ^ 2 / (32 * C₁) := by
+      rw [hX2]
+      field_simp
+    have h12 : 8 * C₁ * (d : ℝ) ^ 2 + X ^ 2 / (32 * C₁) - (d : ℝ) * X =
+        (X - 16 * C₁ * d) ^ 2 / (32 * C₁) := by
+      field_simp
+      ring
+    have h13 : 0 ≤ (X - 16 * C₁ * d) ^ 2 / (32 * C₁) := by positivity
+    rw [h11]
     linarith
-  have h1' : -(r⁻¹ • y₀) + r⁻¹ • y ∈ PDE.euclideanBall (0 : Vec d) 1 := by
-    rw [mem_euclideanBall_iff_euclideanNorm_lt _ _ (by norm_num)] at h316
-    rw [mem_euclideanBall_iff_euclideanNorm_lt _ _ one_pos]
-    linarith
-  have h3 := h2 h316
-  rwa [h1 h1', hback] at h3
+  have hexp : Real.exp ((d : ℝ) * z ^ 2 * t) * Real.exp (ρ ^ 2 / (32 * C₁ * t)) *
+        Real.exp (C₁ * z ^ 2 * t - ρ ^ 2 / (16 * C₁ * t)) =
+      Real.exp ((C₁ + d) * z ^ 2 * t - ρ ^ 2 / (32 * C₁ * t)) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    congr 1
+    field_simp
+    ring
+  calc _ = C₁ * K ^ 2 * ((r ^ d)⁻¹ * (t * ρ ^ (d - 2))) *
+        Real.exp (C₁ * z ^ 2 * t - ρ ^ 2 / (16 * C₁ * t)) := by ring
+    _ = C₁ * K ^ 2 * ((S / r) ^ d * X ^ (d - 2)) *
+        Real.exp (C₁ * z ^ 2 * t - ρ ^ 2 / (16 * C₁ * t)) := by rw [hsplit]
+    _ ≤ C₁ * K ^ 2 * (((c₀ * Real.exp (1 / 4)) ^ d * Real.exp ((d : ℝ) * z ^ 2 * t)) *
+          (Real.exp (8 * C₁ * (d : ℝ) ^ 2) * Real.exp (ρ ^ 2 / (32 * C₁ * t)))) *
+        Real.exp (C₁ * z ^ 2 * t - ρ ^ 2 / (16 * C₁ * t)) := by
+      have hc00 : 0 ≤ c₀ := zero_le_one.trans hc₀
+      gcongr
+    _ = _ := by
+      rw [← hexp]
+      ring
 
-/-- **Local maximum principle on a small ball** for the forward equation. -/
-theorem local_bound_on_small_ball (d : ℕ) (Λ : ℝ) (hΛ1 : 1 ≤ Λ) :
-    ∃ C : ℝ, 0 < C ∧
+/-- The pointwise bound follows from the weighted energy estimate in the ball and
+the local maximum principle on small balls. -/
+private theorem pointwise_of_weighted_and_local (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ1 : 1 ≤ Λ)
+    (C₁ C₂ : ℝ) (hC₁ : 0 < C₁) (hC₂ : 0 < C₂) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
+    ∀ (ζ : ℂ) (x₀ : Vec d) (ρ t K : ℝ), 0 < ρ → 0 < t → 0 ≤ K →
+    ∀ (w : ℝ → Lp ℂ 2 (volume : Measure (Vec d))),
+      (∀ s ∈ Ioc 0 t, ∀ q : ℝ, 0 ≤ q →
+        (∫ y in {y | euclideanNorm (y - x₀) ≤ ρ / 2},
+            Real.exp (-(2 * q * euclideanNorm (y - x₀))) * ‖w s y‖ ^ 2) ≤
+          C₁ * s * ρ ^ (d - 2) * K ^ 2 *
+            Real.exp (C₁ * (q ^ 2 + ‖ζ‖ ^ 2) * s - q * ρ)) →
+      (∀ (y₀ : Vec d) (r N : ℝ), 0 < r → r * ‖ζ‖ ≤ 1 → 4 * Λ * r ^ 2 < t →
+        PDE.euclideanBall y₀ r ⊆ {y | euclideanNorm (y - x₀) < ρ} →
+        (∀ s ∈ Icc (t - 4 * Λ * r ^ 2) t,
+          (∫ y in PDE.euclideanBall y₀ r, ‖w s y‖ ^ 2) ≤ N) →
+        ∀ᵐ y ∂volume, y ∈ PDE.euclideanBall y₀ (3 * r / 16) →
+          ‖w t y‖ ≤ C₂ * Real.sqrt ((r ^ d)⁻¹ * N)) →
+      (∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ → ‖w t y‖ ≤ K) →
+      ∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ / 8 →
+        ‖w t y‖ ≤ C * K * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) := by
+  set c₀ : ℝ := 16 + √(8 * Λ) with hc₀
+  have hc₀1 : 1 ≤ c₀ := by
+    have := Real.sqrt_nonneg (8 * Λ)
+    linarith
+  set A : ℝ := (c₀ * Real.exp (1 / 4)) ^ d * Real.exp (8 * C₁ * (d : ℝ) ^ 2) with hA
+  have hA0 : 0 < A := by
+    have : 0 < c₀ := by linarith
+    positivity
+  set c : ℝ := 1 / (64 * C₁) with hc
+  have hc0 : 0 < c := by positivity
+  set C : ℝ := C₂ * √(C₁ * A) + (C₁ + d) + Real.exp c with hC
+  have hsq : 0 ≤ C₂ * √(C₁ * A) := mul_nonneg hC₂.le (Real.sqrt_nonneg _)
+  have hCd : (0 : ℝ) ≤ C₁ + d := by positivity
+  have hC0 : 0 < C := by
+    have := Real.exp_pos c
+    linarith
+  refine ⟨C, c, hC0, hc0, ?_⟩
+  intro ζ x₀ ρ t K hρ ht hK w hW hL hwK
+  have hz : 0 ≤ ‖ζ‖ := norm_nonneg ζ
+  have hzt : 0 ≤ ‖ζ‖ ^ 2 * t := by positivity
+  by_cases hsmall : ρ ^ 2 ≤ t
+  · filter_upwards [hwK] with y hy hy8
+    have h1 := hy (by linarith)
+    have h2 : c * (ρ ^ 2 / t) ≤ c := by
+      have : ρ ^ 2 / t ≤ 1 := (div_le_one ht).mpr hsmall
+      nlinarith
+    have h3 : 1 ≤ C * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) := by
+      have h4 : Real.exp c ≤ C := by linarith
+      have h5 : -c ≤ C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t) := by
+        have : 0 ≤ C * ‖ζ‖ ^ 2 * t := by positivity
+        linarith
+      calc (1 : ℝ) = Real.exp c * Real.exp (-c) := by
+            rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+        _ ≤ C * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) :=
+          mul_le_mul h4 (Real.exp_le_exp.mpr h5) (Real.exp_pos _).le hC0.le
+    calc ‖w t y‖ ≤ K * 1 := by rwa [mul_one]
+      _ ≤ K * (C * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t))) :=
+        mul_le_mul_of_nonneg_left h3 hK
+      _ = _ := by ring
+  · have hρt : t < ρ ^ 2 := not_le.mp hsmall
+    have hΛ : 0 < Λ := lt_of_lt_of_le zero_lt_one hΛ1
+    set m : ℝ := min (√(t / (8 * Λ))) (ρ / 16) with hm
+    have hm0 : 0 < m := lt_min (Real.sqrt_pos.mpr (by positivity)) (by positivity)
+    set r : ℝ := m / (1 + m * ‖ζ‖) with hr
+    have hden : 0 < 1 + m * ‖ζ‖ := by positivity
+    have hr0 : 0 < r := div_pos hm0 hden
+    have hrm : r ≤ m := div_le_self hm0.le (by
+      have := mul_nonneg hm0.le hz
+      linarith)
+    have hrζ : r * ‖ζ‖ ≤ 1 := by
+      rw [hr, div_mul_eq_mul_div, div_le_one hden]
+      linarith
+    have hrρ : r ≤ ρ / 16 := hrm.trans (min_le_right _ _)
+    have hrt : 4 * Λ * r ^ 2 < t := by
+      have h1 : r ^ 2 ≤ t / (8 * Λ) := by
+        have h2 := pow_le_pow_left₀ hr0.le (hrm.trans (min_le_left _ _)) 2
+        rwa [Real.sq_sqrt (by positivity)] at h2
+      have h3 : 4 * Λ * r ^ 2 ≤ 4 * Λ * (t / (8 * Λ)) :=
+        mul_le_mul_of_nonneg_left h1 (by positivity)
+      have h4 : 4 * Λ * (t / (8 * Λ)) = t / 2 := by
+        field_simp
+        ring
+      linarith
+    have hsr : √t / r ≤ c₀ + √t * ‖ζ‖ := by
+      have h1 : √t / r = √t / m + √t * ‖ζ‖ := by
+        rw [hr]
+        field_simp
+      have h2 : √t / m ≤ c₀ := by
+        rw [div_le_iff₀ hm0, hm, mul_min_of_nonneg _ _ (zero_le_one.trans hc₀1)]
+        refine le_min ?_ ?_
+        · have h3 : √t = √(8 * Λ) * √(t / (8 * Λ)) := by
+            rw [← Real.sqrt_mul (by positivity)]
+            congr 1
+            field_simp
+          rw [h3]
+          exact mul_le_mul_of_nonneg_right (by linarith) (Real.sqrt_nonneg _)
+        · have h3 : √t ≤ ρ := (Real.sqrt_le_left hρ.le).mpr hρt.le
+          have h4 : ρ ≤ c₀ * (ρ / 16) := by
+            have := mul_nonneg (Real.sqrt_nonneg (8 * Λ)) hρ.le
+            rw [hc₀]
+            linarith
+          exact h3.trans h4
+      linarith
+    set N : ℝ := C₁ * t * ρ ^ (d - 2) * K ^ 2 *
+      Real.exp (C₁ * ‖ζ‖ ^ 2 * t - ρ ^ 2 / (16 * C₁ * t)) with hN
+    have hsqint : ∀ s, Integrable (fun y => ‖w s y‖ ^ 2) := fun s =>
+      (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).1 (Lp.memLp _)
+    set q : ℝ := ρ / (4 * C₁ * t) with hq
+    have hq0 : 0 ≤ q := by positivity
+    have hS4 : MeasurableSet {y : Vec d | euclideanNorm (y - x₀) ≤ ρ / 4} :=
+      (isClosed_le (continuous_euclideanNorm_sub x₀) continuous_const).measurableSet
+    have hquarter : ∀ s ∈ Ioc 0 t,
+        (∫ y in {y | euclideanNorm (y - x₀) ≤ ρ / 4}, ‖w s y‖ ^ 2) ≤ N := by
+      intro s hs
+      have hwi : Integrable (fun y =>
+          Real.exp (-(2 * q * euclideanNorm (y - x₀))) * ‖w s y‖ ^ 2) := by
+        refine (hsqint s).bdd_mul (c := 1) ?_ (Eventually.of_forall fun y => ?_)
+        · exact (Real.continuous_exp.comp (continuous_const.mul
+            (continuous_euclideanNorm_sub x₀)).neg).aestronglyMeasurable
+        · rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff, neg_nonpos]
+          exact mul_nonneg (by positivity) (Real.sqrt_nonneg _)
+      have h1 : (∫ y in {y | euclideanNorm (y - x₀) ≤ ρ / 4}, ‖w s y‖ ^ 2) ≤
+          Real.exp (q * ρ / 2) * ∫ y in {y | euclideanNorm (y - x₀) ≤ ρ / 4},
+            Real.exp (-(2 * q * euclideanNorm (y - x₀))) * ‖w s y‖ ^ 2 := by
+        rw [← integral_const_mul]
+        refine setIntegral_mono_on (hsqint s).integrableOn
+          (hwi.const_mul _).integrableOn hS4 fun y hy => ?_
+        rw [← mul_assoc, ← Real.exp_add]
+        refine le_mul_of_one_le_left (sq_nonneg _) (Real.one_le_exp ?_)
+        have h2 : q * euclideanNorm (y - x₀) ≤ q * (ρ / 4) := mul_le_mul_of_nonneg_left hy hq0
+        linarith
+      have h3 : (∫ y in {y | euclideanNorm (y - x₀) ≤ ρ / 4},
+            Real.exp (-(2 * q * euclideanNorm (y - x₀))) * ‖w s y‖ ^ 2) ≤
+          ∫ y in {y | euclideanNorm (y - x₀) ≤ ρ / 2},
+            Real.exp (-(2 * q * euclideanNorm (y - x₀))) * ‖w s y‖ ^ 2 := by
+        refine setIntegral_mono_set hwi.integrableOn
+          (Eventually.of_forall fun y => mul_nonneg (Real.exp_pos _).le (sq_nonneg _))
+          (Eventually.of_forall fun y hy => ?_)
+        change euclideanNorm (y - x₀) ≤ ρ / 2
+        change euclideanNorm (y - x₀) ≤ ρ / 4 at hy
+        linarith
+      have h4 : C₁ * s * ρ ^ (d - 2) * K ^ 2 *
+            Real.exp (C₁ * (q ^ 2 + ‖ζ‖ ^ 2) * s - q * ρ) ≤
+          C₁ * t * ρ ^ (d - 2) * K ^ 2 *
+            Real.exp (C₁ * (q ^ 2 + ‖ζ‖ ^ 2) * t - q * ρ) := by
+        have hs0 : 0 ≤ s := hs.1.le
+        have hst : s ≤ t := hs.2
+        gcongr
+      refine h1.trans ((mul_le_mul_of_nonneg_left (h3.trans ((hW s hs q hq0).trans h4))
+        (Real.exp_pos _).le).trans (le_of_eq ?_))
+      have h5 : Real.exp (q * ρ / 2) * Real.exp (C₁ * (q ^ 2 + ‖ζ‖ ^ 2) * t - q * ρ) =
+          Real.exp (C₁ * ‖ζ‖ ^ 2 * t - ρ ^ 2 / (16 * C₁ * t)) := by
+        rw [← Real.exp_add]
+        congr 1
+        rw [hq]
+        field_simp
+        ring
+      rw [hN, ← h5]
+      ring
+    set B : ℝ := C * K * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) with hB
+    have hfinal : C₂ * √((r ^ d)⁻¹ * N) ≤ B := by
+      have h1 := pointwise_bound_arithmetic d hd C₁ c₀ ‖ζ‖ r ρ t K hC₁ hc₀1 hz hr0 hρ ht
+        hsr
+      set E : ℝ := (C₁ + d) * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t) with hE
+      have h2 : Real.exp ((C₁ + d) * ‖ζ‖ ^ 2 * t - ρ ^ 2 / (32 * C₁ * t)) ≤
+          Real.exp E ^ 2 := by
+        rw [← Real.exp_nat_mul]
+        refine Real.exp_le_exp.mpr ?_
+        have h3 : ρ ^ 2 / (32 * C₁ * t) = 2 * (c * (ρ ^ 2 / t)) := by
+          rw [hc]
+          field_simp
+          ring
+        have h4 : 0 ≤ (C₁ + d) * ‖ζ‖ ^ 2 * t := by positivity
+        rw [h3, hE]
+        push_cast
+        linarith
+      have h5 : (r ^ d)⁻¹ * N ≤ (√(C₁ * A) * K * Real.exp E) ^ 2 := by
+        rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
+        exact h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
+      have h6 : √((r ^ d)⁻¹ * N) ≤ √(C₁ * A) * K * Real.exp E :=
+        (Real.sqrt_le_left (by positivity)).mpr h5
+      have h7 : Real.exp E ≤ Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) := by
+        refine Real.exp_le_exp.mpr ?_
+        have h8 : C₁ + d ≤ C := by
+          have := Real.exp_pos c
+          linarith
+        have h9 := mul_le_mul_of_nonneg_right h8 hzt
+        rw [hE]
+        linarith
+      have h10 : C₂ * √(C₁ * A) ≤ C := by
+        have := Real.exp_pos c
+        linarith
+      calc C₂ * √((r ^ d)⁻¹ * N) ≤ C₂ * (√(C₁ * A) * K * Real.exp E) :=
+            mul_le_mul_of_nonneg_left h6 hC₂.le
+        _ = (C₂ * √(C₁ * A)) * K * Real.exp E := by ring
+        _ ≤ C * K * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) := by
+          gcongr
+    have hloc : ∀ y₀ : Vec d, euclideanNorm (y₀ - x₀) < ρ / 8 →
+        ∀ᵐ y ∂volume, y ∈ PDE.euclideanBall y₀ (3 * r / 16) → ‖w t y‖ ≤ B := by
+      intro y₀ hy₀
+      have hsub4 : PDE.euclideanBall y₀ r ⊆ {y | euclideanNorm (y - x₀) ≤ ρ / 4} := by
+        intro y hy
+        rw [mem_euclideanBall_iff_euclideanNorm_lt y y₀ hr0] at hy
+        have := euclideanNorm_sub_le_add y y₀ x₀
+        change euclideanNorm (y - x₀) ≤ ρ / 4
+        linarith
+      have hsubρ : PDE.euclideanBall y₀ r ⊆ {y | euclideanNorm (y - x₀) < ρ} := by
+        intro y hy
+        have h1 : euclideanNorm (y - x₀) ≤ ρ / 4 := hsub4 hy
+        change euclideanNorm (y - x₀) < ρ
+        linarith
+      have hNs : ∀ s ∈ Icc (t - 4 * Λ * r ^ 2) t,
+          (∫ y in PDE.euclideanBall y₀ r, ‖w s y‖ ^ 2) ≤ N := by
+        intro s hs
+        have hs' : s ∈ Ioc 0 t := ⟨by linarith [hs.1], hs.2⟩
+        refine le_trans ?_ (hquarter s hs')
+        exact setIntegral_mono_set (hsqint s).integrableOn
+          (Eventually.of_forall fun y => sq_nonneg _) (Eventually.of_forall hsub4)
+      filter_upwards [hL y₀ r N hr0 hrζ hrt hsubρ hNs] with y hy hy'
+      exact (hy hy').trans hfinal
+    rw [ae_iff]
+    refine measure_null_of_locally_null _ fun y₀ hy₀ => ?_
+    obtain ⟨h8, -⟩ := Classical.not_imp.mp hy₀
+    have h316 : 0 < 3 * r / 16 := by positivity
+    have hmem : y₀ ∈ PDE.euclideanBall y₀ (3 * r / 16) := by
+      rw [mem_euclideanBall_iff_euclideanNorm_lt y₀ y₀ h316, sub_self,
+        euclideanNorm_eq_norm_toLp, WithLp.toLp_zero, norm_zero]
+      exact h316
+    refine ⟨_, inter_mem_nhdsWithin _ ((PDE.isOpen_euclideanBall _ _).mem_nhds hmem), ?_⟩
+    refine measure_mono_null (fun y hy => ?_) (ae_iff.mp (hloc y₀ h8))
+    obtain ⟨hy1, hy2⟩ := hy
+    obtain ⟨-, hy3⟩ := Classical.not_imp.mp hy1
+    exact Classical.not_imp.mpr ⟨hy2, hy3⟩
+
+/-- **Pointwise bound in a ball** for the forward equation: zero data and a bound
+`K` in a ball of radius `ρ` give a Gaussian bound at the center, with no power of
+the time. -/
+theorem pointwise_bound_in_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ1 : 1 ≤ Λ) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
     ∀ (a : Vec d → Mat d) (hEll : IsElliptic Λ a)
       (hc : ∀ j k, Continuous (fun x => a x j k)) (i : Fin d) (ζ : ℂ)
-      (y₀ : Vec d) (r t N : ℝ), 0 < r → r * ‖ζ‖ ≤ 1 → 4 * Λ * r ^ 2 < t →
+      (x₀ : Vec d) (ρ t K : ℝ), 0 < ρ → 0 < t → 0 ≤ K →
     ∀ (w w' : ℝ → Lp ℂ 2 (volume : Measure (Vec d)))
       (G : ℝ → Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
       ContinuousOn w (Icc 0 t) →
       (∀ s ∈ Ioo 0 t, HasDerivAt w (w' s) s) →
       ContinuousOn w' (Ioc 0 t) →
+      (∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ → w 0 y = 0) →
       (∀ s ∈ Ioo 0 t, IsPhysicalH1Graph volume (Or.inl rfl) (w s) (G s)) →
       (∀ j, ContinuousOn (fun s => G s j) (Ioc 0 t)) →
       (∀ s ∈ Ioo 0 t, ∀ (v : Lp ℂ 2 (volume : Measure (Vec d)))
           (J : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
         IsPhysicalH1Graph volume (Or.inl rfl) v J →
-        (∀ᵐ y ∂volume, y ∉ PDE.euclideanBall y₀ r → v y = 0) →
+        (∀ᵐ y ∂volume, y ∉ {y | euclideanNorm (y - x₀) < ρ} → v y = 0) →
         (∫ y, v y * w' s y) + physicalBilinearForm volume a
             (memLp_complex_elliptic_entry volume a Λ (lt_of_lt_of_le zero_lt_one hΛ1) hEll hc)
             i 0 0 v J (w s) (G s) -
           ζ * (∫ y, v y * (∑ j, (a y j i : ℂ) * G s j y)) = 0) →
-      (∀ s ∈ Icc (t - 4 * Λ * r ^ 2) t,
-        (∫ y in PDE.euclideanBall y₀ r, ‖w s y‖ ^ 2) ≤ N) →
-      ∀ᵐ y ∂volume, y ∈ PDE.euclideanBall y₀ (3 * r / 16) →
-        ‖w t y‖ ≤ C * Real.sqrt ((r ^ d)⁻¹ * N) := by
-  obtain ⟨C, hC, hmax⟩ := local_max_unit_cylinder d Λ 1 hΛ1 zero_le_one
-  refine ⟨C, hC, ?_⟩
-  intro a hEll hc i ζ y₀ r t N hr hrζ hrt w w' G hw hder hw' hG hGc heq hN
+      (∀ s ∈ Icc 0 t, ∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ → ‖w s y‖ ≤ K) →
+      ∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ / 8 →
+        ‖w t y‖ ≤ C * K * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) := by
   have hΛ : 0 < Λ := lt_of_lt_of_le zero_lt_one hΛ1
-  set h : ℝ := 4 * Λ * r ^ 2 with hh
-  have hh0 : 0 < h := by positivity
-  set s : ℝ → ℝ := fun τ => t + h * max (-1) (min τ 0) with hs
-  have hsc : Continuous s := by fun_prop
-  have hsr : ∀ τ, s τ ∈ Icc (t - h) t := by
-    intro τ
-    have h1 : (-1 : ℝ) ≤ max (-1) (min τ 0) := le_max_left _ _
-    have h2 : max (-1) (min τ 0) ≤ 0 := max_le (by norm_num) (min_le_right _ _)
-    have h3 : h * (-1) ≤ h * max (-1) (min τ 0) := mul_le_mul_of_nonneg_left h1 hh0.le
-    have h4 : h * max (-1) (min τ 0) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hh0.le h2
-    simp only [hs]
-    constructor <;> linarith
-  have hsin : ∀ τ ∈ Ioo (-1 : ℝ) 0, s τ = t + h * τ ∧ t + h * τ ∈ Ioo 0 t := by
-    intro τ hτ
-    have h1 : h * (-1) < h * τ := mul_lt_mul_of_pos_left hτ.1 hh0
-    have h2 : h * τ < 0 := mul_neg_of_pos_of_neg hh0 hτ.2
-    refine ⟨by simp only [hs, min_eq_left hτ.2.le, max_eq_right hτ.1.le], ?_, ?_⟩ <;>
-      linarith
-  obtain ⟨u, D, hum, huL, hDL, huN, hgrad, huslice, hcont, hae⟩ :=
-    exists_rescaled_solution y₀ hr hh0 hrt s hsc hsr w G hw hGc hG
-      (fun τ hτ => by rw [(hsin τ hτ).1]; exact (hsin τ hτ).2) hN
-  have hTc : Continuous fun x : Vec d => y₀ + r • x := by fun_prop
-  set ar : CoefficientField d :=
-    ⟨fun x => a (y₀ + r • x), continuous_matrix fun j k => (hc j k).comp hTc⟩ with har
-  have harc : ∀ j k, Continuous fun x : Vec d => (a (y₀ + r • x) j k : ℂ) := fun j k =>
-    Complex.continuous_ofReal.comp ((hc j k).comp hTc)
-  have hS : ∀ x ∈ PDE.euclideanBall (0 : Vec d) 1, S5Elliptic (ar x) Λ := fun x _ =>
-    s5Elliptic_of_isElliptic hΛ1 hEll (y₀ + r • x)
-  have hζ : ‖(r : ℂ) * ζ‖ ≤ 1 := by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le]
-    exact hrζ
-  have hweak : ∀ ψ : PDE.ParTestFunction (PDE.euclideanBall (0 : Vec d) 1)
-        (interior (Ioc (-1 : ℝ) 0)), ∀ e : ℂ,
-      (∫ z in PDE.euclideanBall (0 : Vec d) 1 ×ˢ Ioc (-1 : ℝ) 0,
-        -((e * u z).re * PDE.parTimeDeriv ψ.toFun z) +
-          (∑ j, (e * ((4 * Λ : ℝ) * ((1 / 2 : ℂ) * ∑ k, (ar z.1 j k : ℂ) * D k z))).re *
-            PDE.parSpaceGrad ψ.toFun z j) -
-          (e * ((4 * Λ : ℝ) * (((r : ℂ) * ζ) * ∑ k, (ar z.1 k i : ℂ) * D k z))).re *
-            ψ.toFun z) = 0 := by
-    intro ψ e
-    let U : Set (Vec d) := PDE.euclideanBall (0 : Vec d) 1
-    have hψ0 : Continuous ψ.toFun := ψ.contDiff.continuous
-    have hψt : Continuous fun z => PDE.parTimeDeriv ψ.toFun z :=
-      (ψ.contDiff.continuous_fderiv one_ne_zero).clm_apply continuous_const
-    have hψx : ∀ j, Continuous fun z => PDE.parSpaceGrad ψ.toFun z j := fun j =>
-      (ψ.contDiff.continuous_fderiv one_ne_zero).clm_apply continuous_const
-    set H : Vec d × ℝ → ℂ := fun z =>
-      -((PDE.parTimeDeriv ψ.toFun z : ℂ) * u z) +
-        (∑ j, ((4 * Λ : ℝ) * ((1 / 2 : ℂ) * ∑ k, (ar z.1 j k : ℂ) * D k z)) *
-          (PDE.parSpaceGrad ψ.toFun z j : ℂ)) -
-        ((4 * Λ : ℝ) * (((r : ℂ) * ζ) * ∑ k, (ar z.1 k i : ℂ) * D k z)) *
-          (ψ.toFun z : ℂ) with hH
-    have key : ∀ (z : ℂ) (c : ℝ), (e * (z * (c : ℂ))).re = (e * z).re * c := by
-      intro z c
-      rw [← mul_assoc, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
-      ring
-    have hsum : ∀ (X : Fin d → ℂ) (g : Fin d → ℝ),
-        (e * ∑ j, X j * (g j : ℂ)).re = ∑ j, (e * X j).re * g j := by
-      intro X g
-      rw [Finset.mul_sum, Complex.re_sum]
-      exact Finset.sum_congr rfl fun j _ => key _ _
-    have hre : ∀ z, -((e * u z).re * PDE.parTimeDeriv ψ.toFun z) +
-          (∑ j, (e * ((4 * Λ : ℝ) * ((1 / 2 : ℂ) * ∑ k, (ar z.1 j k : ℂ) * D k z))).re *
-            PDE.parSpaceGrad ψ.toFun z j) -
-          (e * ((4 * Λ : ℝ) * (((r : ℂ) * ζ) * ∑ k, (ar z.1 k i : ℂ) * D k z))).re *
-            ψ.toFun z = (e * H z).re := by
-      intro z
-      rw [hH]
-      simp only
-      rw [mul_sub, mul_add, mul_neg, Complex.sub_re, Complex.add_re,
-        Complex.neg_re, mul_comm ((PDE.parTimeDeriv ψ.toFun z : ℝ) : ℂ) (u z),
-        key, key, hsum]
-    -- integrability
-    haveI : IsFiniteMeasure (volume.restrict (U ×ˢ Ioc (-1 : ℝ) 0)) := by
-      refine isFiniteMeasure_restrict.mpr ?_
-      rw [Measure.volume_eq_prod, Measure.prod_prod]
-      exact ENNReal.mul_ne_top (PDE.volume_euclideanBall_ne_top _ zero_le_one)
-        (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
-    have hui : IntegrableOn u (U ×ˢ Ioc (-1 : ℝ) 0) := huL.integrable one_le_two
-    have hDi : ∀ k, IntegrableOn (D k) (U ×ˢ Ioc (-1 : ℝ) 0) := fun k =>
-      (hDL k).integrable one_le_two
-    have haD : ∀ j k l, IntegrableOn (fun z => (ar z.1 j k : ℂ) * D l z)
-        (U ×ˢ Ioc (-1 : ℝ) 0) := fun j k l =>
-      integrableOn_cylinder_continuous_mul _ _ ((harc j k).comp continuous_fst) (hDi l)
-    have hHi : IntegrableOn H (U ×ˢ Ioc (-1 : ℝ) 0) := by
-      refine Integrable.sub (Integrable.add ?_ ?_) ?_
-      · exact (integrableOn_cylinder_continuous_mul _ _
-          (Complex.continuous_ofReal.comp hψt) hui).neg
-      · refine integrable_finsetSum _ fun j _ => ?_
-        refine Integrable.congr (integrableOn_cylinder_continuous_mul
-          (fun z => (PDE.parSpaceGrad ψ.toFun z j : ℂ)) _
-          (Complex.continuous_ofReal.comp (hψx j))
-          (((integrable_finsetSum Finset.univ fun k _ => haD j k k).const_mul (1 / 2 : ℂ)).const_mul
-            ((4 * Λ : ℝ) : ℂ))) (Eventually.of_forall fun z => ?_)
-        exact mul_comm _ _
-      · refine Integrable.congr (integrableOn_cylinder_continuous_mul
-          (fun z => (ψ.toFun z : ℂ)) _ (Complex.continuous_ofReal.comp hψ0)
-          (((integrable_finsetSum Finset.univ fun k _ => haD k i k).const_mul ((r : ℂ) * ζ)).const_mul
-            ((4 * Λ : ℝ) : ℂ))) (Eventually.of_forall fun z => ?_)
-        exact mul_comm _ _
-    have hsplit : (volume.restrict (U ×ˢ Ioc (-1 : ℝ) 0) : Measure (Vec d × ℝ)) =
-        (volume.restrict U).prod (volume.restrict (Ioc (-1 : ℝ) 0)) := by
-      rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
-    have hzero : (∫ z in U ×ˢ Ioc (-1 : ℝ) 0, H z) = 0 := by
-      have hHi' : Integrable H
-          ((volume.restrict U).prod (volume.restrict (Ioc (-1 : ℝ) 0))) := by
-        rw [← hsplit]
-        exact hHi
-      rw [hsplit, integral_prod_symm H hHi']
-      have hid := rescaled_time_identity y₀ hr hh0 hrt w w' hw hder hw' ψ
-      set E : ℝ → ℂ := fun τ =>
-        (∫ x, (PDE.parTimeDeriv ψ.toFun (x, τ) : ℂ) * w (t + h * τ) (y₀ + r • x)) +
-          (h : ℂ) * ∫ x, (ψ.toFun (x, τ) : ℂ) * w' (t + h * τ) (y₀ + r • x) with hE
-      have hsl : ∀ᵐ τ ∂volume.restrict (Ioc (-1 : ℝ) 0), (∫ x in U, H (x, τ)) = -E τ := by
-        have hIoo : ∀ᵐ τ ∂volume.restrict (Ioc (-1 : ℝ) 0), τ ∈ Ioo (-1 : ℝ) 0 := by
-          rw [← restrict_Ioo_eq_restrict_Ioc]
-          exact ae_restrict_mem measurableSet_Ioo
-        filter_upwards [hIoo] with τ hτ
-        obtain ⟨hsτ, hσ⟩ := hsin τ hτ
-        set σ := t + h * τ with hσdef
-        obtain ⟨v, J, hvJ, hv0, hvr, hJr⟩ := exists_moved_slice_graph y₀ hr ψ τ
-        have he := heq σ hσ v J hvJ hv0
-        rw [physicalBilinearForm_zero_zero a _ i v J (w σ) (G σ) _ hJr] at he
-        have e1 : (∫ y, v y * w' σ y) =
-            ∫ y, (movedTest y₀ r ψ.toFun (y, τ) : ℂ) * w' σ y := by
-          refine integral_congr_ae ?_
-          filter_upwards [hvr] with y hy
-          rw [hy]
-        have e3 : (∫ y, v y * (∑ j, (a y j i : ℂ) * G σ j y)) =
-            ∫ y, (movedTest y₀ r ψ.toFun (y, τ) : ℂ) * (∑ j, (a y j i : ℂ) * G σ j y) := by
-          refine integral_congr_ae ?_
-          filter_upwards [hvr] with y hy
-          rw [hy]
-        rw [e1, e3] at he
-        set f0 : Vec d → ℂ := fun x =>
-          (PDE.parTimeDeriv ψ.toFun (x, τ) : ℂ) * w σ (y₀ + r • x) with hf0
-        set f1 : Vec d → ℂ := fun x =>
-          (ψ.toFun (x, τ) : ℂ) * w' σ (y₀ + r • x) with hf1
-        set f2 : Vec d → ℂ := fun x => ∑ j, ∑ k, (a (y₀ + r • x) j k : ℂ) *
-          G σ k (y₀ + r • x) * ((r⁻¹ * PDE.parSpaceGrad ψ.toFun (x, τ) j : ℝ) : ℂ) with hf2
-        set f3 : Vec d → ℂ := fun x => (ψ.toFun (x, τ) : ℂ) *
-          (∑ j, (a (y₀ + r • x) j i : ℂ) * G σ j (y₀ + r • x)) with hf3
-        have c1 : (∫ x, f1 x) = (r ^ d)⁻¹ •
-            ∫ y, (movedTest y₀ r ψ.toFun (y, τ) : ℂ) * w' σ y := by
-          rw [← integral_comp_affine y₀ hr]
-          refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-          simp only [hf1, movedTest_affine y₀ hr.ne']
-        have c2 : (∫ x, f2 x) = (r ^ d)⁻¹ • ∫ y, ∑ j, ∑ k, (a y j k : ℂ) * G σ k y *
-            (coordinateDerivative j (fun y => movedTest y₀ r ψ.toFun (y, τ)) y : ℂ) := by
-          rw [← integral_comp_affine y₀ hr]
-          refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-          simp only [hf2, coordinateDerivative_movedTest y₀ hr.ne' ψ.contDiff]
-        have c3 : (∫ x, f3 x) = (r ^ d)⁻¹ • ∫ y, (movedTest y₀ r ψ.toFun (y, τ) : ℂ) *
-            (∑ j, (a y j i : ℂ) * G σ j y) := by
-          rw [← integral_comp_affine y₀ hr]
-          refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-          simp only [hf3, movedTest_affine y₀ hr.ne']
-        have hxeq : (∫ x, f1 x) + (1 / 2 : ℂ) * (∫ x, f2 x) - ζ * (∫ x, f3 x) = 0 := by
-          rw [c1, c2, c3]
-          simp only [Complex.real_smul]
-          linear_combination (((r ^ d)⁻¹ : ℝ) : ℂ) * he
-        have h0out : ∀ x ∉ U, ψ.toFun (x, τ) = 0 ∧ fderiv ℝ ψ.toFun (x, τ) = 0 := fun x hx =>
-          parTest_eq_zero_of_notMem ψ x τ (Or.inl hx)
-        have o0 : (∫ x in U, f0 x) = ∫ x, f0 x := by
-          refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
-          simp [hf0, PDE.parTimeDeriv, (h0out x hx).2]
-        have o2 : (∫ x in U, f2 x) = ∫ x, f2 x := by
-          refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
-          simp [hf2, PDE.parSpaceGrad, (h0out x hx).2]
-        have o3 : (∫ x in U, f3 x) = ∫ x, f3 x := by
-          refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_
-          simp [hf3, (h0out x hx).1]
-        have hL : ∀ p : Lp ℂ 2 (volume : Measure (Vec d)),
-            IntegrableOn (fun x => p (y₀ + r • x)) U := by
-          intro p
-          haveI : IsFiniteMeasure (volume.restrict U) :=
-            isFiniteMeasure_restrict.mpr (PDE.volume_euclideanBall_ne_top _ zero_le_one)
-          exact (memLp_two_ball_comp_affine y₀ hr
-            ((Lp.memLp p).restrict (PDE.euclideanBall y₀ r))).integrable one_le_two
-        have hsx : Continuous fun x : Vec d => (x, τ) := continuous_id.prodMk continuous_const
-        have i0 : IntegrableOn f0 U :=
-          integrableOn_unitBall_continuous_mul _ _
-            (Complex.continuous_ofReal.comp (hψt.comp hsx)) (hL _)
-        have i2 : IntegrableOn f2 U := by
-          refine integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => ?_
-          have hg : Continuous fun x : Vec d => (a (y₀ + r • x) j k : ℂ) *
-              ((r⁻¹ * PDE.parSpaceGrad ψ.toFun (x, τ) j : ℝ) : ℂ) :=
-            (harc j k).mul (Complex.continuous_ofReal.comp
-              (continuous_const.mul ((hψx j).comp hsx)))
-          refine Integrable.congr (integrableOn_unitBall_continuous_mul _ _ hg (hL (G σ k)))
-            (Eventually.of_forall fun x => ?_)
-          simp only
-          ring
-        have i3 : IntegrableOn f3 U := by
-          refine integrableOn_unitBall_continuous_mul _ _
-            (Complex.continuous_ofReal.comp (hψ0.comp hsx)) ?_
-          exact integrable_finsetSum _ fun j _ =>
-            integrableOn_unitBall_continuous_mul _ _ (harc j i) (hL (G σ j))
-        have hHae : (∫ x in U, H (x, τ)) =
-            ∫ x in U, (-f0 x + (h : ℂ) * ((1 / 2 : ℂ) * f2 x - ζ * f3 x)) := by
-          refine integral_congr_ae ?_
-          filter_upwards [hae τ] with x hx
-          rw [hsτ] at hx
-          have hr0 : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
-          have hD : ∀ k, D k (x, τ) = (r : ℂ) * G σ k (y₀ + r • x) := hx.2
-          have s2 : (∑ j, ((4 * Λ : ℝ) * ((1 / 2 : ℂ) *
-                ∑ k, (ar x j k : ℂ) * D k (x, τ))) *
-                  (PDE.parSpaceGrad ψ.toFun (x, τ) j : ℂ)) =
-              (h : ℂ) * ((1 / 2 : ℂ) * f2 x) := by
-            simp only [hf2, Finset.mul_sum, Finset.sum_mul]
-            refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
-            rw [hD k, hh]
-            change _ * (_ * ((a (y₀ + r • x) j k : ℂ) * _)) * _ = _
-            push_cast
-            field_simp
-          have s3 : ((4 * Λ : ℝ) * (((r : ℂ) * ζ) * ∑ k, (ar x k i : ℂ) * D k (x, τ))) *
-              (ψ.toFun (x, τ) : ℂ) = (h : ℂ) * (ζ * f3 x) := by
-            simp only [hf3, Finset.mul_sum, Finset.sum_mul]
-            refine Finset.sum_congr rfl fun k _ => ?_
-            rw [hD k, hh]
-            change _ * (_ * ((a (y₀ + r • x) k i : ℂ) * _)) * _ = _
-            push_cast
-            ring
-          simp only [hH]
-          rw [s2, s3, hx.1]
-          simp only [hf0]
-          ring
-        have j2 : Integrable (fun x => (1 / 2 : ℂ) * f2 x) (volume.restrict U) :=
-          i2.const_mul _
-        have j3 : Integrable (fun x => ζ * f3 x) (volume.restrict U) := i3.const_mul _
-        have j4 : Integrable (fun x => (h : ℂ) * ((1 / 2 : ℂ) * f2 x - ζ * f3 x))
-            (volume.restrict U) := (j2.sub j3).const_mul _
-        have j0 : Integrable (fun x => -f0 x) (volume.restrict U) := i0.neg
-        rw [hHae, integral_add j0 j4, integral_neg, integral_const_mul,
-          integral_sub j2 j3, integral_const_mul, integral_const_mul, o0, o2, o3]
-        change _ = -((∫ x, f0 x) + (h : ℂ) * ∫ x, f1 x)
-        linear_combination (h : ℂ) * hxeq
-      rw [integral_congr_ae hsl, integral_neg, hid, neg_zero]
-    calc _ = ∫ z in U ×ˢ Ioc (-1 : ℝ) 0, Complex.reCLM (e * H z) :=
-          integral_congr_ae (Eventually.of_forall fun z => hre z)
-      _ = Complex.reCLM (∫ z in U ×ˢ Ioc (-1 : ℝ) 0, e * H z) :=
-          Complex.reCLM.integral_comp_comm (hHi.const_mul e)
-      _ = 0 := by rw [integral_const_mul, hzero, mul_zero, map_zero]
-  have hbound := hmax ar hS i ((r : ℂ) * ζ) hζ u D hum huL hDL hgrad
-    (fun τ _ => huslice τ) hcont hweak 0 ⟨by norm_num, le_rfl⟩
-  have hs0 : s 0 = t := by
-    simp only [hs, min_self, max_eq_right (by norm_num : (-1 : ℝ) ≤ 0), mul_zero, add_zero]
-  have hb2 : ∀ᵐ x ∂volume.restrict (PDE.euclideanBall (0 : Vec d) (3 / 16)),
-      ‖u (x, 0)‖ ≤ C * Real.sqrt ((r ^ d)⁻¹ * N) := by
-    filter_upwards [hbound] with x hx
-    exact hx.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt huN) hC.le)
-  refine ae_ball_of_ae_unitBall y₀ hr (fun y => w t y) _ (fun x => u (x, 0)) ?_ hb2
-  filter_upwards [hae 0] with x hx
-  rw [hx.1, hs0]
+  obtain ⟨C₁, hC₁, hW⟩ := weighted_energy_on_ball d hd Λ hΛ hΛ1
+  obtain ⟨C₂, hC₂, hL⟩ := local_bound_on_small_ball d Λ hΛ1
+  obtain ⟨C, c, hC, hc0, h⟩ := pointwise_of_weighted_and_local d hd Λ hΛ1 C₁ C₂ hC₁ hC₂
+  refine ⟨C, c, hC, hc0, ?_⟩
+  intro a hEll hc i ζ x₀ ρ t K hρ ht hK w w' G hwc hwd hw' hw0 hgraph hGc hweak hwK
+  refine h ζ x₀ ρ t K hρ ht hK w (fun s hs q hq => ?_) (fun y₀ r N hr hrζ hrt hsub hN => ?_)
+    (hwK t ⟨ht.le, le_rfl⟩)
+  · have hIoo : Ioo (0 : ℝ) s ⊆ Ioo 0 t := Ioo_subset_Ioo_right hs.2
+    have hIcc : Icc (0 : ℝ) s ⊆ Icc 0 t := Icc_subset_Icc_right hs.2
+    exact hW a hEll hc i ζ x₀ ρ s q K hρ hs.1.le hq hK w w' G (hwc.mono hIcc)
+      (fun σ hσ => hwd σ (hIoo hσ)) hw0 (fun σ hσ => hgraph σ (hIoo hσ))
+      (fun σ hσ => hweak σ (hIoo hσ)) (fun σ hσ => hwK σ (hIcc hσ))
+  · refine hL a hEll hc i ζ y₀ r t N hr hrζ hrt w w' G hwc hwd hw' hgraph hGc
+      (fun σ hσ v J hvJ hv => hweak σ hσ v J hvJ ?_) hN
+    filter_upwards [hv] with y hy hyn
+    exact hy fun hmem => hyn (hsub hmem)
+
+/-- **Pointwise bound in a ball** for the transpose equation. -/
+theorem transpose_pointwise_bound_in_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (hΛ1 : 1 ≤ Λ) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
+    ∀ (a : Vec d → Mat d) (hEll : IsElliptic Λ a)
+      (hc : ∀ j k, Continuous (fun x => a x j k)) (i : Fin d) (ζ : ℂ)
+      (x₀ : Vec d) (ρ t K : ℝ), 0 < ρ → 0 < t → 0 ≤ K →
+    ∀ (w w' : ℝ → Lp ℂ 2 (volume : Measure (Vec d)))
+      (G : ℝ → Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
+      ContinuousOn w (Icc 0 t) →
+      (∀ s ∈ Ioo 0 t, HasDerivAt w (w' s) s) →
+      ContinuousOn w' (Ioc 0 t) →
+      (∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ → w 0 y = 0) →
+      (∀ s ∈ Ioo 0 t, IsPhysicalH1Graph volume (Or.inl rfl) (w s) (G s)) →
+      (∀ j, ContinuousOn (fun s => G s j) (Ioc 0 t)) →
+      (∀ s ∈ Ioo 0 t, ∀ (v : Lp ℂ 2 (volume : Measure (Vec d)))
+          (J : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
+        IsPhysicalH1Graph volume (Or.inl rfl) v J →
+        (∀ᵐ y ∂volume, y ∉ {y | euclideanNorm (y - x₀) < ρ} → v y = 0) →
+        (∫ y, v y * w' s y) + physicalBilinearForm volume a
+            (memLp_complex_elliptic_entry volume a Λ (lt_of_lt_of_le zero_lt_one hΛ1) hEll hc)
+            i 0 0 v J (w s) (G s) -
+          ζ * (∫ y, w s y * (∑ j, (a y j i : ℂ) * J j y)) = 0) →
+      (∀ s ∈ Icc 0 t, ∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ → ‖w s y‖ ≤ K) →
+      ∀ᵐ y ∂volume, euclideanNorm (y - x₀) < ρ / 8 →
+        ‖w t y‖ ≤ C * K * Real.exp (C * ‖ζ‖ ^ 2 * t - c * (ρ ^ 2 / t)) := by
+  have hΛ : 0 < Λ := lt_of_lt_of_le zero_lt_one hΛ1
+  obtain ⟨C₁, hC₁, hW⟩ := transpose_weighted_energy_on_ball d hd Λ hΛ
+  obtain ⟨C₂, hC₂, hL⟩ := transpose_local_bound_on_small_ball d Λ hΛ1
+  obtain ⟨C, c, hC, hc0, h⟩ := pointwise_of_weighted_and_local d hd Λ hΛ1 C₁ C₂ hC₁ hC₂
+  refine ⟨C, c, hC, hc0, ?_⟩
+  intro a hEll hc i ζ x₀ ρ t K hρ ht hK w w' G hwc hwd hw' hw0 hgraph hGc hweak hwK
+  refine h ζ x₀ ρ t K hρ ht hK w (fun s hs q hq => ?_) (fun y₀ r N hr hrζ hrt hsub hN => ?_)
+    (hwK t ⟨ht.le, le_rfl⟩)
+  · have hIoo : Ioo (0 : ℝ) s ⊆ Ioo 0 t := Ioo_subset_Ioo_right hs.2
+    have hIcc : Icc (0 : ℝ) s ⊆ Icc 0 t := Icc_subset_Icc_right hs.2
+    exact hW a hEll hc i ζ x₀ ρ s q K hρ hs.1.le hq hK w w' G (hwc.mono hIcc)
+      (fun σ hσ => hwd σ (hIoo hσ)) hw0 (fun σ hσ => hgraph σ (hIoo hσ))
+      (fun σ hσ => hweak σ (hIoo hσ)) (fun σ hσ => hwK σ (hIcc hσ))
+  · refine hL a hEll hc i ζ y₀ r t N hr hrζ hrt w w' G hwc hwd hw' hgraph hGc
+      (fun σ hσ v J hvJ hv => hweak σ hσ v J hvJ ?_) hN
+    filter_upwards [hv] with y hy hyn
+    exact hy fun hmem => hyn (hsub hmem)
 
 end EinsteinFull
