@@ -13,6 +13,30 @@ A reversible diffusion in a stationary random medium acquires a velocity under a
 The Einstein relation identifies the linear term in the velocity with the diffusivity of the unforced particle. The paper gives the expansion through order $d+1$.
 Lean proves all twenty-one numbered results. The paper assumes a uniformly elliptic coefficient field and bounded potential with a finite range of dependence, and uniform bounds on their derivatives.
 
+## This branch
+
+This branch contains unfinished work on a revised version of the paper, which is not in this
+repository. The other sections of this README, the paper in `paper/` and the comparators describe
+the version on `main`.
+
+The new files are in [`EinsteinFull/Dec19/`](EinsteinFull/Dec19/). The file
+[`Statements.lean`](EinsteinFull/Dec19/Statements.lean) contains the numbered results of the revised
+version and some facts used between them, each as a definition `… : Prop`, with the definitions they
+need in [`Definitions.lean`](EinsteinFull/Dec19/Definitions.lean). Such a definition states a result
+and does not prove it. A result is proved when there is a theorem whose type is this proposition.
+The new files are not part of the default target. For example, `lake build EinsteinFull.Dec19.Closing`
+builds the expansion of the velocity from the results that it still assumes.
+
+These six are only stated so far: `CorrelationTailStatement`, `SmoothedFluxDecayStatement`,
+`FieldComparisonStatement`, `CovarianceScalingStatement`, `LocalizedSolutionStatement` and
+`AveragedFluxStatement`. The theorems of `Root.lean`, `Closing.lean`, `VelocityFamilyCorollary.lean`,
+`CorrelationProfileFromFields.lean` and `CorrelationTailFromLocalMixing.lean` have statements of
+`Statements.lean` as hypotheses; they show how the results follow from each other.
+
+The expansion of the velocity, the mobility estimate and the example for the optimal order are
+theorems of the version on `main`. `velocityExpansion_proved`, `mobilityRate_proved` and
+`sharpExample_proved` restate them and are not new proofs.
+
 ## The paper
 
 A particle diffuses in a random medium in `ℝᵈ`, `d ≥ 2`. The medium is a random symmetric matrix

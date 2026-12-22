@@ -27,7 +27,7 @@ import EinsteinFull.Frozen.RegenerationTime
 import EinsteinFull.Frozen.RegenerationRecord
 
 /-!
-# Definitions for the second version of the paper
+# Definitions for the revised version of the paper
 
 The environment, the reduced law, the semigroup of the environment seen from the particle and the
 regeneration times are those of `EinsteinFull.Frozen`. This file adds the objects that the
