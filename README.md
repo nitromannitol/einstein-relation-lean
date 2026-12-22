@@ -35,7 +35,12 @@ they use no axioms other than `propext`, `Classical.choice` and `Quot.sound`.
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on
 `localizedSolution_proved` and `localMixing_proved`. All these proofs use lemmas of the
-version on `main`.
+version on `main`, and some of their steps are theorems of that version.
+
+For some results the main part of the proof is a theorem of the version on `main`, adapted to the
+new statement: `correlationRepresentation_proved`, `evolvedFieldAnalytic_proved`,
+`localEnergy_proved`, `localMixing_proved`, `regenerationFactorization`, `renewalMoment_proved` and
+`sharpExample_proved`.
 
 The theorems of `Root.lean`, `ClosingFromProfileTail.lean`, `ClosingFromEstimates.lean`,
 `VelocityFamilyCorollary.lean`, `CorrelationProfileFromFields.lean` and
