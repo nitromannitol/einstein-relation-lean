@@ -80,7 +80,8 @@ run_cmd do
       throwError "{root} does not use the two steps through the correlation kernels"
     let bad := s.toList.filter (isPreviousMain env)
     unless bad.isEmpty do throwError "{root} uses {bad}"
-    logInfo m!"{root}: {s.size} constants of this repository, none of them a previous theorem"
+    logInfo (m!"{root}: {s.size} constants of this repository, neither the previous expansion of " ++
+      m!"the velocity nor the previous mobility estimate among them")
   let control := (reached env ``velocityExpansion_proved).toList.filter (isPreviousMain env)
   if control.isEmpty then throwError "the control failed: the search found nothing"
   logInfo m!"control velocityExpansion_proved: {control}"
