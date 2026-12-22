@@ -44,6 +44,12 @@ its even powers in the expansion vanish, and the velocity divided by the force d
 diffusivity in the direction of the force by at most a constant times `λ² log (1 / |λ|)` in dimension
 two and `λ²` in higher dimensions. The axiom report contains these three theorems.
 
+[`NoTaylorExpansion.lean`](EinsteinFull/Dec19/NoTaylorExpansion.lean) contains a consequence of the
+expansion in odd dimension `d`, also mentioned in the introduction. If the coefficient of the
+critical term is not zero, then no polynomial of degree at most `d + 1` approximates the velocity up
+to `o(λ^(d+1))` as `λ` tends to zero from both sides. Whether the coefficient is zero is not decided
+here. The axiom report contains the two theorems of this file.
+
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on

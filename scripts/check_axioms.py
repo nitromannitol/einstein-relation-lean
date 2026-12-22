@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Require one axiom report for each of the twenty-one numbered results, the regeneration, mixing and physical diffusion companions, every theorem of
-EinsteinFull/Dec19/Closing.lean, localizedSolution_everywhere and the three theorems for laws invariant under reflection, listing the three standard axioms and otherwise only the literature inputs of the README. Usage: check_axioms.py <log of EinsteinFullAudit/Axioms.lean>"""
+EinsteinFull/Dec19/Closing.lean, localizedSolution_everywhere, the three theorems for laws invariant under reflection and the two on polynomial approximation in odd dimension, listing the three standard axioms and otherwise only the literature inputs of the README. Usage: check_axioms.py <log of EinsteinFullAudit/Axioms.lean>"""
 import pathlib
 import re
 import sys
@@ -55,6 +55,7 @@ expected = {
     'EinsteinFull.Dec19.Closing.leadingFieldRescaling', 'EinsteinFull.Dec19.Closing.leadingProfileForm',
     'EinsteinFull.Dec19.localizedSolution_everywhere', 'EinsteinFull.Dec19.velocityOdd',
     'EinsteinFull.Dec19.reflectionExpansion', 'EinsteinFull.Dec19.reflectionMobilityRate',
+    'EinsteinFull.Dec19.no_taylorExpansion_of_odd_criticalTerm', 'EinsteinFull.Dec19.velocity_no_taylorExpansion',
 }
 standard = {'propext', 'Classical.choice', 'Quot.sound'}
 # The literature inputs of the README, each stated in EinsteinFull/External/; the comparator
