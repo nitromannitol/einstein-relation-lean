@@ -4,8 +4,8 @@ import EinsteinFull.Closures.RootClosuresS3
 /-!
 # The local energy of the evolved field
 
-The first version of the paper has this bound with an additional power of `1 + ‖ζ‖√t`. The
-exponential factor absorbs that power.
+The version of the paper in the folder `paper` has this bound with an additional power of
+`1 + ‖ζ‖√t`. The exponential factor absorbs that power.
 -/
 
 open MeasureTheory
