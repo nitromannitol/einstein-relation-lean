@@ -1,4 +1,4 @@
-import EinsteinFull.Dec19.Closing
+import EinsteinFull.Dec19.ClosingFromProfileTail
 import EinsteinFull.Dec19.CorrelationProfileFromFields
 import EinsteinFull.Dec19.CorrelationTailFromLocalMixing
 import EinsteinFull.Dec19.LocalMixingProof

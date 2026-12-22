@@ -24,17 +24,20 @@ The new files are in [`EinsteinFull/Dec19/`](EinsteinFull/Dec19/). The file
 version and some facts used between them, each as a definition `… : Prop`, with the definitions they
 need in [`Definitions.lean`](EinsteinFull/Dec19/Definitions.lean). Such a definition states a result
 and does not prove it. A result is proved when there is a theorem whose type is this proposition.
-The new files are not part of the default target. For example,
-`lake build EinsteinFull.Dec19.MainTheorem` builds the expansion of the velocity.
 
-Every numbered result of the revised version has such a theorem.
+Every numbered result of the revised version has such a theorem, and
+[`Closing.lean`](EinsteinFull/Dec19/Closing.lean) lists them in the order of the paper. The new files
+are not part of the default target; `lake build EinsteinFull.Dec19.Closing` builds all these
+theorems. [`ClosingAudit.lean`](EinsteinFull/Dec19/ClosingAudit.lean) checks when it is built that
+they use no axioms other than `propext`, `Classical.choice` and `Quot.sound`.
+
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on
 `localizedSolution_proved` and `localMixing_proved`. All these proofs use lemmas of the
 version on `main`.
 
-The theorems of `Root.lean`, `Closing.lean`, `ClosingFromEstimates.lean`,
+The theorems of `Root.lean`, `ClosingFromProfileTail.lean`, `ClosingFromEstimates.lean`,
 `VelocityFamilyCorollary.lean`, `CorrelationProfileFromFields.lean` and
 `CorrelationTailFromLocalMixing.lean` have statements of `Statements.lean` as hypotheses; they show
 how the results follow from each other.
