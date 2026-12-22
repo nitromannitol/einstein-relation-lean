@@ -1,6 +1,7 @@
 import EinsteinFull.Dec19.PointwiseBoundDifference
 import EinsteinFull.Dec19.AdjointForwardData
 import EinsteinFull.Dec19.AdjointBoundedData
+import EinsteinFull.Dec19.TransposeGradientInequality
 
 /-!
 # Gradient of the difference of two evolutions in a unit ball
@@ -12,9 +13,6 @@ ball has `L²` norm at most `C M exp (C ‖ζ‖² t - c ρ² / (1 + t))`.
 
 The argument is static: at each time the difference solves an equation in the
 ball whose right side is the difference of the two bounded time derivatives.
-
-For the transpose equation the cutoff inequality which keeps the gradient is a
-hypothesis here.
 -/
 
 open MeasureTheory Set Filter
@@ -26,28 +24,6 @@ namespace EinsteinFull
 open EinsteinRelation
 
 variable {d : ℕ}
-
-/-- The inequality at one time for the adjoint equation, with the gradient kept. -/
-def TransposeCutoffGradientInequality (d : ℕ) (Λ : ℝ) (hΛ : 0 < Λ) : Prop :=
-  ∀ (a : Vec d → Mat d) (hEll : IsElliptic Λ a)
-    (hc : ∀ j k, Continuous (fun x => a x j k)) (i : Fin d) (ζ : ℂ)
-    (U : Set (Vec d)) (φ : Vec d → ℝ),
-    ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ → Function.support φ ⊆ U →
-  ∀ (u V : Lp ℂ 2 (volume : Measure (Vec d)))
-    (G : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-    IsPhysicalH1Graph volume (Or.inl rfl) u G →
-    (∀ (v : Lp ℂ 2 (volume : Measure (Vec d)))
-      (J : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-      IsPhysicalH1Graph volume (Or.inl rfl) v J →
-      (∀ᵐ x ∂volume, x ∉ U → v x = 0) →
-      (∫ x, v x * V x) + physicalBilinearForm volume a
-        (memLp_complex_elliptic_entry volume a Λ hΛ hEll hc) i 0 0 v J u G -
-        ζ * (∫ x, u x * (∑ j, (a x j i : ℂ) * J j x)) = 0) →
-    (Λ⁻¹ / 8) * (∫ x, φ x ^ 2 * (∑ j, ‖G j x‖ ^ 2)) ≤
-      -(∫ x, (φ x : ℂ) ^ 2 * star (u x) * V x).re +
-      (2 * (d : ℝ) * ((d : ℝ) + 1) * Λ ^ 3 + (d : ℝ) * (2 * Λ ^ 3 + Λ)) *
-        ∫ x, (‖ζ‖ ^ 2 * φ x ^ 2 +
-          (∑ j, (coordinateDerivative j φ x) ^ 2)) * ‖u x‖ ^ 2
 
 /-- The inequality for all cutoffs supported in the ball of radius three. -/
 private def CutoffBound (c0 K : ℝ) (ζ : ℂ) (z : Vec d)
@@ -636,7 +612,6 @@ theorem gradient_difference_on_unit_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ) (h�
 
 /-- The transpose cutoff inequality for the difference of two solutions at one time. -/
 private theorem gradDiff_transpose_cut {Λ : ℝ} (hΛ1 : 1 ≤ Λ) (hd : 1 ≤ d)
-    (hT : TransposeCutoffGradientInequality d Λ (lt_of_lt_of_le zero_lt_one hΛ1))
     (a b : Vec d → Mat d) (hEa : IsElliptic Λ a) (hEb : IsElliptic Λ b)
     (hca : ∀ j k, Continuous (fun x => a x j k))
     (hcb : ∀ j k, Continuous (fun x => b x j k))
@@ -662,7 +637,7 @@ private theorem gradDiff_transpose_cut {Λ : ℝ} (hΛ1 : 1 ≤ Λ) (hd : 1 ≤ 
       (2 * (d : ℝ) * ((d : ℝ) + 1) * Λ ^ 3 + (d : ℝ) * (2 * Λ ^ 3 + Λ)) ζ z
       (f - f') (g - g') (fun j => Gf j - Gf' j) := by
   intro φ hφ hφc hsupp
-  exact hT a hEa hca i ζ {y | euclideanNorm (y - z) < 3} φ hφ hφc hsupp (f - f') (g - g')
+  exact transpose_cutoff_gradient_inequality a Λ (lt_of_lt_of_le zero_lt_one hΛ1) hEa hca i ζ {y | euclideanNorm (y - z) < 3} φ hφ hφc hsupp (f - f') (g - g')
     (fun j => Gf j - Gf' j) (physicalH1Graph_sub hG hG') fun v J hv hvU =>
       difference_transpose_weak_equation (lt_of_lt_of_le zero_lt_one hΛ1) hd a b hEa hEb hca hcb
         i ζ z 3 hab f f' g g' Gf Gf' heq heq' v J hv hvU
@@ -696,8 +671,7 @@ private theorem gradDiff_zero_transpose (a : Vec d → Mat d) (i : Fin d) (ζ : 
 /-- The gradients in the unit ball of the difference of two transpose evolutions, for fields and
 data which agree on the ball of radius `ρ`. -/
 theorem transpose_gradient_difference_on_unit_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ)
-    (hΛ1 : 1 ≤ Λ)
-    (hT : TransposeCutoffGradientInequality d Λ (lt_of_lt_of_le zero_lt_one hΛ1)) :
+    (hΛ1 : 1 ≤ Λ) :
     ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
     ∀ (M₁ M₂ : ℕ → ℝ) (ω ω' : FieldPair d),
       IsElliptic Λ ω.1 → IsElliptic Λ ω'.1 →
@@ -751,7 +725,7 @@ theorem transpose_gradient_difference_on_unit_ball (d : ℕ) (hd : 2 ≤ d) (Λ 
         (0 : Lp ℂ 2 (volume : Measure (Vec d))) (fun _ => 0) := by
       have := physicalH1Graph_sub hG hG
       simpa only [sub_self] using this
-    have h := gradDiff_transpose_cut hΛ1 hd1 hT a a ha ha hac hac i ζ z (fun _ _ => rfl)
+    have h := gradDiff_transpose_cut hΛ1 hd1 a a ha ha hac hac i ζ z (fun _ _ => rfl)
       f 0 g 0 G (fun _ => 0) hG hG0 heq (fun v Gv _ => gradDiff_zero_transpose a i ζ v Gv)
     simpa only [sub_zero] using h
   have hbdd : ∀ (ω : FieldPair d), IsElliptic Λ ω.1 →
@@ -774,7 +748,7 @@ theorem transpose_gradient_difference_on_unit_ball (d : ℕ) (hd : 2 ≤ d) (Λ 
   obtain ⟨Gf', hGf', heq'⟩ := hfg'
   obtain rfl := physicalH1Graph_gradient_unique volume (Or.inl rfl) f G Gf hG hGf
   obtain rfl := physicalH1Graph_gradient_unique volume (Or.inl rfl) f' G' Gf' hG' hGf'
-  exact gradDiff_transpose_cut hΛ1 hd1 hT ω.1 ω'.1 hE hE' hca hcb i ζ x₀
+  exact gradDiff_transpose_cut hΛ1 hd1 ω.1 ω'.1 hE hE' hca hcb i ζ x₀
     (fun y hy => hab y (lt_of_lt_of_le hy hρ3)) f f' g g' G G' hG hG' heq heq'
 
 end EinsteinFull
