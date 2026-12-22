@@ -13,7 +13,8 @@ import Mathlib.Probability.IdentDistrib
 Every declaration in this file is a proposition that is only stated here. A theorem whose type is
 one of these propositions proves it. In all statements the constants depend on the dimension and on
 the structural data (ellipticity, range of dependence, bounds of the derivatives) and not on the
-law of the environment.
+law of the environment. They may also depend on the parameters that are quantified before them, such
+as the exponent `p`.
 -/
 
 open MeasureTheory Filter
