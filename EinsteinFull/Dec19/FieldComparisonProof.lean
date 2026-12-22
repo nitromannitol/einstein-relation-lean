@@ -6,6 +6,7 @@ import EinsteinFull.Calculus.C3SmoothedDuhamelClosureSupport
 import EinsteinFull.Dec19.DriftDivergence
 import EinsteinFull.Dec19.SchwarzForce
 import EinsteinFull.Dec19.ZeroForceFlux
+import EinsteinFull.Dec19.WeakDuhamel
 
 /-!
 # Comparison of the evolved fields with the homogenized evolution of the joint field
@@ -15,7 +16,7 @@ homogenized evolution of its initial value as an integral of the source operator
 centered flux.  The flux at force `ζ` is replaced by the flux at force zero with Schwarz's lemma in
 the force, and the integral is split at the time `t / 4`.
 
-The last theorem assumes only the Duhamel formula.
+The last theorem has no hypothesis: it applies the proofs of these inputs.
 -/
 
 open MeasureTheory Filter Set
@@ -693,5 +694,11 @@ theorem fieldComparison_of_weakDuhamel (hDuh : WeakDuhamelFormula) : FieldCompar
     (fun _ hd D Q hQ β a μ hobs P Pdag hPair Z hZ i G J hflux j =>
       integral_centered_flux_zeroForce hd D Q hQ β a μ hobs P Pdag hPair Z hZ i G J hflux j)
     hDuh
+
+/-- The comparison of the evolved fields with the model endpoints. -/
+theorem fieldComparison_proved : FieldComparisonStatement :=
+  fieldComparison_of_weakDuhamel
+    (fun _ hd D Q hQ β a μ hobs P Pdag hPair ν ζ G J hflux T hT B hB S hS =>
+      weak_duhamel hd D Q hQ β a μ hobs P Pdag hPair ν ζ G J hflux T hT B hB S hS)
 
 end EinsteinFull.Dec19
