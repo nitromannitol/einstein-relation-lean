@@ -8,7 +8,7 @@ import EinsteinFull.Frozen.ComplexLocalObservation
 import Mathlib.Probability.IdentDistrib
 
 /-!
-# Statements for the second version of the paper
+# Statements for the revised version of the paper
 
 Every declaration in this file is a proposition that is only stated here. A theorem whose type is
 one of these propositions proves it. In all statements the constants depend on the dimension and on
