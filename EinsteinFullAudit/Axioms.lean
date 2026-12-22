@@ -1,8 +1,9 @@
 import EinsteinFull
 import EinsteinFull.Dec19.Closing
 import EinsteinFull.Dec19.LocalizedSolutionEverywhere
+import EinsteinFull.Dec19.ReflectionSymmetry
 
-/-! The axiom report of every numbered result and the regeneration, mixing and physical diffusion companions, of every theorem of `EinsteinFull.Dec19.Closing`, and of `EinsteinFull.Dec19.localizedSolution_everywhere`; `scripts/check_axioms.py` checks it. -/
+/-! The axiom report of every numbered result and the regeneration, mixing and physical diffusion companions, of every theorem of `EinsteinFull.Dec19.Closing`, of `EinsteinFull.Dec19.localizedSolution_everywhere`, and of the three theorems for laws invariant under reflection; `scripts/check_axioms.py` checks it. -/
 
 #print axioms EinsteinFull.Frozen.uniform_small_force_expansion
 #print axioms EinsteinFull.Frozen.mobility_rate
@@ -77,3 +78,6 @@ import EinsteinFull.Dec19.LocalizedSolutionEverywhere
 #print axioms EinsteinFull.Dec19.Closing.leadingFieldRescaling
 #print axioms EinsteinFull.Dec19.Closing.leadingProfileForm
 #print axioms EinsteinFull.Dec19.localizedSolution_everywhere
+#print axioms EinsteinFull.Dec19.velocityOdd
+#print axioms EinsteinFull.Dec19.reflectionExpansion
+#print axioms EinsteinFull.Dec19.reflectionMobilityRate

@@ -37,6 +37,13 @@ solution at the centre of the localization. The theorem `localizedSolution_every
 [`LocalizedSolutionEverywhere.lean`](EinsteinFull/Dec19/LocalizedSolutionEverywhere.lean) proves the
 same with a measurable value at every point; the axiom report contains it as well.
 
+[`ReflectionSymmetry.lean`](EinsteinFull/Dec19/ReflectionSymmetry.lean) contains a consequence of the
+expansion for environments whose law is invariant under the reflection `x ↦ -x`, which the paper
+mentions in the introduction. The velocity is then an odd function of the force, the coefficients of
+its even powers in the expansion vanish, and the velocity divided by the force differs from the
+diffusivity in the direction of the force by at most a constant times `λ² log (1 / |λ|)` in dimension
+two and `λ²` in higher dimensions. The axiom report contains these three theorems.
+
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on
