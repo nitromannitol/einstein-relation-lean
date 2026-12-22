@@ -32,6 +32,11 @@ what they need. [`ClosingAudit.lean`](EinsteinFull/Dec19/ClosingAudit.lean) chec
 that they use no axioms other than `propext`, `Classical.choice` and `Quot.sound`. The axiom report
 in [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) contains them too.
 
+The statement on the solution for the localized coefficients gives a measurable value of this
+solution at the centre of the localization. The theorem `localizedSolution_everywhere` in
+[`LocalizedSolutionEverywhere.lean`](EinsteinFull/Dec19/LocalizedSolutionEverywhere.lean) proves the
+same with a measurable value at every point; the axiom report contains it as well.
+
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on

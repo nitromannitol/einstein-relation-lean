@@ -1,7 +1,8 @@
 import EinsteinFull
 import EinsteinFull.Dec19.Closing
+import EinsteinFull.Dec19.LocalizedSolutionEverywhere
 
-/-! The axiom report of every numbered result and the regeneration, mixing and physical diffusion companions, and of every theorem of `EinsteinFull.Dec19.Closing`; `scripts/check_axioms.py` checks it. -/
+/-! The axiom report of every numbered result and the regeneration, mixing and physical diffusion companions, of every theorem of `EinsteinFull.Dec19.Closing`, and of `EinsteinFull.Dec19.localizedSolution_everywhere`; `scripts/check_axioms.py` checks it. -/
 
 #print axioms EinsteinFull.Frozen.uniform_small_force_expansion
 #print axioms EinsteinFull.Frozen.mobility_rate
@@ -75,3 +76,4 @@ import EinsteinFull.Dec19.Closing
 #print axioms EinsteinFull.Dec19.Closing.leadingTestFunctionBound
 #print axioms EinsteinFull.Dec19.Closing.leadingFieldRescaling
 #print axioms EinsteinFull.Dec19.Closing.leadingProfileForm
+#print axioms EinsteinFull.Dec19.localizedSolution_everywhere
