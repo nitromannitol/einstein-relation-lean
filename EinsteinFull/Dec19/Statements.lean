@@ -286,4 +286,86 @@ def SharpExampleStatement : Prop :=
         dot (lam⁻¹ • velocity lam - covariance.mulVec (unitVector (firstDir hd)))
           (unitVector (firstDir hd)) / lam) (𝓝[>] (0 : ℝ)) (𝓝 c₀)
 
+/-! ## Decay of the evolved fields and comparison with their approximation -/
+
+/-- The evolved fields are entire functions of the force with values in `L²`, and their `L^p` norms
+are bounded for bounded times and bounded forces. -/
+def EvolvedFieldAnalyticStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (p : ℝ), 2 ≤ p → ∀ T M : ℝ, ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag → ∀ (ν : EndpointIndex d) (t : ℝ≥0),
+    Differentiable ℂ (fun ζ : ℂ => indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) ∧
+    ((t : ℝ) ≤ T → ∀ ζ : ℂ, ‖ζ‖ ≤ M →
+      eLpNorm (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t : FieldPair d → ℂ)
+        (ENNReal.ofReal p) (reducedLaw Q) ≤ ENNReal.ofReal C)
+
+/-- Decay of the Gaussian averages of the evolved fields in `L^p`. The constant may depend
+on `p`. -/
+def SmoothedFieldDecayStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (p : ℝ), 2 ≤ p → ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 2 → ∀ t s : ℝ≥0,
+    eLpNorm (gaussianSemigroup hd Q s
+        (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) : FieldPair d → ℂ)
+      (ENNReal.ofReal p) (reducedLaw Q) ≤
+      ENNReal.ofReal (C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) * (1 + ‖ζ‖ * Real.sqrt (s : ℝ)) *
+        (1 + (t : ℝ) + (s : ℝ)) ^ (-(1 / 2 : ℝ) - (d : ℝ) / 4))
+
+/-- Decay of the Gaussian averages of the centered fluxes in `L²`, with an exponent `δ` that depends
+only on the data. -/
+def SmoothedFluxDecayStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d),
+  ∃ (δ C : ℝ), 0 < δ ∧ δ < 1 / 2 ∧ 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag → SmoothedFluxDecay hd Q P Pdag β a μ δ C
+
+/-- Comparison of the evolved fields with their approximation. The exponent `δ` and the constant
+`C₀` are those of a bound for the averaged centered fluxes that the law is assumed to satisfy. -/
+def FieldComparisonStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (δ C₀ : ℝ), 0 < δ → δ < 1 / 2 → 0 < C₀ →
+  ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag → SmoothedFluxDecay hd Q P Pdag β a μ δ C₀ →
+  ∀ Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q), IsJointObservation Q Z →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 2 → ∀ (t : ℝ≥0) (ht : 4 ≤ (t : ℝ)),
+    ‖indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ (t / 2) -
+        modelEndpoint hd Q Z ν ((t : ℝ) / 2) (by linarith) ζ‖ ≤
+      C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) *
+        (t : ℝ) ^ (-(1 / 2 : ℝ) - (d : ℝ) / 4 - δ / (d : ℝ))
+
+/-! ## Covariance at large scales -/
+
+/-- The covariance of the rescaled field `Z` converges to a deterministic symmetric positive
+semidefinite matrix, with a rate and with the `L¹` norms of the derivatives of the test functions up
+to order `d + 1`. The products are bilinear. -/
+def CovarianceScalingStatement : Prop :=
+  ∀ (d : ℕ), 2 ≤ d → ∀ D : StructuralData d,
+  ∃ (δ₂ C : ℝ), 0 < δ₂ ∧ 0 < C ∧
+  ∀ Q : EnvironmentLaw d D.ellipticity D.dependenceRange, HasSmoothBounds D Q →
+  ∃ covariance : Matrix (JointObservationIndex d) (JointObservationIndex d) ℝ,
+    covariance.PosSemidef ∧
+    (∀ ξ : EuclideanSpace ℝ (JointObservationIndex d),
+      ‖WithLp.toLp 2 (covariance.mulVec (WithLp.ofLp ξ))‖ ≤ C * ‖ξ‖) ∧
+    ∀ Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q), IsJointObservation Q Z →
+    ∀ (R : ℝ) (hR : 2 ≤ R)
+      (F G : SchwartzMap (Vec d) (EuclideanSpace ℂ (JointObservationIndex d))),
+      ‖(∫ ω, scaledJointPairing Q R (by linarith) Z F ω *
+          scaledJointPairing Q R (by linarith) Z G ω ∂reducedLaw Q) -
+        ∫ x : Vec d, ∑ k : JointObservationIndex d, ∑ l : JointObservationIndex d,
+          F x k * (covariance k l : ℂ) * G x l‖ ≤
+        C * R ^ (-δ₂) * derivativeL1Norm (d + 1) F * derivativeL1Norm (d + 1) G
+
 end EinsteinFull.Dec19

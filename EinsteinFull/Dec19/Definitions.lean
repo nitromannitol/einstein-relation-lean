@@ -1,3 +1,12 @@
+import EinsteinFull.Frozen.ComplexTransposeSemigroup
+import EinsteinFull.Frozen.IndexedEndpoint
+import EinsteinFull.Frozen.UncenteredEndpoint
+import EinsteinFull.Frozen.EndpointWeakFlux
+import EinsteinFull.Frozen.GaussianAverage
+import EinsteinFull.Frozen.ModelVelocityEndpoint
+import EinsteinFull.Frozen.ModelTransposeEndpoint
+import EinsteinFull.Frozen.ModelClockEndpoint
+import EinsteinFull.Frozen.JointCovariance
 import EinsteinFull.Frozen.SmoothEnvironment
 import EinsteinFull.Frozen.ComplexEnvironmentSemigroup
 import EinsteinFull.Frozen.ReducedCoefficientObservation
@@ -127,5 +136,52 @@ noncomputable def regenerationTail {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (
 noncomputable def tailGeneratingFunction {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀) (lam r₁ : ℝ) (K : Regeneration.CoupledQuenchedLaws d) (z : ℂ) : ℂ :=
   ∑' n : ℕ, (regenerationTail hd Q lam r₁ K n : ℂ) * z ^ n
+
+/-! ## Evolved fields, their fluxes and their approximation -/
+
+/-- `P ζ` is the semigroup with complex force `ζ` and `Pdag ζ` is its transpose, for every `ζ`. -/
+structure IsEvolutionPair {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)) : Prop where
+  forward : IsForcedSemigroupFamily hd Q P
+  transpose : ∀ ζ : ℂ, IsComplexTransposeSemigroup Q (P ζ) (Pdag ζ)
+
+/-- The Gaussian average with the covariance matrix `s` times the homogenized matrix, and the
+identity for `s = 0`. -/
+noncomputable def gaussianSemigroup {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (s : ℝ≥0) (F : Lp ℂ 2 (reducedLaw Q)) : Lp ℂ 2 (reducedLaw Q) :=
+  if hs : 0 < (s : ℝ) then gaussianAverage hd Q s hs F else F
+
+/-- The approximation of the evolved field with index `ν` at time `T`, which is the homogenized
+evolution of the field `Z`. -/
+noncomputable def modelEndpoint {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q)) (ν : EndpointIndex d)
+    (T : ℝ) (hT : 0 < T) (ζ : ℂ) : Lp ℂ 2 (reducedLaw Q) :=
+  match ν with
+  | .inl i => modelVelocityEndpoint hd Q Z i T hT ζ
+  | .inr true => modelTransposeEndpoint hd Q Z T hT ζ
+  | .inr false => modelClockEndpoint hd Q Z T hT ζ
+
+/-- For every index, every force of absolute value at most two and every time, the evolved field
+has a gradient, and the Gaussian averages of its centered flux satisfy the bound with the exponent
+`δ` and the constant `C`. -/
+def SmoothedFluxDecay {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q))
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)) (δ C : ℝ) : Prop :=
+  ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 2 → ∀ t : ℝ≥0,
+    (∃ G J : Fin d → Lp ℂ 2 (reducedLaw Q), IsEndpointWeakFlux hd Q ν ζ a
+      (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G J) ∧
+    ∀ G J : Fin d → Lp ℂ 2 (reducedLaw Q), IsEndpointWeakFlux hd Q ν ζ a
+      (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G J → ∀ s : ℝ≥0,
+      Real.sqrt (∑ j : Fin d, ‖gaussianSemigroup hd Q s (centeredComplexLp Q (J j))‖ ^ 2) ≤
+        C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) * (1 + (t : ℝ)) ^ (-1 : ℝ) *
+          min ((1 + (t : ℝ)) ^ (-((d : ℝ) / 4)))
+            ((1 + (t : ℝ)) ^ (-δ) * (1 + (s : ℝ)) ^ (-((d : ℝ) / 4)))
+
+/-- The sum of the `L¹` norms of all partial derivatives of order at most `N`. -/
+noncomputable def derivativeL1Norm {d : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (N : ℕ) (F : Vec d → E) : ℝ :=
+  ∑ k ∈ Finset.range (N + 1), ∑ dirs : Fin k → Fin d,
+    ∫ x : Vec d, ‖iteratedFDeriv ℝ k F x (fun j => unitVector (dirs j))‖
 
 end EinsteinFull.Dec19
