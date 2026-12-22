@@ -368,4 +368,162 @@ def CovarianceScalingStatement : Prop :=
           F x k * (covariance k l : ℂ) * G x l‖ ≤
         C * R ^ (-δ₂) * derivativeL1Norm (d + 1) F * derivativeL1Norm (d + 1) G
 
+/-! ## Local estimates -/
+
+/-- Comparison of the solution without centering with the solution for the localized coefficients,
+at a point and for the gradient in the unit ball, and a bound for the solution itself. The point
+value of the localized solution is measurable with respect to the coefficients in the ball of radius
+`2ρ`. The solution at the point `x` is the stationary field at the translated environment, so the
+exceptional null set may depend on `t`, `ζ`, `ρ` and `x`. -/
+def LocalizedSolutionStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (χ : C(Vec d, ℝ)), IsUnitCutoff χ →
+  ∃ (C c : ℝ), 0 < C ∧ 0 < c ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 4 → ∀ t : ℝ≥0,
+  ∃ G : Fin d → Lp ℂ 2 (reducedLaw Q),
+    HasComplexHorizontalGradient (reducedLaw Q) (reducedLaw_stationary Q)
+      (uncenteredEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G ∧
+    (∀ x : Vec d, ∀ᵐ ω ∂reducedLaw Q,
+      IntegrableOn (fun y => ∑ j, ‖G j (translate y ω)‖ ^ 2) (openBall x 1) ∧
+      ‖uncenteredEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t (translate x ω)‖ +
+          Real.sqrt (∫ y in openBall x 1, ∑ j, ‖G j (translate y ω)‖ ^ 2) ≤
+        C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ))) ∧
+    ∀ (ρ : ℝ), 1 ≤ ρ → ∀ x : Vec d,
+      ∃ value : FieldPair d → ℂ,
+        @Measurable _ _ (localSigma (openBall x (2 * ρ))) inferInstance value ∧
+        ∀ᵐ ω ∂reducedLaw Q, ∃ (w : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d)))
+          (Gw : Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
+          IsSpatialEvolution hd (localizedPair χ ρ x ω) ν ζ w ∧
+          IsPhysicalH1Graph volume (Or.inl rfl) (w t) Gw ∧
+          HasPointValue (fun y => initialDatumAtInfinity hd ν ζ + w t y) x (value ω) ∧
+          ‖uncenteredEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t (translate x ω) - value ω‖ +
+              Real.sqrt (∫ y in openBall x 1, ∑ j, ‖G j (translate y ω) - Gw j y‖ ^ 2) ≤
+            C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ) - c * ρ ^ 2 / (1 + (t : ℝ)))
+
+/-- The `L^p` norm of the local energy of the evolved field, for every complex force. The constant
+may depend on `p`. -/
+def LocalEnergyStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (p : ℝ), 2 ≤ p → ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ) (t : ℝ≥0) (ht : 0 < (t : ℝ)),
+  ∃ (G : Fin d → Lp ℂ 2 (reducedLaw Q)) (V : Lp ℂ 2 (reducedLaw Q)),
+    HasComplexHorizontalGradient (reducedLaw Q) (reducedLaw_stationary Q)
+      (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G ∧
+    HasDerivAt (fun r : ℝ => indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ r.toNNReal) V (t : ℝ) ∧
+    ∀ (ρ : ℝ) (x : Vec d) (hρ : Real.sqrt (t : ℝ) ≤ ρ),
+      eLpNorm (localSpatialEnergy Q t ρ (lt_of_lt_of_le (Real.sqrt_pos.mpr ht) hρ) x G V)
+        (ENNReal.ofReal p) (reducedLaw Q) ≤
+        ENNReal.ofReal (C * (t : ℝ) ^ (-(1 / 2 : ℝ)) * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ))) *
+          eLpNorm (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ (t / 8) : FieldPair d → ℂ)
+            (ENNReal.ofReal p) (reducedLaw Q)
+
+/-- The `L^p` norm of the difference between the evolved field and its Gaussian average, for every
+complex force. The constant may depend on `p`. -/
+def GaussianOscillationStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d) (p : ℝ), 2 ≤ p → ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ) (t b : ℝ≥0), 0 < (t : ℝ) → 0 < (b : ℝ) → (b : ℝ) ≤ 1 →
+    eLpNorm ((indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t -
+        gaussianSemigroup hd Q (b * t) (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) :
+          Lp ℂ 2 (reducedLaw Q)) : FieldPair d → ℂ) (ENNReal.ofReal p) (reducedLaw Q) ≤
+      ENNReal.ofReal (C * (b : ℝ) ^ (1 / p) * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ))) *
+        eLpNorm (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ (t / 8) : FieldPair d → ℂ)
+          (ENNReal.ofReal p) (reducedLaw Q)
+
+/-- Bound for the `L^p` norm of the Gaussian averages of the centered flux; the right side contains
+the evolved field at an earlier time. The exponent `ε` depends only on the data, the constant also
+on `p`. -/
+def AveragedFluxStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d), ∃ ε : ℝ, 0 < ε ∧
+  ∀ p : ℝ, 2 ≤ p → ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+    (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+    (μ : Lp ℂ 2 (reducedLaw Q)), IsObservationTriple Q hQ β a μ →
+  ∀ P Pdag : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsEvolutionPair hd Q P Pdag →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ), ‖ζ‖ ≤ 2 → ∀ t : ℝ≥0,
+    (∃ G J : Fin d → Lp ℂ 2 (reducedLaw Q), IsEndpointWeakFlux hd Q ν ζ a
+      (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G J) ∧
+    ∀ G J : Fin d → Lp ℂ 2 (reducedLaw Q), IsEndpointWeakFlux hd Q ν ζ a
+      (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ t) G J → ∀ s : ℝ≥0, 0 < (s : ℝ) →
+      eLpNorm (fun ω => Real.sqrt (∑ j : Fin d,
+          ‖gaussianSemigroup hd Q s (centeredComplexLp Q (J j)) ω‖ ^ 2))
+        (ENNReal.ofReal p) (reducedLaw Q) ≤
+        ENNReal.ofReal (C * Real.exp (C * ‖ζ‖ ^ 2 * (t : ℝ)) * (1 + (t : ℝ)) ^ (-1 - ε) *
+            (s : ℝ) ^ (-((d : ℝ) / 4)) *
+            (1 + (1 + (t : ℝ)) / (s : ℝ)) ^ ((1 / 2 : ℝ) + (d : ℝ) / 4)) *
+          (1 + ENNReal.ofReal ((t : ℝ) ^ ((1 / 2 : ℝ) + (d : ℝ) / 4)) *
+            eLpNorm (indexedEndpoint hd Q ν ζ (P ζ) (Pdag ζ) β a μ (t / 8) : FieldPair d → ℂ)
+              (ENNReal.ofReal p) (reducedLaw Q))
+
+/-! ## The semigroup as an expectation over paths -/
+
+/-- For every complex force the semigroup is the expectation, over the time-changed diffusion
+without force from the origin, of the observation along the path times the exponential weight. -/
+def PathFormulaStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d)
+    (Q : EnvironmentLaw d D.ellipticity D.dependenceRange), HasSmoothBounds D Q →
+  ∀ Y : QuenchedPathLaws d,
+    (∀ᵐ ω ∂Q.measure, SolvesMartingaleProblem (reducedGenerator (firstDir hd) ω 0) 0 (Y (0, ω))) →
+  ∀ P : ℂ → ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+    IsForcedSemigroupFamily hd Q P →
+  ∀ (ζ : ℂ) (t : ℝ≥0) (f : Lp ℂ 2 (reducedLaw Q)), ∀ᵐ ω ∂Q.measure,
+    Integrable (fun γ : Path d => f (translate (γ t) (reduce ω)) *
+      exponentialWeight hd (reducedCoefficient ω) ζ t γ) (Y (0, ω)) ∧
+    P ζ t f (reduce ω) = ∫ γ : Path d, f (translate (γ t) (reduce ω)) *
+      exponentialWeight hd (reducedCoefficient ω) ζ t γ ∂Y (0, ω)
+
+/-! ## Three computations for the leading fields -/
+
+/-- The test functions of the leading fields are Schwartz functions, and the `L¹` norms of their
+derivatives up to order `d + 1` grow at most like a Gaussian in the rescaled force. -/
+def LeadingTestFunctionBoundStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d), ∃ C : ℝ, 0 < C ∧
+  ∀ Q : EnvironmentLaw d D.ellipticity D.dependenceRange, HasSmoothBounds D Q →
+  ∀ (ν : EndpointIndex d) (z : ℂ),
+    ∃ F : SchwartzMap (Vec d) (EuclideanSpace ℂ (JointObservationIndex d)),
+      (∀ x, F x = leadingTestFunction hd Q ν z x) ∧
+      derivativeL1Norm (d + 1) F ≤ C * Real.exp (C * ‖z‖ ^ 2)
+
+/-- The leading field at time `t / 2` is the pairing of its test function with the field of the
+coefficients rescaled by `√t`. -/
+def LeadingFieldRescalingStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d)
+    (Q : EnvironmentLaw d D.ellipticity D.dependenceRange), HasSmoothBounds D Q →
+  ∀ Z : JointObservationIndex d → Lp ℂ 2 (reducedLaw Q), IsJointObservation Q Z →
+  ∀ (ν : EndpointIndex d) (ζ : ℂ) (t : ℝ) (ht : 0 < t)
+    (F : SchwartzMap (Vec d) (EuclideanSpace ℂ (JointObservationIndex d))),
+    (∀ x, F x = leadingTestFunction hd Q ν (ζ * (Real.sqrt t : ℂ)) x) →
+    modelEndpoint hd Q Z ν (t / 2) (half_pos ht) ζ =
+      (((Real.sqrt t) ^ (-1 - (d : ℝ) / 2) : ℝ) : ℂ) •
+        scaledJointPairing Q (Real.sqrt t) (Real.sqrt_pos.mpr ht) Z F
+
+/-- The explicit form of the profiles, for every matrix in place of the covariance. -/
+def LeadingProfileFormStatement : Prop :=
+  ∀ (d : ℕ) (hd : 2 ≤ d) (D : StructuralData d)
+    (Q : EnvironmentLaw d D.ellipticity D.dependenceRange), HasSmoothBounds D Q →
+  ∀ (covariance : Matrix (JointObservationIndex d) (JointObservationIndex d) ℝ) (z : ℂ),
+    (∀ i : Fin d, leadingProfile hd Q covariance (.inl i) z =
+      (1 / 4 : ℂ) * homogenizedGaussianKernel Q (firstDir hd) 1 one_pos 0 0 *
+        ((∑ j : Fin d, ∑ k : Fin d, (((homogenizedCoefficient Q)⁻¹ j k : ℝ) : ℂ) *
+            (covariance (.inl (j, firstDir hd)) (.inl (k, i)) : ℂ)) +
+          z ^ 2 * (covariance (.inl (firstDir hd, firstDir hd)) (.inl (firstDir hd, i)) : ℂ)) *
+        Complex.exp (-(homogenizedCoefficient Q (firstDir hd) (firstDir hd) : ℂ) * z ^ 2 / 2)) ∧
+    leadingProfile hd Q covariance (.inr false) z =
+      (1 / 2 : ℂ) * homogenizedGaussianKernel Q (firstDir hd) 1 one_pos 0 0 *
+        (z ^ 2 * (covariance (.inl (firstDir hd, firstDir hd)) (.inr ()) : ℂ)) *
+        Complex.exp (-(homogenizedCoefficient Q (firstDir hd) (firstDir hd) : ℂ) * z ^ 2 / 2)
+
 end EinsteinFull.Dec19

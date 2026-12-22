@@ -1,3 +1,8 @@
+import EinsteinFull.Frozen.ScaledJointPairing
+import EinsteinFull.Frozen.LocalSpatialEnergy
+import EinsteinFull.Frozen.HomogenizedGaussianKernel
+import EinsteinFull.Calculus.C1ForcedLocalityClosureSupport
+import EinsteinFull.Calculus.PhysicalComplexEvolution
 import EinsteinFull.Frozen.ComplexTransposeSemigroup
 import EinsteinFull.Frozen.IndexedEndpoint
 import EinsteinFull.Frozen.UncenteredEndpoint
@@ -29,8 +34,8 @@ regeneration times are those of `EinsteinFull.Frozen`. This file adds the object
 statements in `EinsteinFull.Dec19.Statements` use in addition.
 -/
 
-open MeasureTheory
-open scoped NNReal ENNReal
+open MeasureTheory Filter
+open scoped Topology NNReal ENNReal
 
 namespace EinsteinFull.Dec19
 
@@ -183,5 +188,113 @@ noncomputable def derivativeL1Norm {d : ℕ} {E : Type*} [NormedAddCommGroup E] 
     (N : ℕ) (F : Vec d → E) : ℝ :=
   ∑ k ∈ Finset.range (N + 1), ∑ dirs : Fin k → Fin d,
     ∫ x : Vec d, ‖iteratedFDeriv ℝ k F x (fun j => unitVector (dirs j))‖
+
+/-! ## Localized coefficients and the solutions for them -/
+
+/-- A smooth function with values in `[0, 1]` that equals one in the ball of radius one and has
+compact support in the open ball of radius two. -/
+structure IsUnitCutoff {d : ℕ} (χ : C(Vec d, ℝ)) : Prop where
+  smooth : ContDiff ℝ (⊤ : ℕ∞) (χ : Vec d → ℝ)
+  tsupport_subset : tsupport (χ : Vec d → ℝ) ⊆ {y | euclideanNorm y < 2}
+  mem_unit : ∀ y, 0 ≤ χ y ∧ χ y ≤ 1
+  eq_one : ∀ y, euclideanNorm y ≤ 1 → χ y = 1
+
+/-- The coefficients `(I, 1) + χ((y - x) / ρ) (a(y) - I, μ(y) - 1)`. -/
+noncomputable def localizedPair {d : ℕ} (χ : C(Vec d, ℝ)) (ρ : ℝ) (x : Vec d)
+    (ω : FieldPair d) : FieldPair d :=
+  ForcedLocality.retainedPair
+    ⟨fun y => χ (ρ⁻¹ • (y - x)),
+      χ.continuous.comp ((continuous_id.sub continuous_const).const_smul ρ⁻¹)⟩ ω
+
+/-- The initial datum of the solution with index `ν` for the coefficients `b`. -/
+noncomputable def spatialInitialDatum {d : ℕ} (hd : 2 ≤ d) (b : FieldPair d)
+    (ν : EndpointIndex d) (ζ : ℂ) (y : Vec d) : ℂ :=
+  match ν with
+  | .inl i => (((1 / 2 : ℝ) * ∑ j, coordinateDerivative j (fun x => b.1 x j i) y : ℝ) : ℂ) +
+      ζ * (b.1 y (firstDir hd) i : ℂ)
+  | .inr true =>
+      (((1 / 2 : ℝ) * ∑ j, coordinateDerivative j (fun x => b.1 x j (firstDir hd)) y : ℝ) : ℂ)
+  | .inr false => ζ * (b.2 y : ℂ)
+
+/-- The value of the initial datum where the coefficients are `(I, 1)`. The solution has the same
+value at infinity for all times. -/
+noncomputable def initialDatumAtInfinity {d : ℕ} (hd : 2 ≤ d) (ν : EndpointIndex d) (ζ : ℂ) : ℂ :=
+  match ν with
+  | .inl i => if i = firstDir hd then ζ else 0
+  | .inr true => 0
+  | .inr false => ζ
+
+/-- For coefficients `b` that are `(I, 1)` outside a bounded set, the solution with index `ν` is the
+constant `initialDatumAtInfinity hd ν ζ` plus the field `w t`, which is the evolution in
+`L²(ℝᵈ)` of the difference between the initial datum and that constant. -/
+def IsSpatialEvolution {d : ℕ} (hd : 2 ≤ d) (b : FieldPair d) (ν : EndpointIndex d) (ζ : ℂ)
+    (w : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d))) : Prop :=
+  ∃ (S Sdag : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d)) →L[ℂ] Lp ℂ 2 (volume : Measure (Vec d)))
+    (g : Lp ℂ 2 (volume : Measure (Vec d))),
+    IsPhysicalComplexSemigroup b.1 (firstDir hd) ζ S ∧
+    IsPhysicalComplexTransposeSemigroup b.1 (firstDir hd) ζ S Sdag ∧
+    ((g : Vec d → ℂ) =ᵐ[volume] fun y =>
+      spatialInitialDatum hd b ν ζ y - initialDatumAtInfinity hd ν ζ) ∧
+    ∀ t : ℝ≥0, w t = match ν with
+      | .inr true => Sdag t g
+      | _ => S t g
+
+/-- The open Euclidean ball. -/
+def openBall {d : ℕ} (x : Vec d) (r : ℝ) : Set (Vec d) := {y | euclideanNorm (y - x) < r}
+
+/-- `c` is the limit of the averages of `w` over the balls with center `x` when the radius tends
+to zero. -/
+def HasPointValue {d : ℕ} (w : Vec d → ℂ) (x : Vec d) (c : ℂ) : Prop :=
+  Tendsto (fun r : ℝ => ⨍ y in openBall x r, w y) (𝓝[>] 0) (𝓝 c)
+
+/-! ## The exponential weight of the path formula -/
+
+/-- The first coordinate of the martingale part of the path `γ` for the time-changed coefficient
+`a`, without force. -/
+noncomputable def firstMartingale {d : ℕ} (hd : 2 ≤ d) (a : Vec d → Mat d) (t : ℝ≥0)
+    (γ : Path d) : ℝ :=
+  γ t (firstDir hd) - γ 0 (firstDir hd) - ∫ s in (0 : ℝ)..(t : ℝ),
+    (1 / 2 : ℝ) * ∑ j, coordinateDerivative j (fun x => a x j (firstDir hd)) (γ s.toNNReal)
+
+/-- The quadratic variation of `firstMartingale`. -/
+noncomputable def firstQuadraticVariation {d : ℕ} (hd : 2 ≤ d) (a : Vec d → Mat d) (t : ℝ≥0)
+    (γ : Path d) : ℝ :=
+  ∫ s in (0 : ℝ)..(t : ℝ), a (γ s.toNNReal) (firstDir hd) (firstDir hd)
+
+/-- The complex exponential weight with force `ζ`. -/
+noncomputable def exponentialWeight {d : ℕ} (hd : 2 ≤ d) (a : Vec d → Mat d) (ζ : ℂ) (t : ℝ≥0)
+    (γ : Path d) : ℂ :=
+  Complex.exp (ζ * (firstMartingale hd a t γ : ℂ) -
+    ζ ^ 2 / 2 * (firstQuadraticVariation hd a t γ : ℂ))
+
+/-! ## Test functions of the leading fields -/
+
+/-- The homogenized Gaussian kernel at time `1/2` with center `(z / 2) A e₁`, where `A` is the
+homogenized matrix. -/
+noncomputable def shiftedHalfKernel {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (z : ℂ) (x : Vec d) : ℂ :=
+  homogenizedGaussianKernel Q (firstDir hd) (1 / 2) one_half_pos z x
+
+/-- The test function that gives the leading field with index `ν` when it is paired with the
+rescaled field of the coefficients, at the rescaled force `z`. -/
+noncomputable def leadingTestFunction {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ}
+    (Q : EnvironmentLaw d Λ₀ r₀) (ν : EndpointIndex d) (z : ℂ) (x : Vec d) :
+    EuclideanSpace ℂ (JointObservationIndex d) :=
+  WithLp.toLp 2 fun k => match ν, k with
+    | .inr true, .inl (j, l) => if l = firstDir hd then
+        -(1 / 2 : ℂ) * fderiv ℝ (shiftedHalfKernel hd Q (-z)) x (unitVector j) else 0
+    | .inl i, .inl (j, l) => if l = i then
+        -(1 / 2 : ℂ) * fderiv ℝ (shiftedHalfKernel hd Q z) x (unitVector j) +
+          (if j = firstDir hd then z * shiftedHalfKernel hd Q z x else 0) else 0
+    | .inr false, .inr _ => z * shiftedHalfKernel hd Q z x
+    | _, _ => 0
+
+/-- The bilinear covariance form of the test functions with index `∗` and `ν`. -/
+noncomputable def leadingProfile {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (covariance : Matrix (JointObservationIndex d) (JointObservationIndex d) ℝ)
+    (ν : EndpointIndex d) (z : ℂ) : ℂ :=
+  ∫ x : Vec d, ∑ k : JointObservationIndex d, ∑ l : JointObservationIndex d,
+    leadingTestFunction hd Q (.inr true) z x k * (covariance k l : ℂ) *
+      leadingTestFunction hd Q ν z x l
 
 end EinsteinFull.Dec19
