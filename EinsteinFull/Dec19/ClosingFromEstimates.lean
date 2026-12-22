@@ -7,7 +7,7 @@ import EinsteinFull.Dec19.LeadingFields
 import EinsteinFull.Dec19.CovarianceScalingProved
 
 /-!
-# The main theorem from the two open estimates
+# The main theorem from two estimates
 
 The whole chain, with only the comparison of the evolved fields with their approximation and the
 localized solution as hypotheses.

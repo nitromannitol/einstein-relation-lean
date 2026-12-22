@@ -24,16 +24,21 @@ The new files are in [`EinsteinFull/Dec19/`](EinsteinFull/Dec19/). The file
 version and some facts used between them, each as a definition `… : Prop`, with the definitions they
 need in [`Definitions.lean`](EinsteinFull/Dec19/Definitions.lean). Such a definition states a result
 and does not prove it. A result is proved when there is a theorem whose type is this proposition.
-The new files are not part of the default target. For example, `lake build EinsteinFull.Dec19.Closing`
-builds the expansion of the velocity from the results that it still assumes.
+The new files are not part of the default target. For example,
+`lake build EinsteinFull.Dec19.MainTheorem` builds the expansion of the velocity.
 
-These three are only stated so far: `CorrelationTailStatement`, `LocalizedSolutionStatement` and
-`AveragedFluxStatement`. The theorems of `Root.lean`, `Closing.lean`, `ClosingFromEstimates.lean`,
+Every numbered result of the revised version has such a theorem.
+[`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
+the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
+`smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on
+`localizedSolution_proved` and `localMixing_proved`.
+
+The theorems of `Root.lean`, `Closing.lean`, `ClosingFromEstimates.lean`,
 `VelocityFamilyCorollary.lean`, `CorrelationProfileFromFields.lean` and
 `CorrelationTailFromLocalMixing.lean` have statements of `Statements.lean` as hypotheses; they show
 how the results follow from each other.
 
-The expansion of the velocity, the mobility estimate and the example for the optimal order are
+The expansion of the velocity, the mobility estimate and the example for the optimal order are also
 theorems of the version on `main`. `velocityExpansion_proved`, `mobilityRate_proved` and
 `sharpExample_proved` restate them and are not new proofs.
 
