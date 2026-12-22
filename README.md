@@ -31,8 +31,8 @@ Every numbered result of the revised version has such a theorem.
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on
-`localizedSolution_proved` and `localMixing_proved`. The formula for the velocity in terms of the
-kernels is taken from the version on `main`, where its proof uses the tail bound of that version.
+`localizedSolution_proved` and `localMixing_proved`. All these proofs use lemmas of the
+version on `main`.
 
 The theorems of `Root.lean`, `Closing.lean`, `ClosingFromEstimates.lean`,
 `VelocityFamilyCorollary.lean`, `CorrelationProfileFromFields.lean` and

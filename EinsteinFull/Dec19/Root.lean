@@ -300,6 +300,20 @@ private lemma euclidean_bound {d : ℕ} {v : Vec d} {B : ℝ} (hB : 0 ≤ B)
   exact (pi_norm_le_iff_of_nonneg hB).mpr fun i => by
     simpa only [Real.norm_eq_abs] using hv i
 
+/-- At zero force, the homogenized matrix in the direction of the force is the mean of the
+coefficient field minus twice the time integral of the correlation of the drift. -/
+theorem homogenizedCoefficient_eq_integral_velocityCorrelation :
+    Blueprint.node_e_u3A_linear_u2D_velocityStmt := by
+  intro d hd D Q hQ β a hβ ha
+  dsimp only
+  intro P hP i
+  obtain ⟨hint, hs⟩ := Blueprint.cls3_cl_node_e_u3A_linear_u2D_velocity_u23_spectral_u2D_integral
+    d hd D Q hQ β a hβ ha P hP i
+  refine ⟨⟨hint, hs⟩, ?_⟩
+  rw [hs, Blueprint.cls3_cl_node_e_u3A_linear_u2D_velocity_u23_energy d hd D.ellipticity
+    D.dependenceRange Q i]
+  ring
+
 /-- The representation of the velocity by the correlation kernels and the expansion of the time
 integrals of the kernels give the expansion of the velocity. -/
 theorem velocityExpansion_of_representation_integral
@@ -363,7 +377,7 @@ theorem velocityExpansion_of_representation_integral
   have hAe : ∀ i, Ae i = b i - 2 * I₀ (some i) := by
     intro i
     obtain ⟨⟨hint, _⟩, hAi⟩ :=
-      Blueprint.cls3_cl_node_e_u3A_linear_u2D_velocity d hd D Q hQ β a hβ ha (P 0) (hP 0) i
+      homogenizedCoefficient_eq_integral_velocityCorrelation d hd D Q hQ β a hβ ha (P 0) (hP 0) i
     have hre : I₀ (some i) = ∫ t in Set.Ici (0 : ℝ),
         (velocityCorrelation Q first i 0 (P 0) β a t.toNNReal).re := by
       rw [integral_Ici_eq_integral_Ioi]
