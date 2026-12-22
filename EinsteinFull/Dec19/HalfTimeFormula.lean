@@ -1,5 +1,6 @@
 import EinsteinFull.Frozen.IndexedEndpoint
 import EinsteinFull.Blueprint.G3.Proofs.W2Queue0430
+import EinsteinFull.Calculus.ComplexTransposeSupport
 
 /-!
 # The correlations as pairings of two fields at half time
@@ -35,5 +36,14 @@ theorem correlation_half_time {d : ℕ} (hd : 2 ≤ d) {D : StructuralData d}
   have h := Blueprint.w2Pairing_correlations a μ hβ ⟨0, by omega⟩ ζ hP hPdag (t / 2)
   rw [mul_div_cancel₀ t (two_ne_zero)] at h
   exact ⟨h.2.1, h.2.2, h.1⟩
+
+/-- Every family of bounded operators on the complex `L²` space, in particular every forced
+semigroup, has a bilinear transpose. -/
+theorem exists_complexTransposeSemigroup {d : ℕ} {Λ₀ r₀ : ℝ} (Q : EnvironmentLaw d Λ₀ r₀)
+    (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)) :
+    ∃ Pdag : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q),
+      IsComplexTransposeSemigroup Q P Pdag :=
+  ⟨fun t => complexL2Transpose (reducedLaw Q) (P t),
+    fun t f g => integral_complexL2Transpose (reducedLaw Q) (P t) f g⟩
 
 end EinsteinFull
