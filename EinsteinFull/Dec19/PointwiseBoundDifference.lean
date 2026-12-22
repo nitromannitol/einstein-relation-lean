@@ -1,3 +1,4 @@
+import EinsteinFull.Dec19.GeneratorPathContinuity
 import EinsteinFull.Dec19.PointwiseBoundInBall
 import EinsteinFull.Dec19.WeightedEnergyDifference
 
@@ -8,9 +9,6 @@ Two smooth elliptic fields which agree on a ball of radius `ρ`, and two data
 which agree there, give evolutions whose difference is bounded in the ball of
 radius `ρ/8` by `C K exp (C ‖ζ‖² t - c ρ² / t)`, where `K` bounds the difference
 in the larger ball up to time `t`.
-
-The continuity in time of the generator and of the gradient along each
-evolution is a hypothesis here.
 -/
 
 open MeasureTheory Set Filter
@@ -26,25 +24,7 @@ variable {d : ℕ}
 /-- Pointwise bound in a ball for the difference of the forward evolutions of two
 smooth elliptic fields which agree on the ball, with data agreeing there. -/
 theorem pointwise_bound_difference_on_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ)
-    (hΛ1 : 1 ≤ Λ)
-    (hpaths : ∀ (M : ℕ → ℝ) (ω : FieldPair d), IsElliptic Λ ω.1 → IsSmoothWithBounds M ω →
-      ∀ (i : Fin d) (ζ : ℂ)
-        (P Pdag : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d)) →L[ℂ]
-          Lp ℂ 2 (volume : Measure (Vec d))),
-      IsPhysicalComplexSemigroup ω.1 i ζ P →
-      IsPhysicalComplexTransposeSemigroup ω.1 i ζ P Pdag →
-      ∀ f : Lp ℂ 2 (volume : Measure (Vec d)),
-      (∀ (g : ℝ → Lp ℂ 2 (volume : Measure (Vec d)))
-        (G : ℝ → Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-        (∀ s : ℝ, 0 < s → IsPhysicalComplexGeneratorPair ω.1 i ζ (P s.toNNReal f) (g s)) →
-        (∀ s : ℝ, 0 < s → IsPhysicalH1Graph volume (Or.inl rfl) (P s.toNNReal f) (G s)) →
-        ContinuousOn g (Ioi 0) ∧ ∀ j, ContinuousOn (fun s => G s j) (Ioi 0)) ∧
-      (∀ (g : ℝ → Lp ℂ 2 (volume : Measure (Vec d)))
-        (G : ℝ → Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-        (∀ s : ℝ, 0 < s →
-          IsPhysicalComplexTransposeGeneratorPair ω.1 i ζ (Pdag s.toNNReal f) (g s)) →
-        (∀ s : ℝ, 0 < s → IsPhysicalH1Graph volume (Or.inl rfl) (Pdag s.toNNReal f) (G s)) →
-        ContinuousOn g (Ioi 0) ∧ ∀ j, ContinuousOn (fun s => G s j) (Ioi 0))) :
+    (hΛ1 : 1 ≤ Λ) :
     ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
     ∀ (M M' : ℕ → ℝ) (ω ω' : FieldPair d),
       IsElliptic Λ ω.1 → IsElliptic Λ ω'.1 →
@@ -89,8 +69,10 @@ theorem pointwise_bound_difference_on_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ)
   have hpair' := hgen'
   choose! Gf hGf heq using hgen
   choose! Gf' hGf' heq' using hgen'
-  have hcont := (hpaths M ω hE hS i ζ P Pdag hP hPd f).1 g Gf hpair hGf
-  have hcont' := (hpaths M' ω' hE' hS' i ζ P' Pdag' hP' hPd' f').1 g' Gf' hpair' hGf'
+  have hcont := (physical_evolution_generator_paths_continuous hΛ1 hE hS hP hPd f).1
+    g Gf hpair hGf
+  have hcont' := (physical_evolution_generator_paths_continuous hΛ1 hE' hS' hP' hPd' f').1
+    g' Gf' hpair' hGf'
   have hIoc : Ioc (0 : ℝ) t ⊆ Ioi 0 := Ioc_subset_Ioi_self
   set w : ℝ → Lp ℂ 2 (volume : Measure (Vec d)) :=
     fun s => P s.toNNReal f - P' s.toNNReal f' with hw
@@ -129,25 +111,7 @@ theorem pointwise_bound_difference_on_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ)
 /-- Pointwise bound in a ball for the difference of the transpose evolutions of
 two smooth elliptic fields which agree on the ball, with data agreeing there. -/
 theorem transpose_pointwise_bound_difference_on_ball (d : ℕ) (hd : 2 ≤ d) (Λ : ℝ)
-    (hΛ1 : 1 ≤ Λ)
-    (hpaths : ∀ (M : ℕ → ℝ) (ω : FieldPair d), IsElliptic Λ ω.1 → IsSmoothWithBounds M ω →
-      ∀ (i : Fin d) (ζ : ℂ)
-        (P Pdag : ℝ≥0 → Lp ℂ 2 (volume : Measure (Vec d)) →L[ℂ]
-          Lp ℂ 2 (volume : Measure (Vec d))),
-      IsPhysicalComplexSemigroup ω.1 i ζ P →
-      IsPhysicalComplexTransposeSemigroup ω.1 i ζ P Pdag →
-      ∀ f : Lp ℂ 2 (volume : Measure (Vec d)),
-      (∀ (g : ℝ → Lp ℂ 2 (volume : Measure (Vec d)))
-        (G : ℝ → Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-        (∀ s : ℝ, 0 < s → IsPhysicalComplexGeneratorPair ω.1 i ζ (P s.toNNReal f) (g s)) →
-        (∀ s : ℝ, 0 < s → IsPhysicalH1Graph volume (Or.inl rfl) (P s.toNNReal f) (G s)) →
-        ContinuousOn g (Ioi 0) ∧ ∀ j, ContinuousOn (fun s => G s j) (Ioi 0)) ∧
-      (∀ (g : ℝ → Lp ℂ 2 (volume : Measure (Vec d)))
-        (G : ℝ → Fin d → Lp ℂ 2 (volume : Measure (Vec d))),
-        (∀ s : ℝ, 0 < s →
-          IsPhysicalComplexTransposeGeneratorPair ω.1 i ζ (Pdag s.toNNReal f) (g s)) →
-        (∀ s : ℝ, 0 < s → IsPhysicalH1Graph volume (Or.inl rfl) (Pdag s.toNNReal f) (G s)) →
-        ContinuousOn g (Ioi 0) ∧ ∀ j, ContinuousOn (fun s => G s j) (Ioi 0))) :
+    (hΛ1 : 1 ≤ Λ) :
     ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
     ∀ (M M' : ℕ → ℝ) (ω ω' : FieldPair d),
       IsElliptic Λ ω.1 → IsElliptic Λ ω'.1 →
@@ -192,8 +156,10 @@ theorem transpose_pointwise_bound_difference_on_ball (d : ℕ) (hd : 2 ≤ d) (�
   have hpair' := hgen'
   choose! Gf hGf heq using hgen
   choose! Gf' hGf' heq' using hgen'
-  have hcont := (hpaths M ω hE hS i ζ P Pdag hP hPd f).2 g Gf hpair hGf
-  have hcont' := (hpaths M' ω' hE' hS' i ζ P' Pdag' hP' hPd' f').2 g' Gf' hpair' hGf'
+  have hcont := (physical_evolution_generator_paths_continuous hΛ1 hE hS hP hPd f).2
+    g Gf hpair hGf
+  have hcont' := (physical_evolution_generator_paths_continuous hΛ1 hE' hS' hP' hPd' f').2
+    g' Gf' hpair' hGf'
   have hIoc : Ioc (0 : ℝ) t ⊆ Ioi 0 := Ioc_subset_Ioi_self
   set w : ℝ → Lp ℂ 2 (volume : Measure (Vec d)) :=
     fun s => Pdag s.toNNReal f - Pdag' s.toNNReal f' with hw
