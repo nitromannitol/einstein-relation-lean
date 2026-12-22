@@ -3,6 +3,7 @@ import EinsteinFull.Blueprint.G3.Proofs.W2Queue0430
 import EinsteinFull.Calculus.ComplexTransposeSupport
 import EinsteinFull.Blueprint.Roots.Proofs.CLTExpansionRoot
 import EinsteinFull.Work.W3.AnisotropicGaussianSupport
+import EinsteinFull.Calculus.ComplexSemigroupUniquenessSupport
 
 /-!
 # The correlations as pairings of two fields at half time
@@ -209,5 +210,97 @@ theorem exists_homogenizedGaussianKernel_one_apply_zero_bounds {d : ℕ} (D : St
       (Real.sqrt_le_sqrt hlow)).trans (le_max_left _ _))
       (Real.exp_le_exp.2 ((le_of_abs_le hexp).trans hCC)) (Real.exp_pos _).le
       (le_trans hC.le (le_max_right _ _))
+
+/-- A crude bound for the correlations at all times and all complex forces, with a constant that
+depends only on the dimension and the structural data. -/
+theorem exists_correlation_crude_bound {d : ℕ} (hd : 2 ≤ d) (D : StructuralData d) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ (Q : EnvironmentLaw d D.ellipticity D.dependenceRange) (hQ : HasSmoothBounds D Q)
+        (β : Fin d → Lp ℂ 2 (reducedLaw Q)) (a : Fin d → Fin d → Lp ℂ 2 (reducedLaw Q))
+        (μ : Lp ℂ 2 (reducedLaw Q)),
+        IsReducedDriftObservation Q hQ β → IsReducedCoefficientObservation Q a →
+        IsReducedClockObservation Q μ →
+        ∀ (ζ : ℂ) (P : ℝ≥0 → Lp ℂ 2 (reducedLaw Q) →L[ℂ] Lp ℂ 2 (reducedLaw Q)),
+          IsComplexEnvironmentSemigroup Q ⟨0, by omega⟩ ζ P → ∀ t : ℝ≥0,
+            (∀ i : Fin d, ‖velocityCorrelation Q ⟨0, by omega⟩ i ζ P β a t‖ ≤
+              C * (1 + ‖ζ‖) * Real.exp (C * ‖ζ‖ ^ 2 * t)) ∧
+            ‖clockCorrelation Q ⟨0, by omega⟩ ζ P β μ t‖ ≤
+              C * ‖ζ‖ * Real.exp (C * ‖ζ‖ ^ 2 * t) := by
+  obtain ⟨B, hB, hdrift⟩ := Blueprint.response_reduced_drift_exists_uniform_bound d D
+  set M := Real.exp (2 * D.ellipticity) * D.ellipticity with hM
+  set N := sourceReducedBound D.ellipticity with hN
+  set K := M * ((d : ℝ) * M) ^ 2 with hK
+  have hM0 : 0 ≤ M :=
+    mul_nonneg (Real.exp_pos _).le (zero_le_one.trans D.one_le_ellipticity)
+  have hN0 : 0 ≤ N := by
+    rw [hN]
+    unfold sourceReducedBound
+    exact mul_nonneg (Real.exp_pos _).le
+      (by nlinarith [D.one_le_ellipticity, sq_nonneg D.ellipticity])
+  set C := max (max (B * max B M) (B * N)) (max K 1) with hC
+  have hCK : K ≤ C := (le_max_left _ _).trans (le_max_right _ _)
+  have hC1 : 1 ≤ C := (le_max_right _ _).trans (le_max_right _ _)
+  refine ⟨C, zero_lt_one.trans_le hC1, fun Q hQ β a μ hβ ha hμ ζ P hP t => ?_⟩
+  have : IsProbabilityMeasure (reducedLaw Q) := reducedLaw_probability Q
+  have hbound (f : Lp ℂ 2 (reducedLaw Q)) {R : ℝ} (hR : 0 ≤ R)
+      (h : ∀ᵐ ω ∂reducedLaw Q, ‖f ω‖ ≤ R) : ‖f‖ ≤ R := by
+    simpa [measureUnivNNReal] using Lp.norm_le_of_ae_bound hR h
+  have hβn (i : Fin d) : ‖β i‖ ≤ B := by
+    obtain ⟨β', hβ', hb⟩ := hdrift Q hQ
+    refine hbound _ hB.le ?_
+    filter_upwards [hβ i, hβ' i, hb i] with ω h1 h2 h3
+    rwa [h1, ← h2]
+  have han (j k : Fin d) : ‖a j k‖ ≤ M := by
+    refine hbound _ hM0 ?_
+    have he : ∀ᵐ ω ∂reducedLaw Q,
+        IsElliptic M (fun _ => ω.1 (0 : Vec d)) :=
+      EinsteinRelation.Correctors.ae_reducedEnvironmentLaw_origin_elliptic Q
+    filter_upwards [ha j k, he] with ω h1 h2
+    rw [h1, Complex.norm_real, Real.norm_eq_abs]
+    refine abs_entry_le_of_quadratic_bounds hM0 (ω.1 0) (h2 0).1 (fun ξ => ?_)
+      (fun ξ => ((h2 0).2 ξ).2) j k
+    exact (mul_nonneg (inv_nonneg.mpr hM0) (euclideanSq_nonneg_coords ξ)).trans
+      ((h2 0).2 ξ).1
+  have hμn : ‖μ‖ ≤ N := by
+    refine hbound _ hN0 ?_
+    have hc : ∀ᵐ ω ∂reducedLaw Q, |ω.2 (0 : Vec d)| ≤ N := Clock.ae_abs_clockAtOrigin_le Q
+    filter_upwards [hμ, hc] with ω h1 h2
+    rwa [h1, Complex.norm_real, Real.norm_eq_abs]
+  have hpair (i : Fin d) (f : Lp ℂ 2 (reducedLaw Q)) {R : ℝ} (hf : ‖f‖ ≤ R) :
+      ‖∫ ω, β i ω * (P t f) ω ∂reducedLaw Q‖ ≤ B * R * Real.exp (C * ‖ζ‖ ^ 2 * t) := by
+    have hshift : complexForceShift d D.ellipticity ζ = K * ‖ζ‖ ^ 2 := by
+      rw [hK, hM]
+      unfold complexForceShift
+      ring
+    have hop : ‖P t‖ ≤ Real.exp (C * ‖ζ‖ ^ 2 * t) := by
+      refine (hP.norm_le t).trans (Real.exp_le_exp.2 ?_)
+      rw [hshift]
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right hCK (sq_nonneg _)) t.coe_nonneg
+    have h1 : ‖P t f‖ ≤ Real.exp (C * ‖ζ‖ ^ 2 * t) * R :=
+      ((P t).le_opNorm f).trans (mul_le_mul hop hf (norm_nonneg _) (Real.exp_pos _).le)
+    calc ‖∫ ω, β i ω * (P t f) ω ∂reducedLaw Q‖ ≤ ‖β i‖ * ‖P t f‖ :=
+          Blueprint.w2Pairing_cauchy_schwarz Q _ _
+      _ ≤ B * (Real.exp (C * ‖ζ‖ ^ 2 * t) * R) :=
+          mul_le_mul (hβn i) h1 (norm_nonneg _) hB.le
+      _ = B * R * Real.exp (C * ‖ζ‖ ^ 2 * t) := by ring
+  refine ⟨fun i => ?_, ?_⟩
+  · have hf : ‖β i + ζ • a ⟨0, by omega⟩ i‖ ≤ max B M * (1 + ‖ζ‖) := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul, mul_add, mul_one]
+      refine add_le_add ((hβn i).trans (le_max_left _ _)) ?_
+      rw [mul_comm (max B M)]
+      exact mul_le_mul_of_nonneg_left ((han _ _).trans (le_max_right _ _)) (norm_nonneg _)
+    refine (hpair _ _ hf).trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right ((le_max_left _ _).trans (le_max_left _ _))
+      (by positivity)
+  · have hf : ‖ζ • μ‖ ≤ N * ‖ζ‖ := by
+      rw [norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_right hμn (norm_nonneg _)
+    refine (hpair _ _ hf).trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_left _ _))
+      (norm_nonneg _)
 
 end EinsteinFull
