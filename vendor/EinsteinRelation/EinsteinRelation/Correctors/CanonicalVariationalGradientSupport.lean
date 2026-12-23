@@ -12,22 +12,22 @@ namespace EinsteinRelation.Correctors
 
 noncomputable section
 
-private theorem continuous_originMatrix {d : ℕ} :
+theorem continuous_originMatrix_variational {d : ℕ} :
     Continuous (fun ω : FieldPair d => ω.1 (0 : Vec d)) :=
   (continuous_eval_const (0 : Vec d)).comp continuous_fst
 
-private def canonicalMatrixActionPair {d : ℕ}
+def canonicalMatrixActionPair {d : ℕ}
     (p : Mat d × EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (p.1.mulVec p.2.ofLp)
 
-private theorem continuous_canonicalMatrixActionPair {d : ℕ} :
+theorem continuous_canonicalMatrixActionPair {d : ℕ} :
     Continuous (canonicalMatrixActionPair (d := d)) := by
   exact (PiLp.continuous_toLp (p := 2) (β := fun _ : Fin d => ℝ)).comp
     (continuous_fst.matrix_mulVec
       ((PiLp.continuous_ofLp (p := 2) (β := fun _ : Fin d => ℝ)).comp
         continuous_snd))
 
-private theorem euclideanNorm_eq_toLp_norm_local {d : ℕ} (v : Vec d) :
+theorem euclideanNorm_eq_toLp_norm_variational {d : ℕ} (v : Vec d) :
     euclideanNorm v = ‖(WithLp.toLp 2 v : EuclideanSpace ℝ (Fin d))‖ := by
   rw [EuclideanSpace.norm_eq]
   unfold euclideanNorm euclideanSq dot
@@ -37,23 +37,23 @@ private theorem euclideanNorm_eq_toLp_norm_local {d : ℕ} (v : Vec d) :
   rw [Real.norm_eq_abs, pow_two]
   exact (abs_mul_abs_self (v i)).symm
 
-private theorem canonicalMatrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
+theorem canonicalMatrixActionPair_norm_le {d : ℕ} {Λ : ℝ} (hΛ : 0 < Λ)
     {M : Mat d} (hM : IsElliptic Λ (fun _ : Vec d => M))
     (u : EuclideanSpace ℝ (Fin d)) :
     ‖canonicalMatrixActionPair (M, u)‖ ≤ Λ * ‖u‖ := by
   have h := isElliptic_mulVec_euclideanNorm_le hΛ hM 0 u.ofLp
   calc
     ‖canonicalMatrixActionPair (M, u)‖ = euclideanNorm (M.mulVec u.ofLp) := by
-      rw [canonicalMatrixActionPair, euclideanNorm_eq_toLp_norm_local]
+      rw [canonicalMatrixActionPair, euclideanNorm_eq_toLp_norm_variational]
     _ ≤ Λ * euclideanNorm u.ofLp := h
     _ = Λ * ‖u‖ := by
-      rw [euclideanNorm_eq_toLp_norm_local]
+      rw [euclideanNorm_eq_toLp_norm_variational]
 
-private def canonicalOriginMatrixActionFun {d : ℕ} {Q : Measure (FieldPair d)}
+def canonicalOriginMatrixActionFun {d : ℕ} {Q : Measure (FieldPair d)}
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) : FieldPair d → EuclideanSpace ℝ (Fin d) :=
   fun ω => canonicalMatrixActionPair (ω.1 0, u ω)
 
-private theorem canonicalOriginMatrixAction_aestronglyMeasurable {d : ℕ}
+theorem canonicalOriginMatrixAction_aestronglyMeasurable {d : ℕ}
     {Q : Measure (FieldPair d)} (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     AEStronglyMeasurable (canonicalOriginMatrixActionFun u) Q := by
   have hPseudo : TopologicalSpace.PseudoMetrizableSpace (Mat d) := by
@@ -63,10 +63,10 @@ private theorem canonicalOriginMatrixAction_aestronglyMeasurable {d : ℕ}
     change SecondCountableTopology (Fin d → Fin d → ℝ)
     exact inferInstance
   apply continuous_canonicalMatrixActionPair.comp_aestronglyMeasurable
-  exact (continuous_originMatrix.measurable.aestronglyMeasurable.prodMk
+  exact (continuous_originMatrix_variational.measurable.aestronglyMeasurable.prodMk
     (Lp.aestronglyMeasurable u))
 
-private theorem canonicalOriginMatrixAction_memLp {d : ℕ} {Q : Measure (FieldPair d)}
+theorem canonicalOriginMatrixAction_memLp {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
@@ -75,13 +75,13 @@ private theorem canonicalOriginMatrixAction_memLp {d : ℕ} {Q : Measure (FieldP
   filter_upwards [hEll] with ω hω
   exact canonicalMatrixActionPair_norm_le hΛ hω (u ω)
 
-private noncomputable def canonicalOriginMatrixActionLp {d : ℕ} {Q : Measure (FieldPair d)}
+noncomputable def canonicalOriginMatrixActionLp {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) : Lp (EuclideanSpace ℝ (Fin d)) 2 Q :=
   (canonicalOriginMatrixAction_memLp hΛ hEll u).toLp (canonicalOriginMatrixActionFun u)
 
-private theorem canonicalOriginMatrixActionLp_coeFn {d : ℕ} {Q : Measure (FieldPair d)}
+theorem canonicalOriginMatrixActionLp_coeFn {d : ℕ} {Q : Measure (FieldPair d)}
     {Λ : ℝ} (hΛ : 0 < Λ)
     (hEll : ∀ᵐ ω ∂Q, IsElliptic Λ (fun _ : Vec d => ω.1 0))
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
@@ -90,7 +90,7 @@ private theorem canonicalOriginMatrixActionLp_coeFn {d : ℕ} {Q : Measure (Fiel
 
 
 
-private noncomputable def canonicalOriginMatrixActionForQ {d : ℕ} {Λ₀ r₀ : ℝ}
+noncomputable def canonicalOriginMatrixActionForQ {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀)
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q)) :
     Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q) :=
@@ -98,13 +98,13 @@ private noncomputable def canonicalOriginMatrixActionForQ {d : ℕ} {Λ₀ r₀ 
     (mul_pos (Real.exp_pos _) (lt_of_lt_of_le zero_lt_one Q.ellipticity_parameter))
     (ae_reducedEnvironmentLaw_origin_elliptic Q) u
 
-private theorem canonicalOriginMatrixActionForQ_eq_existing {d : ℕ} {Λ₀ r₀ : ℝ}
+theorem canonicalOriginMatrixActionForQ_eq_existing {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀)
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q)) :
     canonicalOriginMatrixActionForQ Q u = reducedOriginCoefficientAction Q u := by
   rfl
 
-private theorem reducedOriginCoefficientAction_coe_bridge {d : ℕ} {Λ₀ r₀ : ℝ}
+theorem reducedOriginCoefficientAction_coe_bridge {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀)
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 (reducedEnvironmentLaw Q)) :
     (fun ω => reducedOriginCoefficientAction Q u ω) =ᵐ[reducedEnvironmentLaw Q]
@@ -139,17 +139,17 @@ private theorem inner_canonicalMatrixActionPair_symm {d : ℕ} (M : Mat d)
     simp [canonicalMatrixActionPair, dot, PiLp.inner_apply, RCLike.inner_apply, mul_comm]
   rw [hleft, hright, hdot]
 
-private theorem inner_canonicalMatrixActionPair_self_eq_dot {d : ℕ} (M : Mat d)
+theorem inner_canonicalMatrixActionPair_self_eq_dot {d : ℕ} (M : Mat d)
     (u : EuclideanSpace ℝ (Fin d)) :
     inner ℝ u (canonicalMatrixActionPair (M, u)) = dot u.ofLp (M.mulVec u.ofLp) := by
   simp [canonicalMatrixActionPair, dot, PiLp.inner_apply, RCLike.inner_apply, mul_comm]
 
-private theorem euclideanSq_ofLp_eq_norm_sq {d : ℕ}
+theorem euclideanSq_ofLp_eq_norm_sq_variational {d : ℕ}
     (u : EuclideanSpace ℝ (Fin d)) : euclideanSq u.ofLp = ‖u‖ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
   simp [euclideanSq, dot, Real.norm_eq_abs, pow_two]
 
-private theorem norm_sq_eq_integral_norm_sq_corrector {d : ℕ}
+theorem norm_sq_eq_integral_norm_sq_corrector {d : ℕ}
     {Q : Measure (FieldPair d)} (u : Lp (EuclideanSpace ℝ (Fin d)) 2 Q) :
     ‖u‖ ^ 2 = ∫ ω, ‖u ω‖ ^ 2 ∂Q := by
   calc
@@ -258,7 +258,7 @@ theorem correctorEnergyForm_isCoercive {d : ℕ} {Λ₀ r₀ : ℝ}
     have hquad := ((hω 0).2 (WithLp.ofLp
       ((u : Lp (EuclideanSpace ℝ (Fin d)) 2 μ) ω))).1
     simpa [C, correctorEllipticityConstant,
-      inner_canonicalMatrixActionPair_self_eq_dot, euclideanSq_ofLp_eq_norm_sq] using hquad
+      inner_canonicalMatrixActionPair_self_eq_dot, euclideanSq_ofLp_eq_norm_sq_variational] using hquad
   have hmono := integral_mono_ae (hIntSq.const_mul C⁻¹) hIntEnergy hpoint
   have hsq := norm_sq_eq_integral_norm_sq_corrector
     (u : Lp (EuclideanSpace ℝ (Fin d)) 2 μ)
@@ -278,7 +278,7 @@ theorem correctorEnergyForm_isCoercive {d : ℕ} {Λ₀ r₀ : ℝ}
 def correctorUnitVector {d : ℕ} (i : Fin d) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (Pi.single i (1 : ℝ))
 
-private instance correctorPotentialDomain_completeSpace {d : ℕ} {Λ₀ r₀ : ℝ}
+instance correctorPotentialDomain_completeSpace {d : ℕ} {Λ₀ r₀ : ℝ}
     (Q : EnvironmentLaw d Λ₀ r₀) : CompleteSpace (correctorPotentialDomain Q) :=
   (isClosed_stationaryPotentialGradients (reducedEnvironmentLaw Q)
     (reducedEnvironmentLaw_stationary Q)).completeSpace_coe
