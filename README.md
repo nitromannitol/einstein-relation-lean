@@ -12,22 +12,36 @@ A Lean 4 formalization of the paper
 A reversible diffusion in a stationary random medium acquires a velocity under a small constant force $\lambda$.
 The Einstein relation identifies the linear term in the velocity with the diffusivity of the unforced particle. The paper gives the expansion through order $d+1$.
 Lean proves all twenty-one numbered results. The paper assumes a uniformly elliptic coefficient field and bounded potential with a finite range of dependence, and uniform bounds on their derivatives.
+These are the results of the paper in [`paper/`](paper/). Lean also proves the numbered results of a
+revised version of the paper, whose text is not in this repository.
 
-## This branch
+## Which statements belong to which text
 
-This branch contains unfinished work on a revised version of the paper, which is not in this
-repository. The other sections of this README and the paper in `paper/` describe the version on `main`.
-Of the four comparator pairs in [`EinsteinFullAudit/`](EinsteinFullAudit/), three describe that version,
-and `EinsteinFullAudit/Dec19` states every theorem of `Closing.lean` of the revised version.
+- **The paper in [`paper/`](paper/).** Its twenty-one numbered results are stated in
+  [`EinsteinFull/Frozen/`](EinsteinFull/Frozen/), and
+  [`EinsteinFull/MainTheorems.lean`](EinsteinFull/MainTheorems.lean) imports them with their proofs.
+  The comparator pairs `UniformSmallForceExpansion`, `MobilityRate` and `SharpExample` belong to this
+  text. The sections "The paper", "The main theorems in Lean" and "All numbered results" below are
+  about this text only, and so are the numbers of the results in this README.
+- **The revised version of the paper.** Its text is not in this repository. Its numbered results are
+  stated in [`EinsteinFull/Dec19/Statements.lean`](EinsteinFull/Dec19/Statements.lean), and
+  [`EinsteinFull/Dec19/Closing.lean`](EinsteinFull/Dec19/Closing.lean) contains a proof of each. The
+  comparator pair `Dec19` belongs to this text and states every theorem of `Closing.lean`. The section
+  "The revised version" below is about this text only.
 
-The new files are in [`EinsteinFull/Dec19/`](EinsteinFull/Dec19/). The file
+Some results of the two texts have similar names in Lean, for example `Frozen.local_mixing` and
+`Dec19.Closing.localMixing`. They are different statements.
+
+## The revised version
+
+The files are in [`EinsteinFull/Dec19/`](EinsteinFull/Dec19/). The file
 [`Statements.lean`](EinsteinFull/Dec19/Statements.lean) contains the numbered results of the revised
 version and some facts used between them, each as a definition `… : Prop`, with the definitions they
 need in [`Definitions.lean`](EinsteinFull/Dec19/Definitions.lean). Such a definition states a result
 and does not prove it. A result is proved when there is a theorem whose type is this proposition.
 
 Every numbered result of the revised version has such a theorem, and
-[`Closing.lean`](EinsteinFull/Dec19/Closing.lean) lists them in the order of the paper. The new files
+[`Closing.lean`](EinsteinFull/Dec19/Closing.lean) lists them in the order of the text. The files
 are part of the default target; `lake build EinsteinFull.Dec19.Closing` builds these theorems and
 what they need. [`ClosingAudit.lean`](EinsteinFull/Dec19/ClosingAudit.lean) checks when it is built
 that they use no axioms other than `propext`, `Classical.choice` and `Quot.sound`. The axiom report
@@ -39,14 +53,14 @@ solution at the centre of the localization. The theorem `localizedSolution_every
 same with a measurable value at every point; the axiom report contains it as well.
 
 [`ReflectionSymmetry.lean`](EinsteinFull/Dec19/ReflectionSymmetry.lean) contains a consequence of the
-expansion for environments whose law is invariant under the reflection `x ↦ -x`, which the paper
-mentions in the introduction. The velocity is then an odd function of the force, the coefficients of
+expansion for environments whose law is invariant under the reflection `x ↦ -x`, which the revised
+version mentions in its introduction. The velocity is then an odd function of the force, the coefficients of
 its even powers in the expansion vanish, and the velocity divided by the force differs from the
 diffusivity in the direction of the force by at most a constant times `λ² log (1 / |λ|)` in dimension
 two and `λ²` in higher dimensions. The axiom report contains these three theorems.
 
 [`NoTaylorExpansion.lean`](EinsteinFull/Dec19/NoTaylorExpansion.lean) contains a consequence of the
-expansion in odd dimension `d`, also mentioned in the introduction. If the coefficient of the
+expansion in odd dimension `d`, also mentioned in that introduction. If the coefficient of the
 critical term is not zero, then no polynomial of degree at most `d + 1` approximates the velocity up
 to `o(λ^(d+1))` as `λ` tends to zero from both sides. Whether the coefficient is zero is not decided
 here. The axiom report contains the two theorems of this file.
@@ -54,11 +68,11 @@ here. The axiom report contains the two theorems of this file.
 [`MainTheorem.lean`](EinsteinFull/Dec19/MainTheorem.lean) derives the expansion of the velocity and
 the mobility estimate from the profile and the tail of the correlation kernels. The profile rests on
 `smoothedFluxDecay_proved`, `covarianceScaling_proved` and `fieldComparison_proved`, the tail on
-`localizedSolution_proved` and `localMixing_proved`. All these proofs use lemmas of the
-version on `main`, and some of their steps are theorems of that version.
+`localizedSolution_proved` and `localMixing_proved`. All these proofs use lemmas from the
+proofs for the paper in `paper/`, and some of their steps are theorems of that paper.
 
-For some results the main part of the proof is a theorem of the version on `main`, adapted to the
-new statement: `correlationRepresentation_proved`, `evolvedFieldAnalytic_proved`,
+For some results the main part of the proof is a theorem of the paper in `paper/`, adapted to the
+statement of the revised version: `correlationRepresentation_proved`, `evolvedFieldAnalytic_proved`,
 `localEnergy_proved`, `localMixing_proved`, `regenerationFactorization`, `renewalMoment_proved` and
 `sharpExample_proved`.
 
@@ -68,7 +82,7 @@ The theorems of `Root.lean`, `ClosingFromProfileTail.lean`, `ClosingFromEstimate
 how the results follow from each other.
 
 The expansion of the velocity, the mobility estimate and the example for the optimal order are also
-theorems of the version on `main`. `velocityExpansion_proved`, `mobilityRate_proved` and
+theorems of the paper in `paper/`. `velocityExpansion_proved`, `mobilityRate_proved` and
 `sharpExample_proved` restate them and are not new proofs.
 
 ## The paper
@@ -190,7 +204,7 @@ and [`CORRESPONDENCE.md`](CORRESPONDENCE.md) records where a proof differs from 
 
 ## Corrections
 
-The Lean statements follow the paper as written in [`paper/main.tex`](paper/main.tex).
+The statements in `EinsteinFull/Frozen/` follow the paper as written in [`paper/`](paper/).
 
 The formalization found an error in a cited work: the energy bound (4.4) of Theorem 4.1 of
 Armstrong, Kuusi and Mourrat fails as printed for a planar law of unit range of dependence, and
@@ -200,16 +214,18 @@ instead.
 
 ## Scope
 
-- **Two versions.** This directory formalizes the current version of the paper (Lean v4.35.0-rc2).
+- **Three versions.** This directory formalizes the paper in `paper/` and the revised version, whose
+  text is not here (Lean v4.35.0-rc2).
   [`first-version/`](first-version/) is a separate Lake project (Lean v4.26.0) with its own
   workflows. It formalizes the first version of the paper, whose main result is the quantitative
   Einstein relation `|ℓ_X(λ)/λ − Σ_X e₁| ≤ Cλ` and its optimality. Its theorems take results from
   the literature as explicit hypotheses, which [`first-version/README.md`](first-version/README.md)
   lists.
 - **The diffusion.** The diffusion is specified by its martingale problem, and no stochastic
-  differential equation appears. The statements do not assert that the velocity and the diffusivity
+  differential equation appears. The main theorems do not assert that the velocity and the diffusivity
   exist; they hold for every velocity and diffusivity with the defining limit properties.
-- **Sections 3 to 6.** Their results are stated, as in the paper, under both assumptions.
+- **Sections 3 to 6 of the paper in `paper/`.** Their results are stated, as in the paper, under both
+  assumptions.
 - **Norms.** Vectors and matrices are measured in the Euclidean norm and the Euclidean operator norm.
 - **Total functions.** Lean's real-valued definitions are total: division by zero, `Real.log 0` and
   non-integrable integrals have conventional values. So the analytic statements carry their
@@ -221,7 +237,8 @@ instead.
   challenges under [`EinsteinFullAudit/`](EinsteinFullAudit/) contain one intentional `sorry` for each
   theorem that they state, and the matching solution proves that theorem.
 - **Standard axioms only.** [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints
-  the axioms of the twenty-one numbered results and the strengthened renewal theorem. [`scripts/check_axioms.py`](scripts/check_axioms.py)
+  the axioms of the twenty-one numbered results, the strengthened renewal theorem, the theorems of
+  `EinsteinFull/Dec19/Closing.lean` and six further theorems on the revised version. [`scripts/check_axioms.py`](scripts/check_axioms.py)
   fails on any axiom other than `propext`, `Classical.choice` and `Quot.sound`, on `sorryAx`, and on a
   missing report.
 - **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 each have a
@@ -237,7 +254,7 @@ instead.
   The **Comparator audit** workflow runs the four pairs after each successful CI run on `main`. The
   first version has its own two workflows.
 
-The library has 3,279 Lean files with 794,065 lines (`EinsteinFull/`, `EinsteinFull.lean` and
+The library has 3,417 Lean files with 833,938 lines (`EinsteinFull/`, `EinsteinFull.lean` and
 `vendor/`), built on mathlib and the libraries below.
 
 ## Building
@@ -288,9 +305,10 @@ This needs `bubblewrap` and, on Linux, a memory-mapping limit of at least 131072
 ```text
 EinsteinFull.lean          the root module
 EinsteinFull/
-  MainTheorems.lean        imports the twenty-one numbered results
-  Frozen/                  the statements of the numbered results and the definitions they use
-  Proofs/                  the proofs of the numbered results
+  MainTheorems.lean        imports the twenty-one numbered results of the paper in paper/
+  Frozen/                  the statements of these results and the definitions they use
+  Proofs/                  the proofs of these results
+  Dec19/                   the statements and proofs of the revised version
   External/                the results of other works that the proofs use, and their proofs
   Blueprint/, Closures/    the steps of the proofs in the paper and their composition
   Calculus/, Work/, Regeneration/, PhysicalRegeneration/, StroockVaradhan/, Homogenization/,

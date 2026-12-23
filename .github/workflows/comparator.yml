@@ -101,6 +101,31 @@ jobs:
             lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.event.workflow_run.head_sha || github.sha }}-
             lake-all-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
 
+      # `lake comparator` builds and exports the solution inside bubblewrap. The probe uses the same mounts and namespaces:
+      # an allowed write must succeed, and writes to a read-only directory, to `/` and to a covered directory must not get out.
+      - name: Prove the bubblewrap sandbox is enforcing
+        shell: bash
+        run: |
+          set -u
+          probe=$(mktemp -d "${RUNNER_TEMP:-/tmp}/sandbox-probe.XXXXXX")
+          outside=$(mktemp -d -p /var/tmp)
+          mkdir "$probe/ro" "$probe/rw"
+          sandboxed() {
+            bwrap --ro-bind / / --tmpfs /home --tmpfs /root --tmpfs /run/user --tmpfs /tmp --dev /dev --proc /proc \
+              --clearenv --ro-bind "$probe/ro" "$probe/ro" --bind "$probe/rw" "$probe/rw" --setenv PATH /usr/bin:/bin \
+              --unshare-all --die-with-parent --new-session --chdir "$probe/ro" -- /bin/sh -c "$1"
+          }
+          sandboxed "echo allowed > '$probe/rw/allowed'"
+          [ -e "$probe/rw/allowed" ] || { echo "The sandbox did not run the permitted command."; exit 1; }
+          for target in "$probe/ro/escaped" "$outside/escaped" "$probe/escaped"; do
+            sandboxed "echo escaped > '$target'" || true
+            if [ -e "$target" ]; then
+              echo "bubblewrap did NOT enforce: a write outside the sandbox succeeded."
+              exit 1
+            fi
+          done
+          echo "bubblewrap is enforcing: no write left the sandbox."
+
       - name: Run the comparator pairs
         shell: bash
         run: ./scripts/run_comparators.sh --palomar
