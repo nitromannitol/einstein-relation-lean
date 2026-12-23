@@ -24,4 +24,10 @@ noncomputable def reduce {d : ℕ} (ω : FieldPair d) : FieldPair d :=
     (Real.continuous_exp.comp (continuous_const.mul ω.2.continuous)).smul ω.1.continuous⟩,
    ⟨clockDensity ω, Real.continuous_exp.comp (continuous_const.mul ω.2.continuous)⟩)
 
+theorem clockDensity_pos {d : ℕ} (ω : FieldPair d) (x : Vec d) :
+    0 < clockDensity ω x := Real.exp_pos _
+
+theorem reduce_translate {d : ℕ} (ω : FieldPair d) (x : Vec d) :
+    reduce (translate x ω) = translate x (reduce ω) := rfl
+
 end EinsteinRelation

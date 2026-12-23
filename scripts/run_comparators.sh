@@ -39,7 +39,7 @@ import sys
 root, destination, mode = map(str, sys.argv[1:])
 root, destination = pathlib.Path(root), pathlib.Path(destination)
 audit = root / 'EinsteinFullAudit'
-required = {'UniformSmallForceExpansion', 'MobilityRate', 'SharpExample'}
+required = {'UniformSmallForceExpansion', 'MobilityRate', 'SharpExample', 'Dec19'}
 paths = sorted(audit.rglob('comparator.json'))
 missing = required - {p.parent.name for p in paths}
 if missing:
@@ -249,6 +249,6 @@ while IFS=$'\t' read -r index source_config protected_config; do
   fi
   checked=$((checked + 1))
 done < "$config_dir/pairs.tsv"
-[ "$checked" -ge 3 ] || { echo 'Fewer than three comparator pairs ran' >&2; exit 1; }
+[ "$checked" -ge 4 ] || { echo 'Fewer than four comparator pairs ran' >&2; exit 1; }
 [ "$failed" -eq 0 ] || exit 1
 printf '\nAll %s comparator pairs passed (%s). Logs: %s\n' "$checked" "$mode" "$log_dir"

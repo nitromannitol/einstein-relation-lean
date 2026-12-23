@@ -1,0 +1,37 @@
+{
+  "challenge_module": "EinsteinFullAudit.Dec19.Challenge",
+  "solution_module": "EinsteinFullAudit.Dec19.Solution",
+  "theorem_names": [
+    "EinsteinFullAudit.Dec19.velocityExpansion",
+    "EinsteinFullAudit.Dec19.mobilityRate",
+    "EinsteinFullAudit.Dec19.pathFormula",
+    "EinsteinFullAudit.Dec19.correlationRepresentation",
+    "EinsteinFullAudit.Dec19.correlationProfile",
+    "EinsteinFullAudit.Dec19.correlationTail",
+    "EinsteinFullAudit.Dec19.correlationIntegralExpansion",
+    "EinsteinFullAudit.Dec19.evolvedFieldAnalytic",
+    "EinsteinFullAudit.Dec19.smoothedFieldDecay",
+    "EinsteinFullAudit.Dec19.smoothedFluxDecay",
+    "EinsteinFullAudit.Dec19.fieldComparison",
+    "EinsteinFullAudit.Dec19.smoothedFluxDecay_and_fieldComparison",
+    "EinsteinFullAudit.Dec19.covarianceScaling",
+    "EinsteinFullAudit.Dec19.localizedSolution",
+    "EinsteinFullAudit.Dec19.localEnergy",
+    "EinsteinFullAudit.Dec19.gaussianOscillation",
+    "EinsteinFullAudit.Dec19.averagedFlux",
+    "EinsteinFullAudit.Dec19.localMixing",
+    "EinsteinFullAudit.Dec19.regenerationStructure",
+    "EinsteinFullAudit.Dec19.regenerationFactorization",
+    "EinsteinFullAudit.Dec19.renewal",
+    "EinsteinFullAudit.Dec19.sharpExample",
+    "EinsteinFullAudit.Dec19.leadingTestFunctionBound",
+    "EinsteinFullAudit.Dec19.leadingFieldRescaling",
+    "EinsteinFullAudit.Dec19.leadingProfileForm"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

@@ -16,8 +16,9 @@ Lean proves all twenty-one numbered results. The paper assumes a uniformly ellip
 ## This branch
 
 This branch contains unfinished work on a revised version of the paper, which is not in this
-repository. The other sections of this README, the paper in `paper/` and the comparators describe
-the version on `main`.
+repository. The other sections of this README and the paper in `paper/` describe the version on `main`.
+Of the four comparator pairs in [`EinsteinFullAudit/`](EinsteinFullAudit/), three describe that version,
+and `EinsteinFullAudit/Dec19` states every theorem of `Closing.lean` of the revised version.
 
 The new files are in [`EinsteinFull/Dec19/`](EinsteinFull/Dec19/). The file
 [`Statements.lean`](EinsteinFull/Dec19/Statements.lean) contains the numbered results of the revised
@@ -216,23 +217,24 @@ instead.
 
 ## Checking the proofs
 
-- **No `sorry`.** The library has none, and it declares no `axiom`. Each of the three comparator
-  challenges under [`EinsteinFullAudit/`](EinsteinFullAudit/) contains one intentional `sorry`, which
-  the matching solution proves.
+- **No `sorry`.** The library has none, and it declares no `axiom`. The comparator
+  challenges under [`EinsteinFullAudit/`](EinsteinFullAudit/) contain one intentional `sorry` for each
+  theorem that they state, and the matching solution proves that theorem.
 - **Standard axioms only.** [`EinsteinFullAudit/Axioms.lean`](EinsteinFullAudit/Axioms.lean) prints
   the axioms of the twenty-one numbered results and the strengthened renewal theorem. [`scripts/check_axioms.py`](scripts/check_axioms.py)
   fails on any axiom other than `propext`, `Classical.choice` and `Quot.sound`, on `sorryAx`, and on a
   missing report.
 - **Independent check of the statements.** Theorems 1.1 and 1.2 and Proposition 7.1 each have a
-  comparator pair in [`EinsteinFullAudit/`](EinsteinFullAudit/). The challenge restates the result
-  using mathlib alone, with a shared vocabulary that restates every definition the statement uses
-  under its library name. The solution proves it from the library.
+  comparator pair in [`EinsteinFullAudit/`](EinsteinFullAudit/), and a fourth pair states the 25
+  theorems of the revised version. A challenge restates results using mathlib alone, with a shared
+  vocabulary that restates every definition that the statements use under its library name. The
+  solution proves them from the library.
   [leanprover/comparator](https://github.com/leanprover/comparator) checks that the statements and
   every definition agree, that only the standard axioms are used, and replays the proof through
   independent implementations of the Lean kernel. See
   [`EinsteinFullAudit/README.md`](EinsteinFullAudit/README.md).
 - **Continuous integration.** The **CI** workflow builds the library and checks the axiom reports.
-  The **Comparator audit** workflow runs the three pairs after each successful CI run on `main`. The
+  The **Comparator audit** workflow runs the four pairs after each successful CI run on `main`. The
   first version has its own two workflows.
 
 The library has 3,279 Lean files with 794,065 lines (`EinsteinFull/`, `EinsteinFull.lean` and
@@ -272,7 +274,7 @@ To build the paper, run `latexmk -pdf main.tex` in [`paper/`](paper/).
 ## Running the comparators
 
 Each comparator pair has a configuration `EinsteinFullAudit/<Pair>/comparator.json`. To run the
-three pairs locally with the tools bundled with the pinned Lean toolchain:
+four pairs locally with the tools bundled with the pinned Lean toolchain:
 
 ```bash
 ./scripts/run_comparators.sh --palomar

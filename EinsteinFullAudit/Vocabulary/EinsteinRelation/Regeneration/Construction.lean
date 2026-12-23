@@ -167,4 +167,16 @@ def finiteHistorySigma {d : ℕ} (Δ : ℝ≥0) (n : ℕ) : MeasurableSpace (Cou
   ⨆ k : {k : ℕ // k < n},
     MeasurableSpace.comap (fun z : CoupledSample d => z.2 k) inferInstance
 
+abbrev FutureHalfSpace (d : ℕ) (i : Fin d) (R : ℝ) := {x : Vec d // -2 * R ≤ x i}
+abbrev FutureState (d : ℕ) (i : Fin d) (R : ℝ) :=
+  Path d × BernoulliSequence × (FutureHalfSpace d i R → Mat d × ℝ)
+
+/-- Source Y_k record at a finite time. The environment argument is PHYSICAL. -/
+def futureRecord {d : ℕ} (Δ : ℝ≥0) (R : ℝ) (ω : FieldPair d)
+    (z : CoupledSample d) (i : Fin d) (t : ℝ≥0) : FutureState d i R :=
+  (⟨fun u => z.1 (t + u) - z.1 t,
+      (z.1.continuous.comp (continuous_const.add continuous_id)).sub continuous_const⟩,
+    (sampleTimeShift Δ z t).2,
+    fun x => ((translate (z.1 t) (reduce ω)).1 x, (translate (z.1 t) (reduce ω)).2 x))
+
 end EinsteinRelation.Regeneration

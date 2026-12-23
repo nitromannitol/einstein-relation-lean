@@ -162,6 +162,15 @@ def IsGMPCouplingV2 {d : ℕ} (hd : 2 ≤ d) {Λ₀ r₀ : ℝ} (hΛ₀ : 1 ≤ 
   HasUniformSuccessfulEndpoint Q.measure (regenDelta lam) δ (l / lam) (forceCoord hd) K ∧
   HasOneIntervalKernel Q.measure (regenDelta lam) δ (l / lam) (forceCoord hd) P K
 
+/-- The `k`-th cycle record `𝒴_k`: the
+output of `futureRecord` at the `k`-th regeneration time `τ_k`, with radius `R = l / λ`. `cycleRecord hd lam l 0` is `𝒴_0`, since `τ_0 = 0`.
+Where `τ_k = ∞` the value is the record at time zero. That set is null, because
+`τ_k < ∞` almost surely by `regen.tails`. -/
+noncomputable def cycleRecord {d : ℕ} (hd : 2 ≤ d) (lam l : ℝ) (k : ℕ)
+    (ωz : FieldPair d × CoupledSample d) : FutureState d (forceCoord hd) (l / lam) :=
+  futureRecord (regenDelta lam) (l / lam) ωz.1 ωz.2 (forceCoord hd)
+    (regenerationTime (regenDelta lam) lam (l / lam) ωz.2 (forceCoord hd) k).toNNReal
+
 end EinsteinRelation.Regeneration.Renewal
 
 end

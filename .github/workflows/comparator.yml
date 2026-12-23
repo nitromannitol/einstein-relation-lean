@@ -3,7 +3,7 @@ name: Comparator audit
 permissions:
   contents: read
 
-# Checks the three comparator pairs of EinsteinFullAudit/ with the tools bundled with the pinned Lean
+# Checks the four comparator pairs of EinsteinFullAudit/ with the tools bundled with the pinned Lean
 # toolchain (`lake comparator`, NanoDa and con-ron), on the build artifacts banked by the CI workflow.
 on:
   workflow_run:
