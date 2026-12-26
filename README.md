@@ -8,8 +8,8 @@ A Lean 4 formalization of results of the paper
 > Ahmed Bou-Rabee and Ruizhe Xu,
 > *Quantitative Einstein relation for reversible diffusions in a random environment*.
 
-The repository follows the revised version of the paper. Its text is not posted;
-[arXiv:2605.26082](https://arxiv.org/abs/2605.26082) is the first version.
+The main Lean project follows the [revised paper](paper/main.pdf) ([LaTeX source](paper/main.tex)).
+The [separate first-version project](first-version/) follows the [original paper](first-version/paper/main.pdf) ([arXiv:2605.26082v1](https://arxiv.org/abs/2605.26082v1)).
 
 **The model.** A particle diffuses in a stationary random medium in `ℝᵈ`, `d ≥ 2`, with a finite range of dependence.
 A small constant force `λ` in the direction `e₁` gives it a deterministic velocity `ℓ_X(λ)`. Without force the particle

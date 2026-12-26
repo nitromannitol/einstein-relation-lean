@@ -12,7 +12,7 @@ with its bibliography and figure, and the compiled PDF.
   [`einstein_paths.pdf`](einstein_paths.pdf).
 - [`main.pdf`](main.pdf) is the compiled paper.
 
-**Labels.** The paper is an evolving project, and this directory holds its current version.
+**Labels.** This directory holds the first version. The main project follows the [revised paper](../../paper/main.pdf).
 [`CORRESPONDENCE.md`](../CORRESPONDENCE.md) maps its numbered results, by their LaTeX `\label`, to
 Lean declarations. Comments in the Lean files cite `main.tex` by line range, in the form
 `paper/main.tex:777–782`.
